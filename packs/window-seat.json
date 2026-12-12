@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 5,
+  "name": "Window seat",
+  "description": "The real sky outside: the sun moves through your day, and rain, snow and storms follow your weather.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "dark",
+    "accent": "#8cc8ff",
+    "wallpaper": "wallpapers/daybreak.jpg",
+    "live": { "enabled": true, "scene": "sky", "speed": 1 },
+    "taskbar": "clear",
+    "cursor": "off",
+    "widgets": ["weather", "clock", "calendar"],
+    "dock": { "enabled": true, "style": "bar", "autoHide": true }
+  }
+}

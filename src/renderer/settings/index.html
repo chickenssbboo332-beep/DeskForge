@@ -22,6 +22,7 @@
       <nav role="tablist" aria-label="Settings sections">
         <button class="tab active" role="tab" aria-selected="true" aria-controls="page-themes" data-page="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.7-.7 1.7-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.9c2.8 0 5.1-2.3 5.1-5.1C21.5 6.6 17.3 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10.5" cy="7" r="1.1"/><circle cx="15.5" cy="7.5" r="1.1"/></svg> Themes</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-live" data-page="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="m3.5 15 4.5-4.5 3.5 3.5 2.5-2.5 6.5 6"/><path d="M16.5 7.5v.01"/><path d="M9 21h6"/></svg> Live</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-packs" data-page="packs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.5 12 3 3.5 7.5v9L12 21l8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg> Packs</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-profiles" data-page="profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg> Profiles</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-widgets" data-page="widgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg> Widgets</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-dock" data-page="dock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="14" width="18" height="6.5" rx="3"/><path d="M7.5 17.25h.01M12 17.25h.01M16.5 17.25h.01"/><path d="M6 10.5V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/></svg> Dock</button>
@@ -231,6 +232,32 @@
             <input type="checkbox" class="switch" id="livePauseBattery" />
           </label>
         </div>
+      </section>
+
+      <!-- ===================== THEME PACKS ===================== -->
+      <section class="page" id="page-packs" role="tabpanel">
+        <h1>Theme packs</h1>
+        <p class="hint">
+          A whole new desktop in one click: colours, live wallpaper, taskbar, cursors, widgets and dock, all together.
+          Undo puts your own look straight back.
+        </p>
+        <div class="pack-toolbar">
+          <button type="button" class="button" id="packUndo" hidden>Undo: back to my look</button>
+          <span class="spacer"></span>
+          <button type="button" class="button" id="packShare">Share my desktop as a pack…</button>
+          <button type="button" class="button" id="packImport">Import a pack…</button>
+        </div>
+        <form class="panel" id="packShareForm" hidden>
+          <p class="row hint">
+            Saves what you see now (colours, wallpaper picture, live scene, taskbar, cursors, widgets and dock) in one
+            .deskforge-pack file. Your apps, notes and other settings are not included.
+          </p>
+          <label class="row"><span>Pack name</span><input type="text" id="packShareName" maxlength="40" placeholder="My desktop" /></label>
+          <label class="row"><span>Made by</span><input type="text" id="packShareAuthor" maxlength="40" placeholder="Your name (optional)" /></label>
+          <label class="row"><span>Description</span><input type="text" id="packShareDescription" maxlength="200" placeholder="What makes it special (optional)" /></label>
+          <div class="row end"><button type="submit" class="button primary">Save pack file…</button></div>
+        </form>
+        <div class="pack-grid" id="packGrid"></div>
       </section>
 
       <!-- ===================== PROFILES ===================== -->

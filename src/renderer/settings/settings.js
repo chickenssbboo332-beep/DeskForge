@@ -130,6 +130,7 @@ function showPage(name) {
   // The Desktop page shows things that can change outside Settings.
   if (name === 'desktop') renderDesktop();
   if (name === 'live') renderLiveWallpaper();
+  if (name === 'packs') renderPacks();
 }
 
 for (const tab of document.querySelectorAll('.tab')) {
@@ -1547,20 +1548,22 @@ let liveStart = performance.now();
 let liveLast = 0;
 function drawLivePreviews(now) {
   requestAnimationFrame(drawLivePreviews);
-  if (!$('page-live').classList.contains('active') || document.hidden) return;
+  const onLive = $('page-live').classList.contains('active');
+  const onPacks = $('page-packs').classList.contains('active');
+  if ((!onLive && !onPacks) || document.hidden) return;
   if (now - liveLast < 1000 / 30 - 2) return;
   const dt = liveLast ? Math.min(0.1, (now - liveLast) / 1000) : 1 / 30;
   liveLast = now;
   const t = 30 + (now - liveStart) / 1000;
   const reduce = document.documentElement.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (const preview of livePreviews) {
+  for (const preview of onLive ? livePreviews : packPreviews) {
     const width = Math.round(preview.canvas.clientWidth);
     const height = Math.round(preview.canvas.clientHeight);
     if (!width || !height) continue;
     if (preview.width !== width || preview.height !== height) {
       preview.canvas.width = width;
       preview.canvas.height = height;
-      preview.scene.resize(width, height);
+      preview.scene?.resize(width, height);
       preview.width = width;
       preview.height = height;
       preview.drawn = false;
@@ -1571,11 +1574,17 @@ function drawLivePreviews(now) {
     const day = new Date();
     day.setHours(0, 0, 0, 0);
     const timeLapse = ['sky', 'tide'].includes(preview.id);
-    preview.scene.draw(preview.canvas.getContext('2d'), {
+    const context = preview.canvas.getContext('2d');
+    // A pack showing its own picture: draw it with a slow drift.
+    if (preview.picture) {
+      drawDriftingPicture(context, preview, t);
+      continue;
+    }
+    preview.scene.draw(context, {
       t,
       dt,
-      accent: liveAccent,
-      mode: liveMode,
+      accent: preview.accent || liveAccent,
+      mode: preview.mode || liveMode,
       audio: demoAudio(t),
       // The sky preview also cycles through the weather.
       weather: preview.id === 'sky' ? { sky: ['clear', 'partly-cloudy', 'rain', 'snow', 'storm', 'fog'][Math.floor(t / 8) % 6] } : liveWeather,
@@ -1586,6 +1595,164 @@ function drawLivePreviews(now) {
 }
 requestAnimationFrame(drawLivePreviews);
 
+function drawDriftingPicture(context, preview, t) {
+  const img = preview.picture;
+  const { width, height } = preview;
+  context.fillStyle = '#000';
+  context.fillRect(0, 0, width, height);
+  if (!img.complete || !img.naturalWidth) return;
+  const k = (Math.sin(t * 0.15) + 1) / 2; // 0..1..0, slowly
+  const zoom = 1.04 + 0.12 * k;
+  const cover = Math.max(width / img.naturalWidth, height / img.naturalHeight) * zoom;
+  const w = img.naturalWidth * cover;
+  const h = img.naturalHeight * cover;
+  context.drawImage(img, (width - w) / 2 - k * width * 0.025, (height - h) / 2 - k * height * 0.015, w, h);
+}
+
+// ---------------------------------------------------------------------------
+// Theme packs
+// ---------------------------------------------------------------------------
+// A pack card shows the pack's live wallpaper moving, in the pack's colours,
+// with its widgets and dock drawn on top, and lists what it will change.
+
+const TASKBAR_NAMES = { off: null, clear: 'Clear taskbar', tinted: 'Tinted taskbar', blur: 'Frosted taskbar', acrylic: 'Acrylic taskbar' };
+const CURSOR_NAMES = { off: null, accent: 'Colour cursors', dark: 'Dark cursors', light: 'Light cursors' };
+let packPreviews = [];
+
+async function renderPacks() {
+  const [packs, settings] = await Promise.all([api.listPacks(), api.get()]);
+  if (!liveScenes.length) liveScenes = await api.listLiveScenes();
+  const sceneName = (id) => (id === 'picture' ? 'Drifting picture' : liveScenes.find((s) => s.id === id)?.name || id);
+  const grid = $('packGrid');
+  grid.replaceChildren();
+  packPreviews = [];
+  for (const pack of packs) {
+    const card = el('div', 'pack-card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-label', `Use the ${pack.name} pack`);
+    card.classList.toggle('active', pack.id === settings.activePackId);
+    card.dataset.pack = pack.id;
+
+    // Same look as the mini desktops elsewhere, with the moving wallpaper behind.
+    const stage = el('div', 'mini-desktop pack-stage');
+    stage.dataset.mode = pack.mode;
+    stage.style.setProperty('--mini-accent', pack.accent);
+    const canvas = el('canvas', 'pack-canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    stage.append(canvas);
+    const tiles = el('div', 'mini-widgets');
+    for (const id of pack.widgets.slice(0, 4)) {
+      const tile = el('span', 'mini-tile');
+      tile.append(widgetIcon(id));
+      tiles.append(tile);
+    }
+    stage.append(tiles);
+    if (pack.dock.enabled) {
+      const bar = el('div', `mini-dock ${pack.dock.style === 'bar' ? 'bar' : 'dock'}`);
+      for (let i = 0; i < 5; i++) bar.append(el('i', i === 2 ? 'accent' : ''));
+      stage.append(bar);
+    }
+    const preview = { id: pack.live.scene, canvas, accent: pack.accent, mode: pack.mode, width: 0 };
+    if (pack.live.enabled && pack.live.scene !== 'picture') {
+      preview.scene = window.DeskForgeScenes.create(pack.live.scene);
+    } else if (pack.wallpaper) {
+      preview.picture = new Image();
+      preview.picture.src = fileUrl(pack.wallpaper);
+    } else {
+      preview.scene = window.DeskForgeScenes.create('silk');
+    }
+    packPreviews.push(preview);
+
+    const meta = el('div', 'live-meta');
+    const title = el('div', 'pack-title');
+    const dot = el('span', 'dot');
+    dot.style.background = pack.accent;
+    title.append(dot, el('span', '', pack.name), el('span', 'pack-author', pack.builtIn ? pack.mode : `by ${pack.author}`));
+    const chips = el('div', 'live-chips');
+    const changes = [
+      pack.live.enabled ? `Live: ${sceneName(pack.live.scene)}` : 'Still wallpaper',
+      TASKBAR_NAMES[pack.taskbar],
+      CURSOR_NAMES[pack.cursor],
+      `${pack.widgets.length} widget${pack.widgets.length === 1 ? '' : 's'}`,
+      pack.dock.enabled ? (pack.dock.style === 'bar' ? 'Bar dock' : 'Dock') : 'No dock',
+    ].filter(Boolean);
+    for (const change of changes) chips.append(el('span', 'chip', change));
+    meta.append(title, el('p', 'live-description', pack.description), chips);
+    card.append(stage, meta);
+
+    const use = async () => {
+      toast(`Putting on ${pack.name}…`);
+      try {
+        const { problems } = await api.applyPack(pack.id);
+        toast(problems.length ? `${pack.name} is on, but: ${problems.join('; ')}` : `${pack.name} is on. Undo is at the top if you change your mind.`);
+      } catch (err) {
+        toast(`Couldn't use ${pack.name}: ${friendlyError(err)}`);
+      }
+      renderAll();
+    };
+    card.addEventListener('click', use);
+    card.addEventListener('keydown', (event) => {
+      if (event.target === card && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        use();
+      }
+    });
+    if (!pack.builtIn) {
+      const remove = el('button', 'delete', '✕');
+      remove.type = 'button';
+      remove.title = `Delete ${pack.name}`;
+      remove.setAttribute('aria-label', `Delete ${pack.name}`);
+      remove.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        await api.deletePack(pack.id);
+        toast(`Deleted ${pack.name}`);
+        renderPacks();
+      });
+      card.append(remove);
+    }
+    grid.append(card);
+  }
+  $('packUndo').hidden = !settings.previousLook;
+}
+
+$('packUndo').addEventListener('click', async () => {
+  await api.undoPack();
+  toast('Your look from before is back');
+  renderAll();
+});
+
+$('packShare').addEventListener('click', () => {
+  $('packShareForm').hidden = !$('packShareForm').hidden;
+  if (!$('packShareForm').hidden) $('packShareName').focus();
+});
+$('packShareForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    const result = await api.exportPack({
+      name: $('packShareName').value,
+      author: $('packShareAuthor').value,
+      description: $('packShareDescription').value,
+    });
+    if (result.saved) {
+      toast(`Saved ${result.file}. Send it to a friend: they click Import a pack.`);
+      $('packShareForm').hidden = true;
+    }
+  } catch (err) {
+    toast(`Couldn't save the pack: ${friendlyError(err)}`);
+  }
+});
+
+$('packImport').addEventListener('click', async () => {
+  try {
+    const result = await api.importPack();
+    if (result.imported) toast(`Imported ${result.name}. Click it to put it on.`);
+  } catch (err) {
+    toast(`Couldn't import that pack: ${friendlyError(err)}`);
+  }
+  renderPacks();
+});
+
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
@@ -1594,6 +1761,7 @@ function renderAll() {
   renderLive();
   renderThemes();
   renderLiveWallpaper();
+  renderPacks();
   renderProfiles();
   renderWidgets();
   renderDock();

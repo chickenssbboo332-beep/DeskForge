@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 7,
+  "name": "Bass drop",
+  "description": "A violet ring of light that jumps with every beat. Music on, dock away.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "dark",
+    "accent": "#a259ff",
+    "wallpaper": "wallpapers/midnight.jpg",
+    "live": { "enabled": true, "scene": "pulse", "speed": 1 },
+    "taskbar": "clear",
+    "cursor": "accent",
+    "widgets": ["now-playing", "system-stats"],
+    "dock": { "enabled": false, "style": "bar", "autoHide": true }
+  }
+}

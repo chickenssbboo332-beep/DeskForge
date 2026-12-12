@@ -543,6 +543,74 @@ async function waitFor(fn, timeoutMs = 15000) {
     const liveClosed = await waitFor(() => !find('live-wallpaper/index.html'));
     check('switching it off closes the live wallpaper', liveClosed);
 
+    // ---- Theme packs (Settings > Packs) ----
+    const packList = await settings.evaluate(() => window.deskforge.settings.listPacks());
+    check('built-in theme packs are listed', packList.filter((p) => p.builtIn).length >= 8, packList.map((p) => p.name).join(', '));
+    const beforePack = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+    const cyberpunk = await settings.evaluate(() => window.deskforge.settings.applyPack('builtin-cyberpunk'));
+    const afterPack = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+    check(
+      'a pack changes theme, live wallpaper, taskbar, widgets and dock together',
+      afterPack.activePackId === 'builtin-cyberpunk' &&
+        afterPack.liveWallpaper.enabled && afterPack.liveWallpaper.scene === 'neon' &&
+        afterPack.taskbar.style === 'acrylic' && afterPack.dock.style === 'bar' &&
+        afterPack.widgets.enabled.includes('system-stats') &&
+        afterPack.customThemes.some((t) => t.id === afterPack.activeThemeId && t.accent === '#ff2a6d'),
+      JSON.stringify({ problems: cyberpunk.problems, theme: afterPack.activeThemeId, live: afterPack.liveWallpaper.scene })
+    );
+    check('the pack\'s live wallpaper is showing', await waitFor(() => find('live-wallpaper/index.html')));
+    // A second pack, then Undo goes all the way back to before the first.
+    await settings.evaluate(() => window.deskforge.settings.applyPack('builtin-blossom'));
+    const blossom = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+    check(
+      'a picture pack shows its own picture, drifting',
+      blossom.liveWallpaper.scene === 'custom' &&
+        blossom.liveWallpaper.custom.some((c) => c.id === blossom.liveWallpaper.customId && c.motion === 'drift' && fs.existsSync(c.file)),
+      JSON.stringify(blossom.liveWallpaper)
+    );
+    // Share it and import it again, as a friend would.
+    const packFile = path.join(userData, 'My test pack.deskforge-pack');
+    const exported = await settings.evaluate(
+      (saveTo) => window.deskforge.settings.exportPack({ name: 'My test pack', author: 'Smoke test', saveTo }),
+      packFile
+    );
+    const packData = JSON.parse(fs.readFileSync(packFile, 'utf8'));
+    check(
+      'your desktop can be saved as a pack file, picture included',
+      exported.saved && exported.withPicture && packData.look.wallpaper.startsWith('data:image/') && packData.look.live.scene === 'picture',
+      JSON.stringify({ ...exported, scene: packData.look.live.scene })
+    );
+    const imported = await settings.evaluate((file) => window.deskforge.settings.importPack(file), packFile);
+    const packsNow = await settings.evaluate(() => window.deskforge.settings.listPacks());
+    const mine = packsNow.find((p) => p.id === imported.id);
+    check('a pack file can be imported', mine && mine.author === 'Smoke test' && fs.existsSync(mine.wallpaper), JSON.stringify(imported));
+    // A pack file that tries to point at a file on your PC is not trusted.
+    const sneaky = path.join(userData, 'sneaky.deskforge-pack');
+    fs.writeFileSync(sneaky, JSON.stringify({ app: 'DeskForge', name: 'Sneaky', look: { wallpaper: 'C:\\Windows\\win.ini', live: { scene: 'x' } } }));
+    const sneakyPack = await settings.evaluate((file) => window.deskforge.settings.importPack(file), sneaky);
+    const sneakyListed = (await settings.evaluate(() => window.deskforge.settings.listPacks())).find((p) => p.id === sneakyPack.id);
+    check('a pack can\'t point at files on your PC', sneakyListed && sneakyListed.wallpaper === null && sneakyListed.live.scene === 'aurora');
+    const notAPack = await settings.evaluate(
+      (file) => window.deskforge.settings.importPack(file).then(() => 'imported', (e) => e.message),
+      path.join(ROOT, 'package.json')
+    );
+    check('other files are refused as packs', /isn't a DeskForge theme pack/.test(notAPack), notAPack);
+    await settings.evaluate((id) => window.deskforge.settings.deletePack(id), sneakyPack.id);
+    await settings.evaluate(() => window.deskforge.settings.undoPack());
+    const undone = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+    check(
+      'Undo puts the look from before the packs back',
+      undone.activeThemeId === beforePack.activeThemeId && undone.taskbar.style === beforePack.taskbar.style &&
+        undone.liveWallpaper.enabled === beforePack.liveWallpaper.enabled &&
+        JSON.stringify(undone.widgets.enabled) === JSON.stringify(beforePack.widgets.enabled) && !undone.activePackId,
+      JSON.stringify({ theme: undone.activeThemeId, live: undone.liveWallpaper.enabled, taskbar: undone.taskbar.style })
+    );
+    const widgetPack = await find('deskforge-widget://clock')?.evaluate(() =>
+      window.deskforge.settings.applyPack('builtin-cyberpunk').then(() => 'allowed', (e) => e.message)
+    );
+    check('a widget cannot apply packs', widgetPack !== 'allowed', widgetPack);
+    await waitFor(() => !find('live-wallpaper/index.html'));
+
     // ---- Welcome tour ----
     // It has been open over Settings since the first run; now click through it.
     check('the welcome tour shows on first run', await settings.isVisible('#tour'));

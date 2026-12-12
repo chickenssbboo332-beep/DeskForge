@@ -80,6 +80,18 @@ Open **Settings > Live** and click a scene. It plays where your wallpaper is, be
 
 ![Settings > Live](docs/live-settings.jpg)
 
+### Theme packs
+
+Open **Settings > Packs** and click a pack. One click changes everything together: the colours and light or dark mode, the live wallpaper, the Windows taskbar style, the cursors, which widgets are on and how the dock looks. Each card shows the pack's live wallpaper moving, with its widgets and dock on top, and lists exactly what it changes. **Undo: back to my look** puts your own desktop back (even after trying several packs); it is in the tray menu too.
+
+Built-in packs: **Cyberpunk**, **Cosy cabin**, **Minimal**, **Northern lights**, **Window seat** (the real sky and weather), **Night tide**, **Bass drop** and **Blossom**.
+
+- **Share your look:** *Share my desktop as a pack…* saves what you see (colours, the wallpaper picture, live scene, taskbar, cursors, widgets and dock) in one `.deskforge-pack` file to send to a friend. Your apps, notes and other settings are not included. A video wallpaper can't go in a pack; the theme's picture goes instead.
+- **Use someone else's:** *Import a pack…* and pick the file. Packs are only data (no code). DeskForge checks every value, only accepts real JPG, PNG, BMP or WebP pictures inside them, and never follows file paths from a pack.
+- **Make a built-in pack:** add a JSON file to the [`packs`](packs) folder (copy one that's there).
+
+![Settings > Packs](docs/theme-packs.jpg)
+
 ### Profiles and Focus mode
 
 A **profile** changes your theme, the widgets that are on and the dock style all at once. DeskForge comes with three:
@@ -362,6 +374,8 @@ src/
     taskbar-manager.js   restyles the real taskbar and moves its icons
     live-wallpaper.js    live wallpaper scenes, options, and when to rest
     live-wallpaper-manager.js  opens a live wallpaper window behind the icons on each screen
+    packs.js             theme pack files: checking, sharing, undo snapshots
+    pack-manager.js      applies, undoes, exports and imports theme packs
   preload/
     preload.js           the safe bridge (window.deskforge) between pages and main
   renderer/              web pages ("renderer processes")
@@ -373,6 +387,7 @@ src/
 test/                    unit tests, and e2e/smoke.js which drives the real app
 widgets/                 built-in widgets (one folder each)
 themes/                  built-in themes and their wallpapers
+packs/                   built-in theme packs
 assets/                  app and tray icons
 ```
 

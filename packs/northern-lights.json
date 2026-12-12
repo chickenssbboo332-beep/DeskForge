@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 4,
+  "name": "Northern lights",
+  "description": "Green aurora over snowy peaks, a frosted taskbar, and your clock, weather and calendar.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "dark",
+    "accent": "#3ddc97",
+    "wallpaper": "wallpapers/aurora.jpg",
+    "live": { "enabled": true, "scene": "aurora", "speed": 1 },
+    "taskbar": "blur",
+    "cursor": "light",
+    "widgets": ["clock", "weather", "calendar"],
+    "dock": { "enabled": true, "style": "dock", "autoHide": false }
+  }
+}

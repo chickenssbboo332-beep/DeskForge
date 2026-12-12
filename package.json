@@ -41,6 +41,7 @@
       "src/**/*",
       "widgets/**/*",
       "themes/**/*",
+      "packs/**/*",
       "assets/**/*",
       "package.json",
       "LICENSE",

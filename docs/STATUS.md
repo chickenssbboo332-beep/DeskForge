@@ -73,6 +73,7 @@ auto-hide depend on Windows mouse forwarding; Now Playing starts PowerShell ever
 | #5 | `claude/quick-launcher` | Quick launcher with global shortcut | 6 unit, 5 smoke |
 | #6 | `claude/now-playing-helper` | One long-running Now Playing helper (QA-015) | 6 unit, Windows smoke |
 | #7 | `claude/welcome-tour` | First-run welcome tour | 1 unit, 3 smoke |
+| (new) | `claude/theme-packs` | Theme packs: one click changes colours, live wallpaper, taskbar, cursors, widgets and dock; 8 built-in packs; Undo; share as a `.deskforge-pack` file (picture inside) and import; Settings > Packs with moving previews; tray submenu | 5 unit, 11 smoke |
 | (new) | `claude/project-thread-j0w92g` | Live wallpapers: 7 animated scenes behind the desktop icons (Aurora, Living sky with real time and weather, Pulse, Neon drive, Tide, Fireflies, Silk); react to music via Windows sound loopback; rest when covered or on battery; your own pictures (still or slow drift), GIFs and videos; Settings > Live with moving previews | 7 unit, 20 smoke (+1 Windows-only: behind the icons) |
 | #20 | `claude/startup-scenes` | Startup scenes: one click opens a set of apps and moves each into its snap zone; already-open apps are arranged, not reopened; tray and launcher entries | 6 unit, 3 smoke (+1 Windows-only, opens Notepad) |
 | #19 | `claude/focus-dim` | Focus dimming: everything but the active window fades, spotlight glides between windows; tray and hot-corner toggle; skips the taskbar, shell and full-screen apps | 7 unit, 2 smoke (1 Windows-only) |

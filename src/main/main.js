@@ -44,6 +44,7 @@ const hotCorners = require('./hot-corner-manager');
 const focusDim = require('./focus-dim-manager');
 const scenes = require('./scene-manager');
 const liveWallpaper = require('./live-wallpaper-manager');
+const { createPackManager } = require('./pack-manager');
 const { SCENES: LIVE_SCENES, IMAGE_TYPES, VIDEO_TYPES, MAX_CUSTOM, kindOf } = require('./live-wallpaper');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
@@ -56,6 +57,28 @@ const profiles = createProfileManager(store, {
   changed: () => {
     updateTrayMenu();
     if (settingsWindow) settingsWindow.webContents.send('settings:changed');
+  },
+});
+
+// Theme packs change the theme, live wallpaper, taskbar, cursors, widgets
+// and dock together (see pack-manager.js).
+const packs = createPackManager({
+  store,
+  builtInDir: path.join(__dirname, '..', '..', 'packs'),
+  themesDir: path.join(__dirname, '..', '..', 'themes'),
+  // Asked for only when needed, after DESKFORGE_USER_DATA (below) has been read.
+  userDir: () => path.join(app.getPath('userData'), 'packs'),
+  apply: {
+    theme: (id) => themes.applyTheme(id),
+    look: (changes) => updateWindowsLook(changes),
+    taskbar: (changes) => taskbar.update(changes),
+    live: () => liveWallpaper.refresh(),
+    widgets: () => widgets.syncWidgets(),
+    dock: () => dock.refreshDock(),
+    changed: () => {
+      updateTrayMenu();
+      if (settingsWindow) settingsWindow.webContents.send('settings:changed');
+    },
   },
 });
 
@@ -328,6 +351,20 @@ function updateTrayMenu() {
           if (settingsWindow) settingsWindow.webContents.send('settings:changed');
         },
       },
+      {
+        label: 'Theme pack',
+        submenu: [
+          ...packs.listPacks().map((pack) => ({
+            label: pack.name,
+            type: 'radio',
+            checked: pack.id === settings.activePackId,
+            click: () => packs.applyPack(pack.id).then(updateTrayMenu).catch(console.error),
+          })),
+          ...(settings.previousLook
+            ? [{ type: 'separator' }, { label: 'Undo: go back to my look', click: () => packs.undo().then(updateTrayMenu).catch(console.error) }]
+            : []),
+        ],
+      },
       { label: 'Profile', submenu: profileItems.length ? profileItems : [{ label: 'No profiles', enabled: false }] },
       { label: 'Theme', submenu: themeItems },
       {
@@ -439,6 +476,28 @@ function runSceneFromMenu(id) {
       return result;
     })
     .catch((err) => console.warn('[DeskForge] Scene:', err.message));
+}
+
+// Windows accent colour and cursors. Switching an option off puts the
+// user's original Windows look back; switching one on applies it now.
+async function updateWindowsLook(changes) {
+  const before = store.get().windowsLook;
+  store.update({ windowsLook: { ...before, ...changes } });
+  const after = store.get().windowsLook;
+  const problems = [];
+  if (before.accent && !after.accent) problems.push(...(await systemLook.restore('accent')));
+  if (before.cursor !== 'off' && after.cursor === 'off') problems.push(...(await systemLook.restore('cursor')));
+  const turnedOn = (!before.accent && after.accent) || (after.cursor !== 'off' && after.cursor !== before.cursor);
+  if (turnedOn) {
+    // Only apply the part that changed, so we don't redo the other one.
+    problems.push(
+      ...(await systemLook.applyForTheme(themes.getActiveTheme(), {
+        accent: !before.accent && after.accent,
+        cursor: after.cursor !== before.cursor ? after.cursor : 'off',
+      }))
+    );
+  }
+  return { windowsLook: after, problems, canRestore: systemLook.hasBackup() };
 }
 
 // Copy just the listed keys that are really there, so a change to one
@@ -560,6 +619,48 @@ function registerIpcHandlers() {
     return store.get().liveWallpaper;
   });
   handle('live:status', 'settings', () => liveWallpaper.getStatus());
+
+  // Theme packs (Settings > Packs)
+  handle('packs:list', 'settings', () => packs.listPacks());
+  handle('packs:apply', 'settings', async (id) => {
+    const result = await packs.applyPack(String(id));
+    updateTrayMenu();
+    return result;
+  });
+  handle('packs:undo', 'settings', async () => {
+    const result = await packs.undo();
+    updateTrayMenu();
+    return result;
+  });
+  handle('packs:export', 'settings', async (details) => {
+    const name = String(details?.name || 'My desktop').trim().slice(0, 40) || 'My desktop';
+    // `saveTo` is only passed by the smoke test; people use the save dialog.
+    const result = typeof details?.saveTo === 'string' && details.saveTo.endsWith('.deskforge-pack')
+      ? { canceled: false, filePath: details.saveTo }
+      : await dialog.showSaveDialog(settingsWindow, {
+          title: 'Share your desktop as a theme pack',
+          defaultPath: `${name.replace(/[\\/:*?"<>|]/g, '')}.deskforge-pack`,
+          filters: [{ name: 'DeskForge theme pack', extensions: ['deskforge-pack'] }],
+        });
+    if (result.canceled) return { saved: false };
+    const saved = packs.exportTo(result.filePath, { name, author: details?.author, description: details?.description }, themes.getActiveTheme());
+    return { saved: true, file: path.basename(result.filePath), ...saved };
+  });
+  // `file` is only passed by the smoke test; people use the file picker.
+  handle('packs:import', 'settings', async (file) => {
+    let filePath = typeof file === 'string' ? file : null;
+    if (!filePath) {
+      const result = await dialog.showOpenDialog(settingsWindow, {
+        title: 'Import a theme pack',
+        properties: ['openFile'],
+        filters: [{ name: 'DeskForge theme pack', extensions: ['deskforge-pack', 'json'] }],
+      });
+      if (result.canceled) return { imported: false };
+      filePath = result.filePaths[0];
+    }
+    return { imported: true, ...packs.importFrom(filePath) };
+  });
+  handle('packs:delete', 'settings', (id) => packs.deletePack(String(id)));
 
   // Your own wallpapers: add a picture, GIF or video and show it straight away.
   // `file` is only passed by the smoke test; people use the file picker.
@@ -693,25 +794,7 @@ function registerIpcHandlers() {
 
   // Windows accent colour and cursors. Switching an option off puts the
   // user's original Windows look back; switching one on applies it now.
-  handle('look:update', 'settings', async (changes) => {
-    const before = store.get().windowsLook;
-    store.update({ windowsLook: { ...before, ...changes } });
-    const after = store.get().windowsLook;
-    const problems = [];
-    if (before.accent && !after.accent) problems.push(...(await systemLook.restore('accent')));
-    if (before.cursor !== 'off' && after.cursor === 'off') problems.push(...(await systemLook.restore('cursor')));
-    const turnedOn = (!before.accent && after.accent) || (after.cursor !== 'off' && after.cursor !== before.cursor);
-    if (turnedOn) {
-      // Only apply the part that changed, so we don't redo the other one.
-      problems.push(
-        ...(await systemLook.applyForTheme(themes.getActiveTheme(), {
-          accent: !before.accent && after.accent,
-          cursor: after.cursor !== before.cursor ? after.cursor : 'off',
-        }))
-      );
-    }
-    return { windowsLook: after, problems, canRestore: systemLook.hasBackup() };
-  });
+  handle('look:update', 'settings', (changes) => updateWindowsLook(onlyKeys(changes, ['accent', 'cursor'])));
   // Pictures of the cursors for the preview in Settings (32 px PNGs).
   handle('look:preview-cursors', 'settings', (style, accent) => {
     const colours = windowsLook.cursorColours(String(style), String(accent));

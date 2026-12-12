@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 1,
+  "name": "Cyberpunk",
+  "description": "Hot pink neon, a glowing road that beats with your music, an acrylic taskbar and system stats on show.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "dark",
+    "accent": "#ff2a6d",
+    "wallpaper": "wallpapers/midnight.jpg",
+    "live": { "enabled": true, "scene": "neon", "speed": 1 },
+    "taskbar": "acrylic",
+    "cursor": "accent",
+    "widgets": ["clock", "system-stats", "now-playing"],
+    "dock": { "enabled": true, "style": "bar", "autoHide": false }
+  }
+}

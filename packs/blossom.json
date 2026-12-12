@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 8,
+  "name": "Blossom",
+  "description": "Soft pink hills that drift slowly, in light mode, with your calendar and notes.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "light",
+    "accent": "#ff6fa5",
+    "wallpaper": "wallpapers/sakura.jpg",
+    "live": { "enabled": true, "scene": "picture", "speed": 1 },
+    "taskbar": "tinted",
+    "cursor": "off",
+    "widgets": ["clock", "calendar", "sticky-notes"],
+    "dock": { "enabled": true, "style": "dock", "autoHide": false }
+  }
+}

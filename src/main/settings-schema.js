@@ -14,6 +14,7 @@ const { LAYOUT_IDS } = require('./snap-layouts');
 const { normalizeScenes } = require('./scenes');
 const { ACTION_IDS: CORNER_ACTION_IDS, DELAYS: CORNER_DELAYS } = require('./hot-corners');
 const { DEFAULTS: LIVE_DEFAULTS, normalizeLiveWallpaper } = require('./live-wallpaper');
+const { normalizeSavedPack, normalizeCapturedLook } = require('./packs');
 const { STYLE_IDS: TASKBAR_STYLE_IDS, ALIGNMENTS: TASKBAR_ALIGNMENTS } = require('./taskbar-style');
 
 // Bump this when the shape of the settings changes, and add a step to
@@ -149,6 +150,12 @@ const DEFAULTS = Object.freeze({
   // Live wallpaper: an animated scene behind the desktop icons
   // (see live-wallpaper.js for the scenes and options).
   liveWallpaper: LIVE_DEFAULTS,
+
+  // Theme packs imported from .deskforge-pack files (built-in ones live in /packs).
+  customPacks: [],
+  // The pack that is on now, and the desktop from before it, for Undo.
+  activePackId: null,
+  previousLook: null,
 
   // Turn off DeskForge's animations. DeskForge also follows the Windows
   // "Animation effects" setting automatically.
@@ -384,6 +391,11 @@ function normalizeSettings(input) {
     },
     scenes: normalizeScenes(raw.scenes, LAYOUT_IDS),
     liveWallpaper: normalizeLiveWallpaper(raw.liveWallpaper),
+    customPacks: Array.isArray(raw.customPacks)
+      ? uniqueById(raw.customPacks.map(normalizeSavedPack).filter(Boolean)).slice(0, 50)
+      : [],
+    activePackId: pick(raw.activePackId, isString, null),
+    previousLook: normalizeCapturedLook(raw.previousLook),
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),
     widgets: {
