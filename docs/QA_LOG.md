@@ -23,10 +23,14 @@ Severity follows the Bug Hunter & QA guide: Blocker, Critical, High, Medium, Low
 | QA-018 | Switching any widget on/off, or changing size/opacity/lock, restarted **every** widget (a running focus timer reset) | Medium | Fixed (PR 8) | Diff-based `syncWidgets()` updates windows in place; smoke check "other widgets keep running" |
 | QA-019 | Any display change (even the taskbar moving) restarted all widgets | Medium | Fixed (PR 8) | `rescueOffscreen()` only moves widgets that are off every screen |
 | QA-020 | Hidden settings rows still showed ("Colours from your wallpaper" with no image chosen) because `.row` used `display:flex` | Low | Fixed (PR 11) | `.row[hidden]{display:none}`; screenshot `docs/windows-look.jpg` |
+| QA-021 | UI felt "AI generated": emoji icons, many competing accent colours, heavy borders, uneven spacing | Medium (look and feel) | Fixed (PR 13) | One design system in `preload.js` variables; SVG icons; accent used only for highlights; before/after in `docs/redesign-*-before-after.jpg` |
+| QA-022 | Choppy motion: dock magnify animated width/height (layout every frame), stats bars animated width | Medium (performance) | Fixed (PR 13) | Dock magnify eased in one requestAnimationFrame loop with `transform: scale`; bars use `scaleX`; all transitions limited to transform/opacity; reduced-motion respected |
 | QA-016 | Win+D (show desktop) hides widgets | Low | Open (Windows behaviour) | Documented in README |
 | QA-017 | Dock click-through relies on mouse forwarding that Linux doesn't support | Low | Open (platform limit) | Windows is the target; documented |
 
 ## Checks run
+
+Latest (top of the stack, PR 13): `npm run lint` pass, `npm test` 82/82, `npm run test:e2e` 46/46 on Linux, `check-widgets` 7 widgets 0 errors. Smoothness was judged by eye on Linux under Xvfb (software rendering); it still needs a look on a real Windows PC with a GPU.
 
 Latest (top of the stack, PR 11): `npm test` 80/80, `npm run test:e2e` 40/40 on Linux; the packaged app (PR 10) also passes the smoke test on Linux. Windows accent/cursor registry checks run in Windows CI.
 

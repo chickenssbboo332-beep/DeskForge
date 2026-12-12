@@ -19,29 +19,35 @@
         font-family: var(--df-font);
         color: var(--df-text);
         user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Lets you drag the widget around by clicking anywhere on it. */
         -webkit-app-region: drag;
       }
 
+      /* The frosted glass card. The colours come from the theme. */
       .card {
         height: calc(100% - 16px);
         margin: 8px;
-        padding: 14px;
-        border-radius: 20px;
+        border-radius: var(--df-radius, 18px);
         background: var(--df-surface);
         border: 1px solid var(--df-border);
-        backdrop-filter: blur(20px);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+
+      .card {
+        padding: 16px 14px 14px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: space-between;
-      }
-
-      .mode {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--df-accent);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
       }
 
       .ring {
@@ -54,12 +60,13 @@
       }
       .ring circle {
         fill: none;
-        stroke-width: 8;
+        stroke-width: 6;
         stroke-linecap: round;
       }
       .track {
-        stroke: var(--df-accent-soft);
+        stroke: var(--df-fill);
       }
+      /* The ring is the timer's one splash of accent colour. */
       .progress {
         stroke: var(--df-accent);
         transition: stroke-dashoffset 1s linear;
@@ -69,8 +76,10 @@
         inset: 0;
         display: grid;
         place-items: center;
-        font-size: 30px;
+        font-family: 'Segoe UI Variable Display', var(--df-font);
+        font-size: 32px;
         font-weight: 300;
+        letter-spacing: -0.02em;
         font-variant-numeric: tabular-nums;
       }
 
@@ -82,22 +91,35 @@
         -webkit-app-region: no-drag;
         border: none;
         border-radius: 999px;
-        padding: 7px 16px;
-        background: var(--df-accent-soft);
+        padding: 7px 18px;
+        background: var(--df-fill);
         color: var(--df-text);
         font: inherit;
         font-size: 13px;
+        font-weight: 600;
         cursor: pointer;
+        transition: background-color 0.18s var(--df-ease, ease), transform 0.12s var(--df-ease, ease);
       }
+      button:hover {
+        background: var(--df-fill-hover);
+      }
+      button:active {
+        transform: scale(0.95);
+      }
+      /* The main button is solid white (black in light mode). */
       button.primary {
-        background: var(--df-accent);
-        color: #fff;
+        background: var(--df-strong);
+        color: var(--df-on-strong);
+      }
+      button.primary:hover {
+        background: var(--df-strong);
+        opacity: 0.88;
       }
     </style>
   </head>
   <body>
     <div class="card">
-      <div class="mode" id="mode">Focus</div>
+      <div class="label" id="mode">Focus</div>
       <div class="ring">
         <svg width="130" height="130" viewBox="0 0 130 130" aria-hidden="true">
           <circle class="track" cx="65" cy="65" r="56" />

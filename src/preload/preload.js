@@ -19,7 +19,19 @@
 //   --df-text          the main text colour
 //   --df-text-muted    a softer text colour for labels
 //   --df-font          the font DeskForge uses
+//   --df-fill          a soft see-through fill for buttons, chips and bar tracks
+//   --df-fill-hover    the same, a little stronger (for :hover)
+//   --df-strong        the strongest colour: white in dark mode, near-black in light
+//   --df-on-strong     text colour to put on top of --df-strong
+//   --df-radius        the corner radius DeskForge uses for cards (18px)
+//   --df-blur          the frosted-glass blur, ready for backdrop-filter
+//   --df-shadow        a soft shadow for floating cards
+//   --df-ease          a smooth "ease out" curve for animations
 // and <html data-mode="dark"> or <html data-mode="light">.
+//
+// Design tip: keep widgets mostly black, white and grey, and use the
+// accent for just one thing (a progress ring, today's date, ...). That is
+// what makes a desktop feel calm instead of busy.
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
@@ -37,12 +49,21 @@ function themeToCssVariables(theme) {
   const dark = theme.mode !== 'light';
   return {
     '--df-accent': theme.accent,
-    '--df-accent-soft': `rgba(${r}, ${g}, ${b}, 0.22)`,
-    '--df-surface': dark ? 'rgba(20, 22, 28, 0.62)' : 'rgba(255, 255, 255, 0.68)',
-    '--df-border': dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)',
-    '--df-text': dark ? '#f4f5f7' : '#16181d',
-    '--df-text-muted': dark ? 'rgba(244, 245, 247, 0.62)' : 'rgba(22, 24, 29, 0.6)',
-    '--df-font': '"Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
+    '--df-accent-soft': `rgba(${r}, ${g}, ${b}, 0.2)`,
+    // Glass: dark and quite see-through, so the wallpaper glows through.
+    '--df-surface': dark ? 'rgba(14, 14, 16, 0.46)' : 'rgba(255, 255, 255, 0.58)',
+    '--df-border': dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)',
+    '--df-text': dark ? '#f5f5f7' : '#111114',
+    '--df-text-muted': dark ? 'rgba(245, 245, 247, 0.56)' : 'rgba(17, 17, 20, 0.55)',
+    '--df-fill': dark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.06)',
+    '--df-fill-hover': dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 0, 0, 0.1)',
+    '--df-strong': dark ? '#f5f5f7' : '#111114',
+    '--df-on-strong': dark ? '#111114' : '#f5f5f7',
+    '--df-radius': '18px',
+    '--df-blur': 'blur(28px) saturate(150%)',
+    '--df-shadow': dark ? '0 12px 32px rgba(0, 0, 0, 0.28)' : '0 12px 32px rgba(0, 0, 0, 0.12)',
+    '--df-ease': 'cubic-bezier(0.22, 1, 0.36, 1)',
+    '--df-font': '"Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, sans-serif',
   };
 }
 

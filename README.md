@@ -187,10 +187,12 @@ my-widget/
         height: calc(100% - 16px);
         box-sizing: border-box;
         padding: 18px;
-        border-radius: 20px;
+        border-radius: var(--df-radius);
         background: var(--df-surface);
         border: 1px solid var(--df-border);
-        border-left: 4px solid var(--df-accent);
+        backdrop-filter: var(--df-blur);
+        font-size: 18px;
+        font-weight: 500;
       }
     </style>
   </head>
@@ -219,6 +221,11 @@ DeskForge sets these CSS variables in every widget, and updates them when the th
 | `--df-border` | a subtle border |
 | `--df-text` / `--df-text-muted` | main and secondary text |
 | `--df-font` | DeskForge's font |
+| `--df-fill` / `--df-fill-hover` | a soft see-through fill for buttons, chips and bar tracks |
+| `--df-strong` / `--df-on-strong` | the strongest colour (white in dark mode) and the text to put on it, for a main button |
+| `--df-radius`, `--df-blur`, `--df-shadow`, `--df-ease` | DeskForge's corner radius, glass blur, soft shadow and animation curve |
+
+**Design tip:** the built-in widgets are mostly white, grey and glass, and each uses the accent colour for just one thing (today's date, the timer ring). That keeps a desktop full of widgets calm. Move things with `transform` and `opacity` in animations, because they stay smooth, unlike changing `width` or `height`.
 
 `<html>` also gets `data-mode="dark"` or `data-mode="light"`, so you can write `[data-mode='light'] .card { ... }`.
 

@@ -19,65 +19,89 @@
         font-family: var(--df-font);
         color: var(--df-text);
         user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Lets you drag the widget around by clicking anywhere on it. */
         -webkit-app-region: drag;
       }
 
+      /* The frosted glass card. The colours come from the theme. */
       .card {
         height: calc(100% - 16px);
         margin: 8px;
-        padding: 16px 20px;
-        border-radius: 20px;
+        border-radius: var(--df-radius, 18px);
         background: var(--df-surface);
         border: 1px solid var(--df-border);
-        backdrop-filter: blur(20px);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+
+      .card {
+        padding: 16px 20px;
         display: grid;
         grid-template-columns: 1fr auto;
         grid-template-rows: auto 1fr auto;
-        gap: 4px 12px;
+        gap: 2px 12px;
       }
 
-      .city {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--df-accent);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
+      .label {
         grid-column: 1 / -1;
       }
 
       .temperature {
+        font-family: 'Segoe UI Variable Display', var(--df-font);
         font-size: 52px;
         font-weight: 300;
+        letter-spacing: -0.03em;
         line-height: 1;
-        align-self: center;
+        align-self: end;
       }
 
+      .description {
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      /* The sky icon is drawn with lines (see SKY_ICONS below). */
       .icon {
-        font-size: 52px;
         align-self: center;
+        width: 56px;
+        height: 56px;
+        color: var(--df-text);
+      }
+      .icon svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .icon .sun {
+        color: var(--df-accent);
       }
 
       .details {
         grid-column: 1 / -1;
-        font-size: 13px;
+        font-size: 12.5px;
         color: var(--df-text-muted);
         display: flex;
         justify-content: space-between;
-      }
-
-      .description {
-        color: var(--df-text);
+        font-variant-numeric: tabular-nums;
       }
     </style>
   </head>
   <body>
     <div class="card">
-      <div class="city" id="city">Weather</div>
+      <div class="label" id="city">Weather</div>
       <div>
         <div class="temperature" id="temperature">--</div>
         <div class="description" id="description">Loading…</div>
       </div>
-      <div class="icon" id="icon">🌡️</div>
+      <div class="icon" id="icon" aria-hidden="true"></div>
       <div class="details">
         <span id="highLow"></span>
         <span id="sun"></span>
@@ -85,6 +109,33 @@
     </div>
 
     <script>
+      // Simple line drawings for each kind of sky (DeskForge gives `sky` and
+      // `isDay`). Each is SVG path data on a 48 x 48 grid.
+      const SUN = '<g class="sun"><circle cx="24" cy="24" r="8"/><path d="M24 6v4M24 38v4M6 24h4M38 24h4M11.3 11.3l2.8 2.8M33.9 33.9l2.8 2.8M11.3 36.7l2.8-2.8M33.9 14.1l2.8-2.8"/></g>';
+      const SMALL_SUN = '<g class="sun"><circle cx="17" cy="17" r="6"/><path d="M17 4v3M4 17h3M7.8 7.8l2.1 2.1M26.2 7.8l-2.1 2.1"/></g>';
+      const MOON = '<path d="M31 9a14 14 0 1 0 8 25 12 12 0 0 1-8-25z"/>';
+      const SMALL_MOON = '<path d="M20 7a9 9 0 1 0 6 15 8 8 0 0 1-6-15z"/>';
+      const CLOUD = '<path d="M15 38h20a8 8 0 0 0 .6-16A11 11 0 0 0 14.4 25 6.5 6.5 0 0 0 15 38z"/>';
+      const SKY_ICONS = {
+        clear: (day) => (day ? SUN : MOON),
+        'mostly-clear': (day) => (day ? SUN : MOON),
+        'partly-cloudy': (day) => (day ? SMALL_SUN : SMALL_MOON) + CLOUD,
+        cloudy: () => CLOUD,
+        fog: () => '<path d="M8 18h32M12 25h26M8 32h28M14 39h20"/>',
+        drizzle: () => CLOUD.replace('38h', '32h') + '<path d="M18 38l-1 3M26 38l-1 3M34 38l-1 3"/>',
+        rain: () => CLOUD.replace('38h', '32h') + '<path d="M17 37l-2 6M25 37l-2 6M33 37l-2 6"/>',
+        snow: () => CLOUD.replace('38h', '32h') + '<path d="M17 39h.01M25 41h.01M33 39h.01M21 44h.01M29 44h.01" stroke-width="3.2"/>',
+        storm: () => CLOUD.replace('38h', '32h') + '<path d="M25 33l-4 7h6l-3 6"/>',
+        unknown: () => '<circle cx="24" cy="24" r="14"/><path d="M20 20a4 4 0 1 1 5 4v3M24 32h.01"/>',
+      };
+      function drawSky(sky, isDay) {
+        const draw = SKY_ICONS[sky] || SKY_ICONS.unknown;
+        document.getElementById('icon').innerHTML =
+          '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+          draw(isDay !== false) +
+          '</svg>';
+      }
+
       // Sunrise/sunset come as timestamps; formatTime uses the user's 12h/24h choice.
       // Near the poles there may be no sunrise or sunset, so show a dash.
       const timeOf = (ms) => (ms ? window.deskforge.formatTime(ms) : '–');
@@ -94,13 +145,14 @@
           const weather = await window.deskforge.getWeather();
           document.getElementById('city').textContent = weather.city;
           document.getElementById('temperature').textContent = weather.temperature + weather.unit;
-          document.getElementById('description').textContent = weather.description;
-          document.getElementById('icon').textContent = weather.icon;
-          document.getElementById('highLow').textContent = `H ${weather.high}° L ${weather.low}° · Feels ${weather.feelsLike}°`;
+          document.getElementById('description').textContent = `${weather.description} · Feels ${weather.feelsLike}°`;
+          drawSky(weather.sky, weather.isDay);
+          document.getElementById('highLow').textContent = `H ${weather.high}°  L ${weather.low}°`;
           document.getElementById('sun').textContent =
-            `🌅 ${timeOf(weather.sunrise)}  🌇 ${timeOf(weather.sunset)}`;
+            `Sunrise ${timeOf(weather.sunrise)} · Sunset ${timeOf(weather.sunset)}`;
         } catch (err) {
           document.getElementById('description').textContent = 'No weather (offline?)';
+          drawSky('unknown');
         }
       }
 

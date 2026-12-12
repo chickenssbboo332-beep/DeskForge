@@ -126,7 +126,30 @@ async function renderThemes() {
   $('autoSwitchEnabled').checked = settings.autoSwitch.enabled;
 
   const active = themes.find((theme) => theme.id === settings.activeThemeId) || themes[0];
+  setBackdrop(active);
   renderWindowsLook(settings, active);
+}
+
+// The blurred wallpaper behind the window follows the active theme. It
+// fades out, swaps the picture, and fades back in, so it never "jumps".
+let backdropUrl = null;
+function setBackdrop(theme) {
+  const url = theme?.wallpaper ? fileUrl(theme.wallpaper) : null;
+  if (url === backdropUrl) return;
+  backdropUrl = url;
+  const backdrop = $('backdrop');
+  const show = () => {
+    backdrop.style.backgroundImage = url ? `url("${url}")` : '';
+    backdrop.style.backgroundColor = url ? '' : theme?.accent || '';
+    requestAnimationFrame(() => backdrop.classList.remove('fading'));
+  };
+  if (!backdrop.style.backgroundImage) return show();
+  backdrop.classList.add('fading');
+  // Load the new picture while the old one fades, then swap.
+  const img = new Image();
+  img.onload = img.onerror = () => setTimeout(show, 250);
+  img.src = url || '';
+  if (!url) setTimeout(show, 250);
 }
 
 // Windows accent colour and cursors
@@ -228,9 +251,10 @@ function updatePreview() {
   const g = parseInt(accent.slice(3, 5), 16);
   const b = parseInt(accent.slice(5, 7), 16);
   preview.style.setProperty('--df-accent', accent);
-  preview.style.setProperty('--df-accent-soft', `rgba(${r}, ${g}, ${b}, 0.22)`);
-  preview.style.setProperty('--df-surface', dark ? 'rgba(20, 22, 28, 0.62)' : 'rgba(255, 255, 255, 0.68)');
-  preview.style.setProperty('--df-text', dark ? '#f4f5f7' : '#16181d');
+  preview.style.setProperty('--df-accent-soft', `rgba(${r}, ${g}, ${b}, 0.2)`);
+  preview.style.setProperty('--df-surface', dark ? 'rgba(14, 14, 16, 0.46)' : 'rgba(255, 255, 255, 0.58)');
+  preview.style.setProperty('--df-text', dark ? '#f5f5f7' : '#111114');
+  preview.style.setProperty('--df-text-muted', dark ? 'rgba(245, 245, 247, 0.56)' : 'rgba(17, 17, 20, 0.55)');
   preview.style.backgroundImage = chosenWallpaper ? `url("${fileUrl(chosenWallpaper)}")` : '';
 }
 
@@ -300,6 +324,13 @@ $('themeForm').addEventListener('submit', async (event) => {
 // Profiles
 // ---------------------------------------------------------------------------
 
+// One line on a profile card: a small grey label, then the value.
+function detail(label, value) {
+  const item = el('li');
+  item.append(el('span', 'detail-label', label), document.createTextNode(value));
+  return item;
+}
+
 async function renderProfiles() {
   const [settings, themes, widgets] = await Promise.all([api.get(), api.listThemes(), api.listWidgets()]);
   const themeName = (id) => themes.find((t) => t.id === id)?.name || 'missing theme';
@@ -319,9 +350,14 @@ async function renderProfiles() {
 
     const details = el('ul', 'profile-details');
     details.append(
-      el('li', '', `🎨 ${themeName(profile.themeId)}`),
-      el('li', '', `🧩 ${profile.widgetsEnabled.map(widgetName).join(', ') || 'no widgets'}`),
-      el('li', '', `🚀 ${profile.dock.enabled ? `${profile.dock.style === 'bar' ? 'Floating bar' : 'Dock'}${profile.dock.autoHide ? ', auto-hide' : ''}` : 'Dock hidden'}`)
+      detail('Theme', themeName(profile.themeId)),
+      detail('Widgets', profile.widgetsEnabled.map(widgetName).join(', ') || 'None'),
+      detail(
+        'Dock',
+        profile.dock.enabled
+          ? `${profile.dock.style === 'bar' ? 'Floating bar' : 'Dock'}${profile.dock.autoHide ? ', auto-hide' : ''}`
+          : 'Hidden'
+      )
     );
 
     const buttons = el('div', 'inline');
@@ -653,8 +689,9 @@ function choiceButton(container, { label, detail, icon, background }, onPick) {
     preview.style.backgroundImage = background;
     button.append(preview);
   }
+  if (icon && !background) button.append(el('span', 'tour-choice-icon', icon));
   const text = el('span', 'tour-choice-text');
-  text.append(el('strong', '', `${icon ? icon + ' ' : ''}${label}`));
+  text.append(el('strong', '', label));
   if (detail) text.append(el('small', '', detail));
   button.append(text);
   button.addEventListener('click', async () => {

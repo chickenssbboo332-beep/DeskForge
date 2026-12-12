@@ -25,3 +25,4 @@ Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **De
 | 17 | Diagnostics export (redacted) | Easier bug reports | S | Low | In progress (PR 9) |
 | 18 | Telemetry / usage tracking | – | – | Privacy | Rejected: not wanted, against product guardrails |
 | 20 | Minimise widgets and the dock (Angad's request, 2026-12-12) | Clear the desktop for a moment without switching things off | S | Low | Built (PR 12) |
+| 21 | Visual redesign: glass panels, blurred wallpaper backdrop, SVG icons, smooth dock (Angad's request, 2026-12-12) | App feels modern and hand-made, not generated; smoother motion | M | Low | Built (PR 13) |

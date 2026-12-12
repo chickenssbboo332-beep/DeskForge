@@ -11,8 +11,19 @@ const handleElement = document.getElementById('dockHandle');
 
 // How much the icon under the mouse grows (1.6 = 60% bigger), and how far
 // away (in pixels) neighbouring icons still grow a little.
-const MAX_SCALE = 1.6;
-const MAGNIFY_RANGE = 140;
+const MAX_SCALE = 1.55;
+const MAGNIFY_RANGE = 150;
+
+// Line icons for DeskForge's own buttons (SVG paths on a 24 x 24 grid).
+const TOOL_ICONS = {
+  settings:
+    '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  up: '<path d="m6 15 6-6 6 6"/>',
+};
+function toolIcon(name) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[name]}</svg>`;
+}
 
 let dockStyle = 'dock';
 let autoHide = false;
@@ -23,12 +34,15 @@ let hideTimer = null;
 // Drawing the dock
 // ---------------------------------------------------------------------------
 
-function createButton({ name, iconUrl, icon }, onClick) {
+function createButton({ name, iconUrl, icon, tool }, onClick) {
   const button = document.createElement('button');
   button.className = 'dock-item';
   button.setAttribute('aria-label', name);
 
-  if (iconUrl) {
+  if (tool) {
+    button.classList.add('tool');
+    button.innerHTML = toolIcon(tool); // our own fixed icons, never user text
+  } else if (iconUrl) {
     const img = document.createElement('img');
     img.src = iconUrl;
     img.alt = '';
@@ -69,6 +83,7 @@ async function render() {
   document.body.classList.toggle('at-top', settings.position === 'top');
 
   dockElement.replaceChildren();
+  scales.clear();
   items.forEach((item, index) => {
     const button = createButton(item, () => {
       bounce(button);
@@ -82,17 +97,11 @@ async function render() {
   dockElement.append(separator);
 
   dockElement.append(
-    createButton({ name: 'DeskForge Settings', icon: '🛠️' }, () =>
-      window.deskforge.dock.openSettings()
+    createButton({ name: 'DeskForge Settings', tool: 'settings' }, () => window.deskforge.dock.openSettings()),
+    createButton({ name: 'Minimise the dock', tool: settings.position === 'top' ? 'up' : 'down' }, () =>
+      setMinimised(true)
     )
   );
-
-  const minimiseButton = createButton(
-    { name: 'Minimise the dock', icon: settings.position === 'top' ? '▴' : '▾' },
-    () => setMinimised(true)
-  );
-  minimiseButton.classList.add('minimise');
-  dockElement.append(minimiseButton);
 }
 
 function setMinimised(value) {
@@ -117,23 +126,58 @@ function bounce(button) {
 // Magnify effect (only in the 'dock' style)
 // ---------------------------------------------------------------------------
 
+// The mouse position is remembered on every move, and one animation loop
+// (requestAnimationFrame, in step with the screen) eases each icon towards
+// its target size. Reading all positions first and then writing all sizes
+// avoids making the browser redo the layout over and over in one frame.
+let mouseX = null; // null = the mouse isn't over the dock
+let animating = false;
+const scales = new Map(); // icon -> its current scale
+
+function targetScale(item) {
+  if (mouseX === null || dockStyle !== 'dock') return 1;
+  const box = item.getBoundingClientRect();
+  const distance = Math.abs(mouseX - (box.left + box.width / 2));
+  // 1 right under the mouse, fading to 0 at MAGNIFY_RANGE pixels away.
+  const closeness = Math.max(0, 1 - distance / MAGNIFY_RANGE);
+  // A smooth curve (cosine) feels nicer than a straight line.
+  const ease = (1 - Math.cos(Math.PI * closeness)) / 2;
+  return 1 + (MAX_SCALE - 1) * ease;
+}
+
+function animateMagnify() {
+  const items = [...dockElement.querySelectorAll('.dock-item')];
+  const targets = items.map(targetScale); // read everything first...
+  let moving = false;
+  items.forEach((item, i) => {
+    // ...then write: move 28% of the way there each frame.
+    const current = scales.get(item) ?? 1;
+    const next = current + (targets[i] - current) * 0.28;
+    const done = Math.abs(targets[i] - next) < 0.002;
+    scales.set(item, done ? targets[i] : next);
+    item.style.setProperty('--scale', (done ? targets[i] : next).toFixed(4));
+    if (!done) moving = true;
+  });
+  animating = moving;
+  if (moving) requestAnimationFrame(animateMagnify);
+}
+
+function startMagnify() {
+  if (!animating) {
+    animating = true;
+    requestAnimationFrame(animateMagnify);
+  }
+}
+
 dockElement.addEventListener('mousemove', (event) => {
   if (dockStyle !== 'dock') return;
-  for (const item of dockElement.querySelectorAll('.dock-item')) {
-    const box = item.getBoundingClientRect();
-    const centre = box.left + box.width / 2;
-    const distance = Math.abs(event.clientX - centre);
-    // 1 right under the mouse, fading to 0 at MAGNIFY_RANGE pixels away.
-    const closeness = Math.max(0, 1 - distance / MAGNIFY_RANGE);
-    // Squaring the closeness makes the growth feel smoother.
-    item.style.setProperty('--scale', 1 + (MAX_SCALE - 1) * closeness * closeness);
-  }
+  mouseX = event.clientX;
+  startMagnify();
 });
 
 function resetMagnify() {
-  for (const item of dockElement.querySelectorAll('.dock-item')) {
-    item.style.setProperty('--scale', 1);
-  }
+  mouseX = null;
+  startMagnify();
 }
 
 // ---------------------------------------------------------------------------

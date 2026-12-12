@@ -18,17 +18,57 @@
         font-family: var(--df-font);
         color: var(--df-text);
         user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Lets you drag the widget around by clicking anywhere on it. */
         -webkit-app-region: drag;
       }
 
+      /* The frosted glass card. The colours come from the theme. */
       .card {
         height: calc(100% - 16px);
         margin: 8px;
-        padding: 14px 16px;
-        border-radius: 20px;
+        border-radius: var(--df-radius, 18px);
         background: var(--df-surface);
         border: 1px solid var(--df-border);
-        backdrop-filter: blur(20px);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+
+      /* A round, see-through button that lights up on hover. */
+      .round {
+        -webkit-app-region: no-drag; /* buttons must be clickable, not draggable */
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--df-text);
+        cursor: pointer;
+        transition: background-color 0.18s var(--df-ease, ease), transform 0.12s var(--df-ease, ease);
+      }
+      .round:hover {
+        background: var(--df-fill-hover);
+      }
+      .round:active {
+        transform: scale(0.9);
+      }
+      .round svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .card {
+        padding: 14px 16px 12px;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -41,31 +81,19 @@
       }
 
       .month {
-        font-size: 15px;
-        font-weight: 600;
-        background: none;
+        -webkit-app-region: no-drag;
         border: none;
+        background: none;
         color: var(--df-text);
         font: inherit;
+        font-size: 15px;
         font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 8px;
         cursor: pointer;
       }
-
-      button {
-        -webkit-app-region: no-drag;
-      }
-
-      .nav {
-        width: 28px;
-        height: 28px;
-        border: none;
-        border-radius: 50%;
-        background: var(--df-accent-soft);
-        color: var(--df-text);
-        cursor: pointer;
-      }
-      .nav:hover {
-        background: var(--df-accent);
+      .month:hover {
+        background: var(--df-fill);
       }
 
       .grid {
@@ -80,8 +108,8 @@
 
       .weekday {
         font-size: 11px;
-        font-weight: 600;
-        color: var(--df-accent);
+        font-weight: 500;
+        color: var(--df-text-muted);
         align-self: center;
       }
 
@@ -93,8 +121,9 @@
       }
       .day.other {
         color: var(--df-text-muted);
-        opacity: 0.45;
+        opacity: 0.4;
       }
+      /* Today: the one solid, accent-coloured spot. */
       .day.today {
         background: var(--df-accent);
         color: #fff;
@@ -105,9 +134,9 @@
   <body>
     <div class="card">
       <header>
-        <button class="nav" id="prev" aria-label="Previous month">‹</button>
+        <button class="round" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
         <button class="month" id="title" title="Back to today"></button>
-        <button class="nav" id="next" aria-label="Next month">›</button>
+        <button class="round" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       </header>
       <div class="grid" id="grid" role="grid"></div>
     </div>

@@ -54,27 +54,50 @@ function saveItems(items) {
   refreshDock();
 }
 
-// Emoji used for links, because links don't have a file icon.
-function linkEmoji(target) {
-  if (target.startsWith('ms-settings:')) return '⚙️';
-  if (target.startsWith('calculator:')) return '🧮';
-  if (target.startsWith('mailto:')) return '✉️';
-  return '🌐';
+// Links (and programs without an icon) get a simple drawn icon: a white line
+// drawing on a dark rounded tile, like an app icon. The drawings are SVG
+// paths on a 24 x 24 grid.
+const GLYPHS = {
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  settings:
+    '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  calculator: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>',
+  app: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 12h6M12 9v6"/>',
+};
+
+function glyphIcon(name) {
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#4a4a52"/><stop offset="1" stop-color="#232328"/></linearGradient></defs>' +
+    '<rect x="2" y="2" width="60" height="60" rx="16" fill="url(#g)"/>' +
+    '<rect x="2.5" y="2.5" width="59" height="59" rx="15.5" fill="none" stroke="#fff" stroke-opacity=".12"/>' +
+    '<g transform="translate(14 14) scale(1.5)" fill="none" stroke="#f5f5f7" stroke-width="1.6" ' +
+    `stroke-linecap="round" stroke-linejoin="round">${GLYPHS[name] || GLYPHS.app}</g></svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+}
+
+function linkGlyph(target) {
+  if (target.startsWith('ms-settings:')) return 'settings';
+  if (target.startsWith('calculator:')) return 'calculator';
+  if (target.startsWith('mailto:')) return 'mail';
+  return 'globe';
 }
 
 // Get each item's icon so the dock can draw it. Real programs use their own
-// icon from Windows. Links (and anything without an icon) get an emoji.
+// icon from Windows. Links (and anything without an icon) get a drawn icon.
 async function getItemsWithIcons() {
   const items = getItems();
   return Promise.all(
     items.map(async (item) => {
       if (item.icon) return { ...item }; // the user chose an emoji
-      if (isLink(item.target)) return { ...item, icon: linkEmoji(item.target) };
+      if (isLink(item.target)) return { ...item, iconUrl: glyphIcon(linkGlyph(item.target)) };
       try {
         const image = await app.getFileIcon(item.target, { size: 'large' });
         return { ...item, iconUrl: image.toDataURL() };
       } catch {
-        return { ...item, icon: '📦' };
+        return { ...item, iconUrl: glyphIcon('app') };
       }
     })
   );

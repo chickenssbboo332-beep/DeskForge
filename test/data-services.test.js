@@ -101,3 +101,16 @@ test('system stats are numbers in sensible ranges', () => {
   assert.ok(stats.cores >= 1);
   if (stats.disk) assert.ok(stats.disk.usedPercent >= 0 && stats.disk.usedPercent <= 100);
 });
+
+test('weather: a simple sky name for drawing icons', () => {
+  const { parseWeather } = require('../src/main/data-services');
+  const base = {
+    current: { temperature_2m: 10, apparent_temperature: 8, weather_code: 63, wind_speed_10m: 5, is_day: 0 },
+    daily: { temperature_2m_max: [12], temperature_2m_min: [6], sunrise: [1765526400], sunset: [1765555200] },
+  };
+  const rain = parseWeather(base, { city: 'X' }, 'celsius', 'k');
+  assert.equal(rain.sky, 'rain');
+  assert.equal(rain.isDay, false);
+  const odd = parseWeather({ ...base, current: { ...base.current, weather_code: 7 } }, { city: 'X' }, 'celsius', 'k2');
+  assert.equal(odd.sky, 'unknown');
+});

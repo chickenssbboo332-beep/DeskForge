@@ -73,15 +73,16 @@ async function buildItems() {
       id: 'action:focus',
       title: focusOn ? 'Turn off Focus mode' : 'Turn on Focus mode',
       icon: '🎯',
+      glyph: 'focus',
       keywords: 'focus concentrate distraction',
     },
-    settings.previousDesktop && { id: 'action:undo', title: 'Undo profile: my old desktop', icon: '↩️', keywords: 'undo back restore' },
-    { id: 'action:settings', title: 'Open DeskForge Settings', icon: '🛠️', keywords: 'settings preferences options' },
-    { id: 'action:settings-widgets', title: 'Manage widgets', icon: '🧩', keywords: 'widgets settings' },
-    { id: 'action:reload-widgets', title: 'Reload widgets', icon: '🔄', keywords: 'refresh widgets' },
-    { id: 'action:minimise-widgets', title: 'Minimise all widgets', icon: '➖', keywords: 'minimise minimize hide collapse widgets' },
-    { id: 'action:restore-widgets', title: 'Restore all widgets', icon: '⤢', keywords: 'restore show expand widgets' },
-    { id: 'action:toggle-dock', title: settings.dock.enabled ? 'Hide the dock' : 'Show the dock', icon: '🚀', keywords: 'dock taskbar' },
+    settings.previousDesktop && { id: 'action:undo', title: 'Undo profile: my old desktop', icon: '↩️', glyph: 'undo', keywords: 'undo back restore' },
+    { id: 'action:settings', title: 'Open DeskForge Settings', icon: '🛠️', glyph: 'settings', keywords: 'settings preferences options' },
+    { id: 'action:settings-widgets', title: 'Manage widgets', icon: '🧩', glyph: 'widgets', keywords: 'widgets settings' },
+    { id: 'action:reload-widgets', title: 'Reload widgets', icon: '🔄', glyph: 'reload', keywords: 'refresh widgets' },
+    { id: 'action:minimise-widgets', title: 'Minimise all widgets', icon: '➖', glyph: 'minimise', keywords: 'minimise minimize hide collapse widgets' },
+    { id: 'action:restore-widgets', title: 'Restore all widgets', icon: '⤢', glyph: 'restore', keywords: 'restore show expand widgets' },
+    { id: 'action:toggle-dock', title: settings.dock.enabled ? 'Hide the dock' : 'Show the dock', icon: '🚀', glyph: 'dock', keywords: 'dock taskbar' },
   ].filter(Boolean);
   for (const action of actions) items.push({ subtitle: 'DeskForge', ...action });
 

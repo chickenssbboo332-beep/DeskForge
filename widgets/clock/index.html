@@ -18,42 +18,51 @@
         font-family: var(--df-font);
         color: var(--df-text);
         user-select: none;
+        -webkit-font-smoothing: antialiased;
         /* Lets you drag the widget around by clicking anywhere on it. */
         -webkit-app-region: drag;
       }
 
+      /* The frosted glass card. The colours come from the theme. */
       .card {
         height: calc(100% - 16px);
         margin: 8px;
-        padding: 18px 22px;
-        border-radius: 20px;
+        border-radius: var(--df-radius, 18px);
         background: var(--df-surface);
         border: 1px solid var(--df-border);
-        backdrop-filter: blur(20px);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+      .card {
+        padding: 18px 22px;
         display: flex;
         flex-direction: column;
         justify-content: center;
-      }
-
-      .greeting {
-        font-size: 13px;
-        color: var(--df-accent);
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+        gap: 2px;
       }
 
       .time {
-        font-size: 56px;
+        font-family: 'Segoe UI Variable Display', var(--df-font);
+        font-size: 58px;
         font-weight: 300;
-        line-height: 1.1;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
         white-space: nowrap;
         font-variant-numeric: tabular-nums; /* digits don't jiggle as they change */
       }
 
       .seconds {
         font-size: 22px;
+        letter-spacing: 0;
         color: var(--df-text-muted);
+        margin-left: 4px;
       }
 
       .date {
@@ -64,7 +73,7 @@
   </head>
   <body>
     <div class="card">
-      <div class="greeting" id="greeting"></div>
+      <div class="label" id="greeting"></div>
       <div class="time"><span id="time"></span><span class="seconds" id="seconds"></span></div>
       <div class="date" id="date"></div>
     </div>

@@ -49,29 +49,30 @@ async function findCity(name) {
 // ---------------------------------------------------------------------------
 
 // Open-Meteo describes the sky with a number called a "WMO weather code".
-// This turns those numbers into words and an emoji.
+// This turns those numbers into words, an emoji, and a simple "sky" name
+// that widgets can use to draw their own icon.
 const WEATHER_CODES = {
-  0: ['Clear sky', '☀️'],
-  1: ['Mostly clear', '🌤️'],
-  2: ['Partly cloudy', '⛅'],
-  3: ['Cloudy', '☁️'],
-  45: ['Fog', '🌫️'],
-  48: ['Freezing fog', '🌫️'],
-  51: ['Light drizzle', '🌦️'],
-  53: ['Drizzle', '🌦️'],
-  55: ['Heavy drizzle', '🌧️'],
-  61: ['Light rain', '🌦️'],
-  63: ['Rain', '🌧️'],
-  65: ['Heavy rain', '🌧️'],
-  71: ['Light snow', '🌨️'],
-  73: ['Snow', '🌨️'],
-  75: ['Heavy snow', '❄️'],
-  80: ['Rain showers', '🌦️'],
-  81: ['Rain showers', '🌧️'],
-  82: ['Violent showers', '⛈️'],
-  95: ['Thunderstorm', '⛈️'],
-  96: ['Thunderstorm with hail', '⛈️'],
-  99: ['Thunderstorm with hail', '⛈️'],
+  0: ['Clear sky', '☀️', 'clear'],
+  1: ['Mostly clear', '🌤️', 'mostly-clear'],
+  2: ['Partly cloudy', '⛅', 'partly-cloudy'],
+  3: ['Cloudy', '☁️', 'cloudy'],
+  45: ['Fog', '🌫️', 'fog'],
+  48: ['Freezing fog', '🌫️', 'fog'],
+  51: ['Light drizzle', '🌦️', 'drizzle'],
+  53: ['Drizzle', '🌦️', 'drizzle'],
+  55: ['Heavy drizzle', '🌧️', 'rain'],
+  61: ['Light rain', '🌦️', 'drizzle'],
+  63: ['Rain', '🌧️', 'rain'],
+  65: ['Heavy rain', '🌧️', 'rain'],
+  71: ['Light snow', '🌨️', 'snow'],
+  73: ['Snow', '🌨️', 'snow'],
+  75: ['Heavy snow', '❄️', 'snow'],
+  80: ['Rain showers', '🌦️', 'drizzle'],
+  81: ['Rain showers', '🌧️', 'rain'],
+  82: ['Violent showers', '⛈️', 'storm'],
+  95: ['Thunderstorm', '⛈️', 'storm'],
+  96: ['Thunderstorm with hail', '⛈️', 'storm'],
+  99: ['Thunderstorm with hail', '⛈️', 'storm'],
 };
 
 // Remember the last answer for 15 minutes so we don't ask too often.
@@ -106,7 +107,7 @@ async function getWeather(location, unit = 'celsius') {
 // Kept separate from the request so the tests can check it with sample data.
 function parseWeather(raw, location, unit, cacheKey) {
 
-  const [description, icon] = WEATHER_CODES[raw.current.weather_code] || ['Unknown', '🌡️'];
+  const [description, icon, sky] = WEATHER_CODES[raw.current.weather_code] || ['Unknown', '🌡️', 'unknown'];
   const data = {
     city: location.city,
     temperature: Math.round(raw.current.temperature_2m),
@@ -116,6 +117,10 @@ function parseWeather(raw, location, unit, cacheKey) {
     windSpeed: Math.round(raw.current.wind_speed_10m),
     unit: unit === 'fahrenheit' ? '°F' : '°C',
     description,
+    // One of: clear, mostly-clear, partly-cloudy, cloudy, fog, drizzle, rain,
+    // snow, storm, unknown. `isDay` says whether to draw a sun or a moon.
+    sky,
+    isDay: Boolean(raw.current.is_day),
     icon: raw.current.is_day ? icon : icon.replace('☀️', '🌙').replace('🌤️', '🌙'),
     // Milliseconds since 1970, ready for `new Date(...)`. Near the poles
     // there may be no sunrise or sunset at all, so these can be null.

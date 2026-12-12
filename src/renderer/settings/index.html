@@ -7,6 +7,10 @@
     <link rel="stylesheet" href="settings.css" />
   </head>
   <body>
+    <!-- The active theme's wallpaper, blurred, behind the whole window. -->
+    <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+    <div class="veil" aria-hidden="true"></div>
+
     <aside class="sidebar">
       <div class="brand">
         <img src="../../../assets/icon.png" alt="" />
@@ -16,11 +20,11 @@
         </div>
       </div>
       <nav role="tablist" aria-label="Settings sections">
-        <button class="tab active" role="tab" aria-selected="true" aria-controls="page-themes" data-page="themes"><span aria-hidden="true">🎨</span> Themes</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="page-profiles" data-page="profiles"><span aria-hidden="true">✨</span> Profiles</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="page-widgets" data-page="widgets"><span aria-hidden="true">🧩</span> Widgets</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="page-dock" data-page="dock"><span aria-hidden="true">🚀</span> Dock</button>
-        <button class="tab" role="tab" aria-selected="false" aria-controls="page-general" data-page="general"><span aria-hidden="true">⚙️</span> General</button>
+        <button class="tab active" role="tab" aria-selected="true" aria-controls="page-themes" data-page="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.7-.7 1.7-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.9c2.8 0 5.1-2.3 5.1-5.1C21.5 6.6 17.3 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10.5" cy="7" r="1.1"/><circle cx="15.5" cy="7.5" r="1.1"/></svg> Themes</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-profiles" data-page="profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg> Profiles</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-widgets" data-page="widgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg> Widgets</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-dock" data-page="dock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="14" width="18" height="6.5" rx="3"/><path d="M7.5 17.25h.01M12 17.25h.01M16.5 17.25h.01"/><path d="M6 10.5V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/></svg> Dock</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-general" data-page="general"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></svg> General</button>
       </nav>
     </aside>
 
@@ -368,7 +372,7 @@
         <div class="tour-progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
         <section class="tour-step" data-step="1">
-          <h1 id="tourTitle" tabindex="-1">Welcome to DeskForge 👋</h1>
+          <h1 id="tourTitle" tabindex="-1">Welcome to DeskForge</h1>
           <p class="hint">Let's set up your desktop in four quick steps. First: how will you use it? This picks your widgets and dock. Each choice is a profile you can switch to later.</p>
           <div class="tour-choices" id="tourProfiles"></div>
         </section>
