@@ -12,6 +12,7 @@
 // rest of the app still runs there, which is handy for development.
 
 const { execFile } = require('child_process');
+const { createHelper } = require('./helper-process');
 
 const isWindows = process.platform === 'win32';
 
@@ -94,9 +95,17 @@ async function setDarkMode(dark) {
 // ---------------------------------------------------------------------------
 
 // Windows 10 and 11 have a "media session" API that music apps (Spotify,
-// browsers, Media Player, ...) report to. It is a WinRT API, so from
+// browsers, Media Player, ...) report to. It's a WinRT API, so from
 // PowerShell we need a little helper (Await) to wait for its async calls.
-const MEDIA_SCRIPT_START = `
+//
+// Starting PowerShell takes a moment and some CPU, so instead of starting
+// it every few seconds we keep ONE PowerShell running while a widget needs
+// it (see helper-process.js). It reads a command per line ("get", "toggle",
+// "next", "previous") and answers each with one line of JSON. After a
+// minute with no questions it is stopped.
+const MEDIA_HELPER_SCRIPT = `
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
   $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and
@@ -108,45 +117,74 @@ function Await($task, $resultType) {
   $netTask.Result
 }
 $null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
+$null = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType = WindowsRuntime]
 $manager = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
-$session = $manager.GetCurrentSession()
-`;
 
-const NOW_PLAYING_SCRIPT =
-  MEDIA_SCRIPT_START +
-  `
-if ($session) {
-  $props = Await ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
-  [pscustomobject]@{
-    title  = $props.Title
-    artist = $props.Artist
-    album  = $props.AlbumTitle
-    status = [string]$session.GetPlaybackInfo().PlaybackStatus
-    app    = $session.SourceAppUserModelId
-  } | ConvertTo-Json -Compress
+function Reply($value) {
+  [Console]::Out.WriteLine((@{ ok = $true; value = $value } | ConvertTo-Json -Compress -Depth 3))
+  [Console]::Out.Flush()
+}
+
+while ($null -ne ($line = [Console]::In.ReadLine())) {
+  try {
+    # Ask for the current session every time: the user may have switched apps.
+    $session = $manager.GetCurrentSession()
+    switch ($line.Trim()) {
+      'get' {
+        if (-not $session) { Reply $null; break }
+        $props = Await ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
+        Reply ([ordered]@{
+          title  = $props.Title
+          artist = $props.Artist
+          album  = $props.AlbumTitle
+          status = [string]$session.GetPlaybackInfo().PlaybackStatus
+          app    = $session.SourceAppUserModelId
+        })
+      }
+      'toggle'   { if ($session) { Await ($session.TryTogglePlayPauseAsync()) ([bool]) | Out-Null }; Reply $null }
+      'next'     { if ($session) { Await ($session.TrySkipNextAsync()) ([bool]) | Out-Null }; Reply $null }
+      'previous' { if ($session) { Await ($session.TrySkipPreviousAsync()) ([bool]) | Out-Null }; Reply $null }
+      default    { [Console]::Out.WriteLine('{"ok":false,"error":"unknown command"}'); [Console]::Out.Flush() }
+    }
+  } catch {
+    [Console]::Out.WriteLine((@{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress))
+    [Console]::Out.Flush()
+  }
 }
 `;
+
+// PowerShell's -EncodedCommand takes the script as Base64 of UTF-16LE text,
+// which avoids every quoting problem and needs no script file on disk.
+const mediaHelper = createHelper({
+  command: 'powershell.exe',
+  args: [
+    '-NoProfile',
+    '-NonInteractive',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-EncodedCommand',
+    Buffer.from(MEDIA_HELPER_SCRIPT, 'utf16le').toString('base64'),
+  ],
+  // The first answer includes PowerShell starting up, so allow a while.
+  timeoutMs: 15000,
+  idleMs: 60000,
+});
 
 // Returns { title, artist, album, status, app } or null if nothing is playing.
 async function getNowPlaying() {
   if (!isWindows) return null;
-  const output = await powershell(NOW_PLAYING_SCRIPT);
-  return output ? JSON.parse(output) : null;
+  return mediaHelper.request('get');
 }
 
 // action is 'toggle', 'next' or 'previous'.
-const MEDIA_ACTIONS = {
-  toggle: 'TryTogglePlayPauseAsync',
-  next: 'TrySkipNextAsync',
-  previous: 'TrySkipPreviousAsync',
-};
-
 async function mediaControl(action) {
-  const method = MEDIA_ACTIONS[action];
-  if (!isWindows || !method) return;
-  await powershell(
-    MEDIA_SCRIPT_START + `if ($session) { Await ($session.${method}()) ([bool]) | Out-Null }`
-  );
+  if (!isWindows || !['toggle', 'next', 'previous'].includes(action)) return;
+  await mediaHelper.request(action);
 }
 
-module.exports = { isWindows, setWallpaper, setDarkMode, getNowPlaying, mediaControl };
+// Stop the helper (called when DeskForge quits).
+function stopHelpers() {
+  mediaHelper.stop();
+}
+
+module.exports = { isWindows, setWallpaper, setDarkMode, getNowPlaying, mediaControl, stopHelpers };

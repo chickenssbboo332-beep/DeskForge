@@ -14,7 +14,7 @@ Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **De
 | 7 | Desktop profiles ("Study", "Gaming", "Focus") saving theme + widgets + dock | One click to change the whole desktop for what you're doing | M | Low | In progress (PR 3), with Focus mode and undo |
 | 8 | Accent colour suggested from the wallpaper | Custom themes look good with no colour skills | S | Low | In progress (PR 4), with a live preview |
 | 9 | Quick launcher / command palette (global shortcut) | Keyboard users open apps, themes, profiles and settings fast | M | Medium (shortcut conflicts) | In progress (PR 5); conflicts are detected and reported |
-| 10 | Long-running Now Playing helper | Less CPU than a PowerShell process every 4 s (QA-015) | M | Medium (WinRT in PowerShell) | Deferred: needs real Windows testing with music apps |
+| 10 | Long-running Now Playing helper | Less CPU than a PowerShell process every 4 s (QA-015) | M | Medium (WinRT in PowerShell) | In progress (PR 6); verified on Windows CI with no music playing, still needs a real song test |
 | 11 | Installer and auto-update (electron-builder) | People can install without Node.js | M | Medium; publishing needs Angad's approval | Deferred: releasing needs approval |
 | 12 | Accent colour for Windows itself | Theme reaches the taskbar and Start | M | High: undocumented registry keys, needs Explorer refresh | Deferred: against the "no brittle registry hacks" rule unless isolated and reversible |
 | 13 | Cursor themes | Completes the theme pillar | M | High: registry + `SPI_SETCURSORS`, must back up and restore the user's scheme | Deferred, same reason as 12 |

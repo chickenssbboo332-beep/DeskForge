@@ -139,12 +139,21 @@ async function waitFor(fn, timeoutMs = 15000) {
       const playing = await app.evaluate(async (_electron, file) => {
         try {
           const desktop = process.mainModule.require(file);
-          return { ok: true, value: await desktop.getNowPlaying() };
+          const started = Date.now();
+          const first = await desktop.getNowPlaying(); // starts the helper
+          const firstMs = Date.now() - started;
+          const again = Date.now();
+          await desktop.getNowPlaying();
+          await desktop.getNowPlaying();
+          const repeatMs = (Date.now() - again) / 2;
+          await desktop.mediaControl('toggle'); // nothing is playing on CI, so this does nothing
+          return { ok: true, value: first, firstMs, repeatMs };
         } catch (err) {
           return { ok: false, error: err.message };
         }
       }, path.join(ROOT, 'src', 'main', 'windows-desktop.js'));
-      check('Now Playing script runs on Windows', playing.ok, JSON.stringify(playing).slice(0, 300));
+      check('Now Playing helper answers on Windows', playing.ok, JSON.stringify(playing).slice(0, 300));
+      check('Now Playing repeat questions are fast (helper stays running)', playing.ok && playing.repeatMs < 1000, `${Math.round(playing.repeatMs)} ms`);
     } else {
       console.log('SKIP  Windows wallpaper, dark mode and Now Playing checks (not on Windows)');
     }

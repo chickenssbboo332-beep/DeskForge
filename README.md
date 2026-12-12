@@ -298,7 +298,7 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 ## Known limitations
 
 - **Accent colour** is applied to DeskForge's own dock, widgets and Settings, not yet to Windows itself.
-- **Now Playing** starts a short PowerShell command every few seconds while the widget is on. It works, but a long-running helper would be lighter.
+- **Now Playing** keeps one small PowerShell helper running while the widget is on (it stops a minute after the widget closes).
 - Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
 - The dock only appears on your **main screen**.
 - **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.

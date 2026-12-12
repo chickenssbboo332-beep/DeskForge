@@ -19,7 +19,7 @@ Severity follows the Bug Hunter & QA guide: Blocker, Critical, High, Medium, Low
 | QA-012 | Widgets showed a scrollbar | Low | Fixed | `overflow: hidden`; visible in screenshots |
 | QA-013 | Clock wrapped "AM" onto a second line in 12-hour locales | Low | Fixed | `formatToParts` layout; screenshot |
 | QA-014 | Theme delete button couldn't be reached with the keyboard | Medium (accessibility) | Fixed | `role="button"`, `tabindex`, Enter/Space |
-| QA-015 | Now Playing starts a PowerShell process every 4 s while the widget is on | Medium (performance) | Open | Needs a long-running helper process; see backlog |
+| QA-015 | Now Playing starts a PowerShell process every 4 s while the widget is on | Medium (performance) | Fixed (PR 6) | One long-running PowerShell helper answers line by line and stops after a minute idle; `test/helper-process.test.js` + Windows smoke check that repeat answers are fast |
 | QA-016 | Win+D (show desktop) hides widgets | Low | Open (Windows behaviour) | Documented in README |
 | QA-017 | Dock click-through relies on mouse forwarding that Linux doesn't support | Low | Open (platform limit) | Windows is the target; documented |
 

@@ -72,6 +72,7 @@ app.on('window-all-closed', () => {});
 app.on('will-quit', () => {
   const { globalShortcut } = require('electron');
   globalShortcut.unregisterAll();
+  desktop.stopHelpers();
 });
 
 function start() {
