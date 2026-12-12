@@ -388,3 +388,54 @@ select.compact {
   opacity: 0.4;
   cursor: default;
 }
+
+/* ---- Profiles ---- */
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px solid var(--df-border);
+  background: var(--panel-bg);
+}
+.profile-card.active {
+  border-color: var(--df-accent);
+}
+.profile-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.profile-icon {
+  font-size: 22px;
+}
+.profile-details {
+  list-style: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--df-text-muted);
+  line-height: 1.6;
+  flex: 1;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* `hidden` must win over display: flex above. */
+.notice[hidden] {
+  display: none;
+}
+#profileIcon {
+  min-width: 0;
+  width: 64px;
+}

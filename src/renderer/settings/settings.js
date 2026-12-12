@@ -167,6 +167,90 @@ $('themeForm').addEventListener('submit', async (event) => {
 });
 
 // ---------------------------------------------------------------------------
+// Profiles
+// ---------------------------------------------------------------------------
+
+async function renderProfiles() {
+  const [settings, themes, widgets] = await Promise.all([api.get(), api.listThemes(), api.listWidgets()]);
+  const themeName = (id) => themes.find((t) => t.id === id)?.name || 'missing theme';
+  const widgetName = (id) => widgets.find((w) => w.id === id)?.name || id;
+
+  const grid = $('profileGrid');
+  grid.replaceChildren();
+  if (!settings.profiles.length) grid.append(el('div', 'empty', 'No profiles yet. Save one below.'));
+
+  for (const profile of settings.profiles) {
+    const card = el('div', 'profile-card');
+    card.classList.toggle('active', profile.id === settings.activeProfileId);
+
+    const title = el('div', 'profile-title');
+    title.append(el('span', 'profile-icon', profile.icon), el('strong', '', profile.name));
+    if (profile.id === settings.activeProfileId) title.append(el('span', 'tag', 'on'));
+
+    const details = el('ul', 'profile-details');
+    details.append(
+      el('li', '', `🎨 ${themeName(profile.themeId)}`),
+      el('li', '', `🧩 ${profile.widgetsEnabled.map(widgetName).join(', ') || 'no widgets'}`),
+      el('li', '', `🚀 ${profile.dock.enabled ? `${profile.dock.style === 'bar' ? 'Floating bar' : 'Dock'}${profile.dock.autoHide ? ', auto-hide' : ''}` : 'Dock hidden'}`)
+    );
+
+    const buttons = el('div', 'inline');
+    const use = el('button', 'button primary small', 'Use');
+    use.addEventListener('click', async () => {
+      try {
+        await api.applyProfile(profile.id);
+        toast(`${profile.name} is on`);
+      } catch (err) {
+        toast(friendlyError(err));
+      }
+      renderAll();
+    });
+    const update = el('button', 'button small', 'Update');
+    update.title = 'Replace this profile with your current desktop';
+    update.setAttribute('aria-label', `Update ${profile.name} with your current desktop`);
+    update.addEventListener('click', async () => {
+      await api.updateProfile(profile.id);
+      toast(`${profile.name} now matches your desktop`);
+      renderProfiles();
+    });
+    const remove = el('button', 'button small', 'Delete');
+    remove.setAttribute('aria-label', `Delete ${profile.name}`);
+    remove.addEventListener('click', async () => {
+      await api.deleteProfile(profile.id);
+      toast(`Deleted ${profile.name}`);
+      renderProfiles();
+    });
+    buttons.append(use, update, remove);
+
+    card.append(title, details, buttons);
+    grid.append(card);
+  }
+
+  $('undoNotice').hidden = !settings.previousDesktop;
+  if (settings.previousDesktop) {
+    $('undoText').textContent = `Want your old desktop back? It used the ${themeName(settings.previousDesktop.themeId)} theme.`;
+  }
+}
+
+$('undoProfile').addEventListener('click', async () => {
+  await api.undoProfile();
+  toast('Your desktop is back');
+  renderAll();
+});
+
+$('profileForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    const profile = await api.saveProfile($('profileName').value, $('profileIcon').value);
+    toast(`Saved ${profile.name}`);
+    $('profileName').value = '';
+    renderProfiles();
+  } catch (err) {
+    toast(friendlyError(err));
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Widgets
 // ---------------------------------------------------------------------------
 
@@ -364,10 +448,7 @@ $('importBackup').addEventListener('click', async () => {
     const { restored } = await api.importBackup();
     if (!restored) return;
     toast('Backup restored');
-    renderThemes();
-    renderWidgets();
-    renderDock();
-    renderGeneral();
+    renderAll();
   } catch (err) {
     toast(friendlyError(err));
   }
@@ -388,8 +469,16 @@ for (const link of document.querySelectorAll('a[data-external]')) {
 // Start
 // ---------------------------------------------------------------------------
 
-renderThemes();
+function renderAll() {
+  renderThemes();
+  renderProfiles();
+  renderWidgets();
+  renderDock();
+  renderGeneral();
+}
+
+// The tray menu can change things too (for example Focus mode); redraw then.
+api.onChanged(renderAll);
+
+renderAll();
 renderSunTimes();
-renderWidgets();
-renderDock();
-renderGeneral();

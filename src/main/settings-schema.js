@@ -12,7 +12,36 @@
 
 // Bump this when the shape of the settings changes, and add a step to
 // `migrate` below that upgrades older files.
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+
+// Starter desktop profiles. A profile remembers a theme, which widgets are
+// on, and how the dock looks, so one click can change the whole desktop.
+const STARTER_PROFILES = [
+  {
+    id: 'focus',
+    name: 'Focus',
+    icon: '🎯',
+    themeId: 'midnight',
+    widgetsEnabled: ['clock', 'focus-timer'],
+    dock: { enabled: true, style: 'bar', autoHide: true },
+  },
+  {
+    id: 'study',
+    name: 'Study',
+    icon: '📚',
+    themeId: 'daybreak',
+    widgetsEnabled: ['clock', 'calendar', 'sticky-notes', 'focus-timer'],
+    dock: { enabled: true, style: 'dock', autoHide: false },
+  },
+  {
+    id: 'gaming',
+    name: 'Gaming',
+    icon: '🎮',
+    themeId: 'aurora',
+    widgetsEnabled: ['system-stats', 'now-playing'],
+    dock: { enabled: false, style: 'bar', autoHide: true },
+  },
+];
 
 // Everything DeskForge remembers, with sensible starting values.
 // If you add a new setting, give it a default here AND a check in
@@ -63,6 +92,13 @@ const DEFAULTS = Object.freeze({
     locked: false,
   },
 
+  // Desktop profiles (see STARTER_PROFILES above) and which one is on.
+  profiles: STARTER_PROFILES,
+  activeProfileId: null,
+  // The desktop as it was before the last profile was applied, so it can be
+  // undone. null when there is nothing to undo.
+  previousDesktop: null,
+
   dock: {
     enabled: true,
     // 'dock' = macOS style with magnifying icons, 'bar' = slim floating bar.
@@ -93,6 +129,12 @@ const isBoolean = (value) => typeof value === 'boolean';
 const oneOf = (...options) => (value) => options.includes(value);
 const numberBetween = (min, max) => (value) =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+
+// Keep the first item for each id (two profiles with one id would be confusing).
+function uniqueById(items) {
+  const seen = new Set();
+  return items.filter((item) => !seen.has(item.id) && seen.add(item.id));
+}
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -142,6 +184,34 @@ function normalizeWidgetOptions(options) {
   return clean;
 }
 
+// A snapshot of the desktop: the parts a profile controls.
+function normalizeDesktop(desktop) {
+  if (!isObject(desktop) || !isString(desktop.themeId)) return null;
+  const dock = isObject(desktop.dock) ? desktop.dock : {};
+  return {
+    themeId: desktop.themeId,
+    widgetsEnabled: Array.isArray(desktop.widgetsEnabled)
+      ? [...new Set(desktop.widgetsEnabled.filter(isString))]
+      : [],
+    dock: {
+      enabled: pick(dock.enabled, isBoolean, true),
+      style: pick(dock.style, oneOf('dock', 'bar'), 'dock'),
+      autoHide: pick(dock.autoHide, isBoolean, false),
+    },
+  };
+}
+
+function normalizeProfile(profile) {
+  const desktop = normalizeDesktop(profile);
+  if (!desktop || !isString(profile.id)) return null;
+  return {
+    id: profile.id.slice(0, 64),
+    name: pick(profile.name, isString, 'My profile').slice(0, 30),
+    icon: isString(profile.icon) && profile.icon.length <= 8 ? profile.icon : '✨',
+    ...desktop,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Upgrading old settings files
 // ---------------------------------------------------------------------------
@@ -154,6 +224,10 @@ function migrate(raw) {
   // options. Nothing needs renaming; normalizeSettings fills in the new
   // defaults (timeFormat, reduceMotion, widgets.options, ...).
   if (version < 1) settings.schemaVersion = 1;
+
+  // Version 1 -> 2: desktop profiles were added. Older files get the
+  // starter profiles (normalizeSettings fills them in when missing).
+  if (version < 2) settings.schemaVersion = 2;
 
   return settings;
 }
@@ -204,6 +278,11 @@ function normalizeSettings(input) {
       alwaysOnTop: pick(widgets.alwaysOnTop, isBoolean, d.widgets.alwaysOnTop),
       locked: pick(widgets.locked, isBoolean, d.widgets.locked),
     },
+    profiles: Array.isArray(raw.profiles)
+      ? uniqueById(raw.profiles.map(normalizeProfile).filter(Boolean)).slice(0, 30)
+      : structuredClone(STARTER_PROFILES),
+    activeProfileId: pick(raw.activeProfileId, isString, null),
+    previousDesktop: normalizeDesktop(raw.previousDesktop),
     dock: {
       enabled: pick(dock.enabled, isBoolean, d.dock.enabled),
       style: pick(dock.style, oneOf('dock', 'bar'), d.dock.style),
@@ -215,4 +294,4 @@ function normalizeSettings(input) {
   };
 }
 
-module.exports = { SCHEMA_VERSION, DEFAULTS, normalizeSettings, isHexColour, isObject };
+module.exports = { SCHEMA_VERSION, DEFAULTS, STARTER_PROFILES, normalizeSettings, normalizeDesktop, isHexColour, isObject };

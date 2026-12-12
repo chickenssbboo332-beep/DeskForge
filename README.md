@@ -40,6 +40,20 @@ Open **Settings > Themes** and click a theme. Your wallpaper, Windows light/dark
 - **Make your own:** pick a name, mode, accent colour and any image as wallpaper, then click **Save theme**.
 - **Day and night:** turn on *Switch themes at sunrise and sunset* and pick a daytime and a night-time theme. DeskForge looks up sunrise and sunset for your city (set it in **Settings > General**). If you pick a different theme by hand, DeskForge leaves it alone until the next sunrise or sunset.
 
+### Profiles and Focus mode
+
+A **profile** changes your theme, the widgets that are on and the dock style all at once. DeskForge comes with three:
+
+| Profile | Theme | Widgets | Dock |
+| --- | --- | --- | --- |
+| 🎯 Focus | Midnight | Clock, Focus Timer | Floating bar, auto-hide |
+| 📚 Study | Daybreak | Clock, Calendar, Sticky Notes, Focus Timer | Dock |
+| 🎮 Gaming | Aurora | System Stats, Now Playing | Hidden |
+
+Use them from **Settings > Profiles** or the tray menu. **Focus mode** in the tray menu turns the Focus profile on and off. Whenever you use a profile, DeskForge remembers your desktop from before, so **Undo** always takes you back. Set your desktop up how you like and click **Save** to make your own profile, or **Update** to change one.
+
+![Profiles in Settings](docs/profiles.jpg)
+
 ### Widgets
 
 Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with the mouse and DeskForge remembers where you put it.

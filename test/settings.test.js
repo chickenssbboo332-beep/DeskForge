@@ -93,7 +93,7 @@ test('broken custom themes and dock items are dropped, good ones kept', () => {
 test('settings from version 0.1 (no schemaVersion) are upgraded and keep their values', () => {
   const old = { activeThemeId: 'sakura', dock: { enabled: false, style: 'bar', position: 'bottom', iconSize: 40, items: null } };
   const settings = normalizeSettings(old);
-  assert.equal(settings.schemaVersion, 1);
+  assert.equal(settings.schemaVersion, 2);
   assert.equal(settings.activeThemeId, 'sakura');
   assert.equal(settings.dock.enabled, false);
   assert.equal(settings.dock.autoHide, false, 'new options get their defaults');

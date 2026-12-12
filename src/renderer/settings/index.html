@@ -17,6 +17,7 @@
       </div>
       <nav role="tablist" aria-label="Settings sections">
         <button class="tab active" role="tab" aria-selected="true" aria-controls="page-themes" data-page="themes"><span aria-hidden="true">🎨</span> Themes</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-profiles" data-page="profiles"><span aria-hidden="true">✨</span> Profiles</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-widgets" data-page="widgets"><span aria-hidden="true">🧩</span> Widgets</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-dock" data-page="dock"><span aria-hidden="true">🚀</span> Dock</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-general" data-page="general"><span aria-hidden="true">⚙️</span> General</button>
@@ -82,6 +83,40 @@
           </div>
           <div class="row end">
             <button type="submit" class="button primary">Save theme</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===================== PROFILES ===================== -->
+      <section class="page" id="page-profiles" role="tabpanel">
+        <h1>Profiles</h1>
+        <p class="hint">
+          A profile changes your theme, widgets and dock together, so one click sets up your desktop for studying,
+          gaming or focusing. You can always undo and get your old desktop back. Focus mode is also in the tray menu.
+        </p>
+
+        <div class="notice" id="undoNotice" hidden>
+          <span id="undoText"></span>
+          <button class="button" id="undoProfile">Undo</button>
+        </div>
+
+        <div class="profile-grid" id="profileGrid"></div>
+
+        <h2>Save this desktop as a profile</h2>
+        <form class="panel" id="profileForm">
+          <div class="row">
+            <span>
+              Name and icon
+              <small>Saves your current theme, the widgets that are on, and the dock style.</small>
+            </span>
+            <span class="inline">
+              <select id="profileIcon" aria-label="Profile icon">
+                <option>✨</option><option>💼</option><option>📚</option><option>🎮</option><option>🎯</option>
+                <option>🎨</option><option>🌙</option><option>☕</option><option>🎬</option><option>💻</option>
+              </select>
+              <input type="text" id="profileName" placeholder="e.g. Coding" maxlength="30" />
+              <button type="submit" class="button primary">Save</button>
+            </span>
           </div>
         </form>
       </section>

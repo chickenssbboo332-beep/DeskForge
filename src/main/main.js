@@ -26,6 +26,18 @@ const dock = require('./dock-manager');
 const data = require('./data-services');
 const desktop = require('./windows-desktop');
 const backup = require('./backup');
+const { createProfileManager } = require('./profile-manager');
+
+// Desktop profiles change the theme, widgets and dock together.
+const profiles = createProfileManager(store, {
+  theme: (id) => themes.applyTheme(id),
+  widgets: () => widgets.reloadWidgets(),
+  dock: () => dock.refreshDock(),
+  changed: () => {
+    updateTrayMenu();
+    if (settingsWindow) settingsWindow.webContents.send('settings:changed');
+  },
+});
 
 const ICON = path.join(__dirname, '..', '..', 'assets', 'icon.png');
 const TRAY_ICON = path.join(__dirname, '..', '..', 'assets', 'tray-icon.png');
@@ -155,10 +167,35 @@ function updateTrayMenu() {
     click: () => themes.applyTheme(theme.id).then(updateTrayMenu),
   }));
 
+  const profileItems = settings.profiles.map((profile) => ({
+    label: `${profile.icon}  ${profile.name}`,
+    type: 'radio',
+    checked: profile.id === settings.activeProfileId,
+    click: () => profiles.applyProfile(profile.id).catch(console.error),
+  }));
+  if (settings.previousDesktop) {
+    profileItems.push(
+      { type: 'separator' },
+      { label: 'Undo: go back to my desktop', click: () => profiles.undo().catch(console.error) }
+    );
+  }
+  const hasFocusProfile = settings.profiles.some((p) => p.id === 'focus');
+
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'DeskForge Settings', click: () => openSettings() },
       { type: 'separator' },
+      ...(hasFocusProfile
+        ? [
+            {
+              label: 'Focus mode',
+              type: 'checkbox',
+              checked: settings.activeProfileId === 'focus',
+              click: (item) => profiles.setFocusMode(item.checked).catch(console.error),
+            },
+          ]
+        : []),
+      { label: 'Profile', submenu: profileItems.length ? profileItems : [{ label: 'No profiles', enabled: false }] },
       { label: 'Theme', submenu: themeItems },
       {
         label: 'Show dock',
@@ -375,6 +412,14 @@ function registerIpcHandlers() {
   handle('dock:add-link', 'settings', (name, url) => dock.addLink(String(name || ''), String(url || '')));
   handle('dock:remove-item', 'settings', (index) => dock.removeItem(index));
   handle('dock:move-item', 'settings', (index, direction) => dock.moveItem(index, direction));
+
+  handle('profiles:apply', 'settings', (id) => profiles.applyProfile(String(id)));
+  handle('profiles:undo', 'settings', () => profiles.undo());
+  handle('profiles:save-current', 'settings', (name, icon) =>
+    profiles.saveCurrentAs(name, typeof icon === 'string' ? icon : undefined)
+  );
+  handle('profiles:update-from-current', 'settings', (id) => profiles.updateFromCurrent(String(id)));
+  handle('profiles:delete', 'settings', (id) => profiles.deleteProfile(String(id)));
 
   handle('backup:export', 'settings', async () => {
     const result = await dialog.showSaveDialog(settingsWindow, {

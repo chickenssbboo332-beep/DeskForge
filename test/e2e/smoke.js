@@ -162,6 +162,14 @@ async function waitFor(fn, timeoutMs = 15000) {
     const saved = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
     check('settings are saved to disk', saved.dock.style === 'bar' && saved.timeFormat === '24h');
 
+    // ---- Profiles ----
+    await settings.evaluate(() => window.deskforge.settings.applyProfile('study'));
+    const calendarOpened = await waitFor(() => find('deskforge-widget://calendar'), 8000);
+    check('applying the Study profile opens its widgets', calendarOpened);
+    await settings.evaluate(() => window.deskforge.settings.undoProfile());
+    const calendarClosed = await waitFor(() => !find('deskforge-widget://calendar'), 8000);
+    check('undo puts the old desktop back', calendarClosed);
+
     const badLink = await settings.evaluate(() =>
       window.deskforge.settings.addDockLink('x', 'javascript:alert(1)').then(() => 'allowed', (e) => e.message)
     );
