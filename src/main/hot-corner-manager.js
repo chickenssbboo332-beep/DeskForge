@@ -23,7 +23,8 @@ let tracker = createCornerTracker();
 let deps = {};
 let busy = false;
 
-// deps: { openLauncher(), toggleFocusMode(), toggleWidgetsMinimised(), openSettings(), accent() }
+// deps: { openLauncher(), toggleFocusMode(), toggleFocusDim(), toggleWidgetsMinimised(),
+//         openSettings(), accent() }
 function init(dependencies) {
   deps = dependencies;
   refresh();
@@ -78,6 +79,7 @@ async function run(action) {
   if (ACTIONS[action].windows) return helper.pressShortcut(action);
   if (action === 'launcher') return deps.openLauncher();
   if (action === 'focus-mode') return deps.toggleFocusMode();
+  if (action === 'focus-dim') return deps.toggleFocusDim();
   if (action === 'minimise-widgets') return deps.toggleWidgetsMinimised();
   if (action === 'settings') return deps.openSettings();
 }

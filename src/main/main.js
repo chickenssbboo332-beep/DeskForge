@@ -41,6 +41,7 @@ const snap = require('./snap-manager');
 const { LAYOUTS } = require('./snap-layouts');
 const taskbar = require('./taskbar-manager');
 const hotCorners = require('./hot-corner-manager');
+const focusDim = require('./focus-dim-manager');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
 
@@ -134,8 +135,14 @@ function start() {
   // Desktop features that work on all of Windows, not just DeskForge.
   snap.init({ accent: () => themes.getActiveTheme()?.accent });
   taskbar.init({ theme: () => themes.getActiveTheme() });
+  focusDim.refresh();
   hotCorners.init({
     openLauncher: () => launcher.show(),
+    toggleFocusDim: () => {
+      focusDim.toggle();
+      updateTrayMenu();
+      if (settingsWindow) settingsWindow.webContents.send('settings:changed');
+    },
     toggleFocusMode: () => profiles.setFocusMode(store.get().activeProfileId !== 'focus').then(updateTrayMenu),
     toggleWidgetsMinimised: () => {
       const options = store.get().widgets.options;
@@ -276,6 +283,20 @@ function updateTrayMenu() {
               type: 'checkbox',
               checked: settings.activeProfileId === 'focus',
               click: (item) => profiles.setFocusMode(item.checked).catch(console.error),
+            },
+          ]
+        : []),
+      ...(windowHelper.isWindows
+        ? [
+            {
+              label: 'Focus dimming',
+              type: 'checkbox',
+              checked: settings.focusDim.enabled,
+              click: (item) => {
+                store.update({ focusDim: { enabled: item.checked } });
+                focusDim.refresh();
+                if (settingsWindow) settingsWindow.webContents.send('settings:changed');
+              },
             },
           ]
         : []),
@@ -472,6 +493,14 @@ function registerIpcHandlers() {
   });
   // "Try": do a corner's action now, without moving the mouse there.
   handle('corners:try', 'settings', (action) => hotCorners.run(String(action)));
+
+  // Focus dimming (Settings > Desktop)
+  handle('dim:update', 'settings', (changes) => {
+    store.update({ focusDim: onlyKeys(changes, ['enabled', 'strength']) });
+    focusDim.refresh();
+    updateTrayMenu();
+    return store.get().focusDim;
+  });
 
   // Is the window helper working? Settings shows a note if it isn't.
   handle('desktop:status', 'settings', async () => {

@@ -21,6 +21,7 @@ const ACTIONS = {
   lock: { name: 'Lock the PC', windows: true },
   launcher: { name: 'DeskForge quick launcher' },
   'focus-mode': { name: 'Focus mode on/off' },
+  'focus-dim': { name: 'Focus dimming on/off' },
   'minimise-widgets': { name: 'Minimise or restore widgets' },
   settings: { name: 'DeskForge Settings' },
 };

@@ -300,6 +300,21 @@
           </div>
         </div>
 
+        <h2>Focus dimming</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Dim everything except the window I'm using
+              <small>A soft spotlight follows the active window. Dimmed windows still work. The taskbar is never dimmed, and full-screen games are left alone.</small>
+            </span>
+            <input type="checkbox" class="switch" id="dimEnabled" />
+          </label>
+          <label class="row">
+            <span>How dark <small id="dimValue"></small></span>
+            <input type="range" id="dimStrength" min="0.2" max="0.7" step="0.05" />
+          </label>
+        </div>
+
         <h2>Hot corners</h2>
         <div class="panel">
           <label class="row">

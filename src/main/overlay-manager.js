@@ -60,11 +60,14 @@ function send(entry) {
   }
 }
 
-const showsSomething = (scene) => Boolean(scene?.zones?.length || scene?.pulse);
+const showsSomething = (scene) => Boolean(scene?.zones?.length || scene?.pulse || scene?.dim);
 
 // Draw `scene` on one screen. Rectangles in the scene are in screen
 // coordinates (DIPs); they are made relative to that screen here.
-// scene: { accent, zones: [{ x, y, width, height, index, active }], pulse: { x, y } }
+// scene: { accent, zones: [{ x, y, width, height, index, active }], pulse: { x, y },
+//          dim: { area, hole, strength, live } }
+// Each part is kept until a new value for it arrives, so snap zones, the
+// hot corner ripple and focus dimming can share one screen.
 function show(display, scene) {
   let entry = overlays.get(display.id);
   if (!entry || entry.window.isDestroyed()) {
@@ -78,10 +81,14 @@ function show(display, scene) {
     entry.window.setBounds(b);
   }
   const local = (r) => ({ ...r, x: r.x - b.x, y: r.y - b.y });
+  const previous = entry.scene || {};
   entry.scene = {
-    accent: scene.accent,
-    zones: (scene.zones || []).map(local),
+    accent: scene.accent ?? previous.accent,
+    zones: 'zones' in scene ? (scene.zones || []).map(local) : previous.zones || [],
+    // A ripple plays once, so it is never kept.
     pulse: scene.pulse ? local(scene.pulse) : null,
+    // The hole is already relative to the dim area, so only the area moves.
+    dim: 'dim' in scene ? scene.dim && { ...scene.dim, area: local(scene.dim.area) } : previous.dim || null,
   };
   send(entry);
 }
@@ -90,8 +97,18 @@ function show(display, scene) {
 function clear(display) {
   for (const entry of overlays.values()) {
     if (display && entry.displayId !== display.id) continue;
-    if (!showsSomething(entry.scene)) continue;
-    entry.scene = { zones: [], pulse: null };
+    if (!entry.scene?.zones?.length && !entry.scene?.pulse) continue;
+    // Clears snap zones and ripples; focus dimming has its own switch.
+    entry.scene = { ...entry.scene, zones: [], pulse: null };
+    send(entry);
+  }
+}
+
+// Switch focus dimming off on every screen (only touches overlays that exist).
+function clearDim() {
+  for (const entry of overlays.values()) {
+    if (!entry.scene?.dim) continue;
+    entry.scene = { ...entry.scene, dim: null, pulse: null };
     send(entry);
   }
 }
@@ -113,4 +130,4 @@ function destroyAll() {
   overlays.clear();
 }
 
-module.exports = { show, clear, getWindows, pruneDisplays, destroyAll };
+module.exports = { show, clear, clearDim, getWindows, pruneDisplays, destroyAll };

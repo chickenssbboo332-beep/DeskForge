@@ -124,6 +124,10 @@ Tip: if you want the DeskForge dock to replace the taskbar, set the Windows task
 
 ![Snap zones in Settings](docs/snap-zones.jpg)
 
+**Focus dimming.** Everything except the window you're using fades back, like a spotlight, and the spotlight glides to whichever window you click. Dimmed windows still work normally (clicks go straight through). The taskbar is never dimmed, and nothing is dimmed while the desktop, Start or Alt+Tab is in front, or while a full-screen game fills the screen. Pick how dark in Settings, or switch it from the tray menu or a hot corner.
+
+![Focus dimming (illustration)](docs/focus-dim.jpg)
+
 **Hot corners.** Push the mouse into a corner of the screen and rest it there for a moment to show the desktop, open Task View, Start, Windows search, quick settings or notifications, lock the PC, open the DeskForge quick launcher, switch Focus mode, or tuck the widgets away. Each corner does its own thing; pick how long to wait. Nothing happens while a mouse button is held, so dragging into a corner is safe, and a small ripple shows when a corner fires.
 
 ![Hot corners](docs/hot-corners.jpg)
@@ -321,6 +325,8 @@ src/
     overlay-manager.js   the see-through layer over each screen (snap zones)
     snap-layouts.js      snap zone layouts and maths
     snap-manager.js      Shift-drag a window into a zone
+    focus-dim.js         which windows count for focus dimming, and where the spotlight goes
+    focus-dim-manager.js moves the focus dimming spotlight to the active window
     hot-corners.js       which corner the mouse is in, and when to fire
     hot-corner-manager.js  watches the mouse and runs each corner's action
     taskbar-style.js     the colours and modes for each taskbar style
@@ -365,6 +371,7 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 - Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
 - The dock only appears on your **main screen**.
 - The **taskbar style** uses a Windows function that isn't officially documented (the same one TranslucentTB uses). Some Windows 11 updates draw parts of the taskbar themselves and may ignore it, and a "floating" taskbar isn't possible this way; the dock's *Floating bar* style is the closest.
+- **Focus dimming** follows the active window a few times a second, so it lags a moment behind very fast window switching. Menus and pop-ups that reach outside their window are dimmed too.
 - **Snap zones** don't move windows of apps running as administrator (Windows doesn't let a normal app move them), and very small zones can't shrink a window below the smallest size that app allows.
 - **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.
 - The installer isn't code-signed yet, so SmartScreen warns about it, and there are no automatic updates.

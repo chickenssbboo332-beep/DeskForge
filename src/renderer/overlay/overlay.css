@@ -82,3 +82,30 @@ body {
     transform: scale(1);
   }
 }
+
+/* Focus dimming. The hole is a 100x100 box moved and stretched into place
+   with transform; its enormous shadow is what darkens the rest. */
+#dim {
+  position: fixed;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+#dim.show {
+  opacity: 1;
+}
+#hole {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 100px;
+  transform-origin: 0 0;
+  box-shadow: 0 0 0 100000px rgba(0, 0, 0, var(--strength, 0.45));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+/* While a window is being dragged, the hole follows it exactly. */
+#dim.live #hole {
+  transition: none;
+}

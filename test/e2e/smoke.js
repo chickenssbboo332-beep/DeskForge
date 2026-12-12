@@ -362,6 +362,29 @@ async function waitFor(fn, timeoutMs = 15000) {
     }
     await settings.evaluate(() => window.deskforge.settings.updateSnapZones({ enabled: false }));
 
+    // ---- Focus dimming (Settings > Desktop) ----
+    const dimOn = await settings.evaluate(() => window.deskforge.settings.updateFocusDim({ enabled: true, strength: 0.5 }));
+    check('focus dimming can be switched on', dimOn.enabled === true && dimOn.strength === 0.5, JSON.stringify(dimOn));
+    if (process.platform === 'win32') {
+      // Let the snap zones from "Try it" fade away first, so they can't be mistaken for the spotlight.
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      // Bring Settings to the front: the spotlight should land on it.
+      await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('settings/index.html'));
+        win.show();
+        win.focus();
+      });
+      const dimShown = await waitFor(() =>
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes('overlay/index.html') && w.isVisible())
+        ).then((visible) => visible || null),
+        5000
+      );
+      const status = await settings.evaluate(() => window.deskforge.settings.getDesktopStatus());
+      check('Windows: the spotlight follows the active window', Boolean(dimShown), JSON.stringify(status.state?.active));
+    }
+    await settings.evaluate(() => window.deskforge.settings.updateFocusDim({ enabled: false }));
+
     // ---- Hot corners (Settings > Desktop) ----
     const cornerActions = await settings.evaluate(() => window.deskforge.settings.listCornerActions());
     check('hot corner actions are listed', cornerActions.some((a) => a.id === 'show-desktop'), `${cornerActions.length} actions`);

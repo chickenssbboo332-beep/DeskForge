@@ -800,9 +800,10 @@ async function renderDesktop() {
   if (!snapLayouts.length) snapLayouts = await api.listSnapLayouts();
   if (!taskbarStyles.length) taskbarStyles = await api.listTaskbarStyles();
   if (!cornerActions.length) cornerActions = await api.listCornerActions();
+  renderFocusDim(settings);
   renderCorners(settings);
   renderTaskbar(settings);
-  if (settings.platform === 'win32' && (settings.snapZones.enabled || settings.taskbar.style !== 'off')) {
+  if (settings.platform === 'win32' && (settings.snapZones.enabled || settings.focusDim.enabled || settings.taskbar.style !== 'off')) {
     api.getDesktopStatus().then((status) => {
       if (status.available && !status.working) {
         $('desktopNote').textContent = `DeskForge couldn't start its Windows helper, so these features may not work: ${status.error || 'no answer'}`;
@@ -830,6 +831,20 @@ async function renderDesktop() {
     })
   );
 }
+
+// Focus dimming
+const dimLabel = (strength) => (strength < 0.35 ? 'A little' : strength < 0.55 ? 'Medium' : 'A lot');
+function renderFocusDim(settings) {
+  $('dimEnabled').checked = settings.focusDim.enabled;
+  $('dimStrength').value = String(settings.focusDim.strength);
+  $('dimValue').textContent = dimLabel(settings.focusDim.strength);
+}
+$('dimEnabled').addEventListener('change', async (e) => {
+  await api.updateFocusDim({ enabled: e.target.checked });
+  toast(e.target.checked ? 'Focus dimming is on: click another window to move the spotlight' : 'Focus dimming is off');
+});
+$('dimStrength').addEventListener('input', (e) => ($('dimValue').textContent = dimLabel(Number(e.target.value))));
+$('dimStrength').addEventListener('change', (e) => api.updateFocusDim({ strength: Number(e.target.value) }));
 
 // Hot corners: four dropdowns sitting in the corners of a little screen.
 let cornerActions = [];

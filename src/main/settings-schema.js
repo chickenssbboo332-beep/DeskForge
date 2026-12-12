@@ -134,6 +134,13 @@ const DEFAULTS = Object.freeze({
     bottomRight: 'show-desktop',
   },
 
+  // Focus dimming: everything except the active window fades back.
+  focusDim: {
+    enabled: false,
+    // How dark the rest gets, 0.2 (a little) to 0.7 (a lot).
+    strength: 0.45,
+  },
+
   // Turn off DeskForge's animations. DeskForge also follows the Windows
   // "Animation effects" setting automatically.
   reduceMotion: false,
@@ -309,6 +316,7 @@ function normalizeSettings(input) {
   const snapZones = isObject(raw.snapZones) ? raw.snapZones : {};
   const taskbar = isObject(raw.taskbar) ? raw.taskbar : {};
   const hotCorners = isObject(raw.hotCorners) ? raw.hotCorners : {};
+  const focusDim = isObject(raw.focusDim) ? raw.focusDim : {};
   const cornerAction = (corner) => pick(hotCorners[corner], oneOf(...CORNER_ACTION_IDS), d.hotCorners[corner]);
 
   const locationOk =
@@ -358,6 +366,12 @@ function normalizeSettings(input) {
       topRight: cornerAction('topRight'),
       bottomLeft: cornerAction('bottomLeft'),
       bottomRight: cornerAction('bottomRight'),
+    },
+    focusDim: {
+      enabled: pick(focusDim.enabled, isBoolean, d.focusDim.enabled),
+      strength: numberBetween(0.2, 0.7)(focusDim.strength)
+        ? Math.round(focusDim.strength * 100) / 100
+        : d.focusDim.strength,
     },
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),
