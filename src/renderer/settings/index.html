@@ -30,6 +30,9 @@
     </aside>
 
     <main>
+      <!-- The pages. On big screens a "live preview" panel sits to the right
+           (see .live below); in a small window it is hidden. -->
+      <div class="content">
       <!-- Shown when settings.json couldn't be read and was backed up. -->
       <div class="notice" id="recoveredNotice" hidden>
         Your settings file couldn't be read, so DeskForge started fresh. A copy of the old file was kept
@@ -43,6 +46,9 @@
 
         <div class="theme-grid" id="themeGrid"></div>
 
+        <!-- .split puts these two side by side when there's room. -->
+        <div class="split">
+        <div>
         <h2>Automatic day and night</h2>
         <div class="panel">
           <label class="row">
@@ -61,7 +67,9 @@
             <select id="nightTheme"></select>
           </label>
         </div>
+        </div>
 
+        <div>
         <h2>Windows accent colour and cursors</h2>
         <div class="panel" id="windowsLookPanel">
           <p class="row hint" id="windowsLookNote">
@@ -96,6 +104,8 @@
             </span>
             <button type="button" class="button" id="restoreLook">Restore</button>
           </div>
+        </div>
+        </div>
         </div>
 
         <h2>Make your own theme</h2>
@@ -162,6 +172,14 @@
 
         <div class="profile-grid" id="profileGrid"></div>
 
+        <!-- Shown when Focus, Study or Gaming were changed or deleted. -->
+        <div class="notice subtle" id="startersNotice" hidden>
+          <span>
+            Changed the starter profiles by accident? <strong>Update</strong> copies your current desktop into a profile.
+          </span>
+          <button class="button" id="restoreStarters">Put Focus, Study and Gaming back</button>
+        </div>
+
         <h2>Save this desktop as a profile</h2>
         <form class="panel" id="profileForm">
           <div class="row">
@@ -217,6 +235,11 @@
       <section class="page" id="page-dock" role="tabpanel">
         <h1>Dock</h1>
         <p class="hint">Your own launcher for apps, folders and links. You can also drag files straight onto the dock.</p>
+
+        <!-- A live copy of your dock: it follows the style and size below. -->
+        <div class="dock-stage" id="dockStage" aria-hidden="true">
+          <div class="dock-sample" id="dockSample"></div>
+        </div>
 
         <div class="panel">
           <label class="row">
@@ -398,6 +421,9 @@
       <!-- ===================== GENERAL ===================== -->
       <section class="page" id="page-general" role="tabpanel">
         <h1>General</h1>
+        <div class="split">
+        <div>
+        <h2>Preferences</h2>
         <div class="panel">
           <form class="row" id="locationForm">
             <span>
@@ -452,7 +478,9 @@
             <input type="checkbox" class="switch" id="startAtLogin" />
           </label>
         </div>
+        </div>
 
+        <div>
         <h2>Backup</h2>
         <div class="panel">
           <div class="row">
@@ -494,7 +522,30 @@
           <p>Weather data by <a href="https://open-meteo.com" data-external>Open-Meteo</a>.</p>
           <p><a href="https://github.com/chickenssbboo332-beep/deskforge" data-external>Source code on GitHub</a></p>
         </div>
+        </div>
+        </div>
       </section>
+      </div>
+
+      <!-- ===================== LIVE PREVIEW (big screens) ===================== -->
+      <aside class="live" id="live" aria-label="Your desktop right now">
+        <div class="live-clock">
+          <span class="live-dot" aria-hidden="true"></span>
+          <strong id="liveTime">--:--</strong>
+          <small id="liveDate"></small>
+        </div>
+        <div id="liveDesktop"></div>
+        <div class="live-facts">
+          <button class="fact" data-go="themes"><small>Theme</small><span id="liveTheme">–</span></button>
+          <button class="fact" data-go="profiles"><small>Profile</small><span id="liveProfile">–</span></button>
+          <button class="fact" data-go="widgets"><small>Widgets</small><span id="liveWidgets">–</span></button>
+          <button class="fact" data-go="dock"><small>Dock</small><span id="liveDock">–</span></button>
+        </div>
+        <div class="live-stats">
+          <div class="meter"><span>CPU</span><b id="liveCpu">–</b><i><em id="liveCpuBar"></em></i></div>
+          <div class="meter"><span>Memory</span><b id="liveMem">–</b><i><em id="liveMemBar"></em></i></div>
+        </div>
+      </aside>
     </main>
 
     <!-- ===================== WELCOME TOUR (first run) ===================== -->

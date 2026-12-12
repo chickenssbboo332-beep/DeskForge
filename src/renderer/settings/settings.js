@@ -37,6 +37,84 @@ function fileUrl(filePath) {
 }
 
 // ---------------------------------------------------------------------------
+// Mini desktops
+// ---------------------------------------------------------------------------
+// A tiny drawing of a desktop: the wallpaper, a few widget tiles and the
+// dock. Theme cards, profile cards and the live preview all use it, so you
+// can see what something looks like before you click it.
+
+// Line icons for the built-in widgets (same style as the sidebar icons).
+// Widgets you make yourself get the "grid" icon.
+const WIDGET_ICONS = {
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  'focus-timer': '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M9.5 2.5h5"/>',
+  'now-playing': '<path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  'sticky-notes': '<path d="M5 3.5h14c.8 0 1.5.7 1.5 1.5v9.5l-6 6H5c-.8 0-1.5-.7-1.5-1.5V5c0-.8.7-1.5 1.5-1.5z"/><path d="M14.5 20.5V16c0-.8.7-1.5 1.5-1.5h4.5"/>',
+  'system-stats': '<path d="M3.5 20.5h17M6.5 17v-5M11 17V6.5M15.5 17v-8M20 17v-3"/>',
+  weather: '<path d="M7 18.5a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 .5 9.5z"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+};
+
+// The icons above are fixed text in this file (never user input), so
+// using innerHTML for them is safe.
+function widgetIcon(id) {
+  const icon = el('span', 'widget-icon');
+  icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WIDGET_ICONS[id] || WIDGET_ICONS.grid}</svg>`;
+  return icon;
+}
+
+// theme:       the theme to draw ({ wallpaper, accent, mode })
+// widgetIds:   which widgets are on
+// dock:        { enabled, style, position }
+// dockItems:   the real dock apps (optional), to show their icons
+// widgetNames: { id: name } to label the tiles (optional, for the big preview)
+function miniDesktop({ theme, widgetIds = [], dock, dockItems = [], widgetNames = null }) {
+  const root = el('div', 'mini-desktop');
+  root.dataset.mode = theme?.mode || 'dark';
+  root.style.setProperty('--mini-accent', theme?.accent || '#4f8cff');
+  if (theme?.wallpaper) root.style.backgroundImage = `url("${fileUrl(theme.wallpaper)}")`;
+  else root.style.backgroundColor = theme?.accent || '#26262b';
+
+  const tiles = el('div', 'mini-widgets');
+  for (const id of widgetIds.slice(0, widgetNames ? 6 : 4)) {
+    const tile = el('span', 'mini-tile');
+    tile.append(widgetIcon(id));
+    if (widgetNames) {
+      const label = el('b', '', widgetNames[id] || id);
+      // The clock tile shows the real time (see tickClock below).
+      if (id === 'clock') label.dataset.liveClock = '';
+      tile.append(label);
+    }
+    tiles.append(tile);
+  }
+  root.append(tiles);
+
+  if (dock?.enabled) {
+    const bar = el('div', `mini-dock ${dock.style === 'bar' ? 'bar' : 'dock'}`);
+    bar.classList.toggle('top', dock.position === 'top');
+    const count = Math.min(Math.max(dockItems.length, 5), 8);
+    for (let i = 0; i < count; i++) {
+      const app = el('i');
+      const item = dockItems[i];
+      if (item?.iconUrl) {
+        const img = el('img');
+        img.src = item.iconUrl;
+        img.alt = '';
+        app.append(img);
+      } else if (item?.icon) {
+        app.textContent = item.icon;
+      } else if (i === 2) {
+        app.className = 'accent';
+      }
+      bar.append(app);
+    }
+    root.append(bar);
+  }
+  return root;
+}
+
+// ---------------------------------------------------------------------------
 // Sidebar tabs
 // ---------------------------------------------------------------------------
 
@@ -73,9 +151,10 @@ async function renderThemes() {
     const card = el('button', 'theme-card');
     card.classList.toggle('active', theme.id === settings.activeThemeId);
 
-    const preview = el('div', 'preview');
-    if (theme.wallpaper) preview.style.backgroundImage = `url("${fileUrl(theme.wallpaper)}")`;
-    else preview.style.background = theme.accent;
+    // A clock, the weather and a dock on top of the wallpaper, in the
+    // theme's own colours, so you can see the whole look.
+    const preview = miniDesktop({ theme, widgetIds: ['clock', 'weather'], dock: { enabled: true, style: 'dock' } });
+    preview.classList.add('preview');
 
     const meta = el('div', 'meta');
     const dot = el('span', 'dot');
@@ -92,6 +171,7 @@ async function renderThemes() {
         toast(`Couldn't apply ${theme.name}: ${friendlyError(err)}`);
       }
       renderThemes();
+      renderLive();
     });
 
     if (!theme.builtIn) {
@@ -333,8 +413,33 @@ function detail(label, value) {
   return item;
 }
 
+// A button that needs two clicks, for things that are hard to undo: the
+// first click asks "Sure?", the second does it. (No pop-up dialog.)
+function confirmButton(button, question, action) {
+  const label = button.textContent;
+  let timer;
+  button.addEventListener('click', () => {
+    if (!button.classList.contains('confirm')) {
+      button.classList.add('confirm');
+      button.textContent = question;
+      timer = setTimeout(() => {
+        button.classList.remove('confirm');
+        button.textContent = label;
+      }, 3500);
+      return;
+    }
+    clearTimeout(timer);
+    action();
+  });
+}
+
 async function renderProfiles() {
-  const [settings, themes, widgets] = await Promise.all([api.get(), api.listThemes(), api.listWidgets()]);
+  const [settings, themes, widgets, startersChanged] = await Promise.all([
+    api.get(),
+    api.listThemes(),
+    api.listWidgets(),
+    api.startersChanged(),
+  ]);
   const themeName = (id) => themes.find((t) => t.id === id)?.name || 'missing theme';
   const widgetName = (id) => widgets.find((w) => w.id === id)?.name || id;
 
@@ -349,6 +454,13 @@ async function renderProfiles() {
     const title = el('div', 'profile-title');
     title.append(el('span', 'profile-icon', profile.icon), el('strong', '', profile.name));
     if (profile.id === settings.activeProfileId) title.append(el('span', 'tag', 'on'));
+
+    // What this profile's desktop looks like.
+    const preview = miniDesktop({
+      theme: themes.find((t) => t.id === profile.themeId),
+      widgetIds: profile.widgetsEnabled,
+      dock: profile.dock,
+    });
 
     const details = el('ul', 'profile-details');
     details.append(
@@ -376,29 +488,39 @@ async function renderProfiles() {
     const update = el('button', 'button small', 'Update');
     update.title = 'Replace this profile with your current desktop';
     update.setAttribute('aria-label', `Update ${profile.name} with your current desktop`);
-    update.addEventListener('click', async () => {
+    // "Update" replaces the profile with whatever is on screen now, so it
+    // asks first: clicking it by mistake made every profile the same.
+    confirmButton(update, 'Replace it?', async () => {
       await api.updateProfile(profile.id);
       toast(`${profile.name} now matches your desktop`);
       renderProfiles();
     });
     const remove = el('button', 'button small', 'Delete');
     remove.setAttribute('aria-label', `Delete ${profile.name}`);
-    remove.addEventListener('click', async () => {
+    confirmButton(remove, 'Delete it?', async () => {
       await api.deleteProfile(profile.id);
       toast(`Deleted ${profile.name}`);
       renderProfiles();
     });
     buttons.append(use, update, remove);
 
-    card.append(title, details, buttons);
+    card.append(preview, title, details, buttons);
     grid.append(card);
   }
+
+  $('startersNotice').hidden = !startersChanged;
 
   $('undoNotice').hidden = !settings.previousDesktop;
   if (settings.previousDesktop) {
     $('undoText').textContent = `Want your old desktop back? It used the ${themeName(settings.previousDesktop.themeId)} theme.`;
   }
 }
+
+$('restoreStarters').addEventListener('click', async () => {
+  await api.restoreStarters();
+  toast('Focus, Study and Gaming are back');
+  renderProfiles();
+});
 
 $('undoProfile').addEventListener('click', async () => {
   await api.undoProfile();
@@ -431,6 +553,8 @@ async function renderWidgets() {
 
   for (const widget of widgets) {
     const row = el('label', 'row');
+    const icon = el('span', 'item-icon');
+    icon.append(widgetIcon(widget.id));
     const text = el('span', 'item-text');
     const title = el('span', '', widget.name);
     if (widget.source === 'user') title.append(el('span', 'tag', 'yours'));
@@ -440,7 +564,10 @@ async function renderWidgets() {
     toggle.type = 'checkbox';
     toggle.checked = settings.widgets.enabled.includes(widget.id);
     toggle.setAttribute('aria-label', `Show ${widget.name}`);
-    toggle.addEventListener('change', () => api.setWidgetEnabled(widget.id, toggle.checked));
+    toggle.addEventListener('change', async () => {
+      await api.setWidgetEnabled(widget.id, toggle.checked);
+      renderLive();
+    });
 
     // Size and opacity for this widget.
     const options = { scale: 1, opacity: 1, ...settings.widgets.options[widget.id] };
@@ -460,7 +587,7 @@ async function renderWidgets() {
     controls.addEventListener('click', (event) => event.preventDefault());
     controls.append(size, opacity);
 
-    row.append(text, controls, toggle);
+    row.append(icon, text, controls, toggle);
     list.append(row);
   }
   $('widgetsOnTop').checked = settings.widgets.alwaysOnTop;
@@ -503,7 +630,12 @@ async function renderDock() {
   $('iconSizeValue').textContent = `${dock.iconSize}px`;
   $('dockAutoHide').checked = dock.autoHide;
 
-  const items = await window.deskforge.dock.getItems();
+  const [items, themes] = await Promise.all([window.deskforge.dock.getItems(), api.listThemes()]);
+  dockSampleItems = items;
+  const theme = themes.find((t) => t.id === settings.activeThemeId);
+  $('dockStage').style.backgroundImage = theme?.wallpaper ? `url("${fileUrl(theme.wallpaper)}")` : '';
+  renderDockSample(dock);
+
   const list = $('dockItems');
   list.replaceChildren();
   if (!items.length) list.append(el('div', 'empty', 'The dock is empty. Add some apps below.'));
@@ -544,14 +676,56 @@ async function renderDock() {
   });
 }
 
-$('dockEnabled').addEventListener('change', (e) => api.updateDock({ enabled: e.target.checked }));
-$('dockStyle').addEventListener('change', (e) => api.updateDock({ style: e.target.value }));
-$('dockPosition').addEventListener('change', (e) => api.updateDock({ position: e.target.value }));
-$('dockAutoHide').addEventListener('change', (e) => api.updateDock({ autoHide: e.target.checked }));
+// The live copy of the dock at the top of the Dock page.
+let dockSampleItems = [];
+function renderDockSample(dock) {
+  const sample = $('dockSample');
+  sample.className = `dock-sample ${dock.style === 'bar' ? 'bar' : 'dock'}`;
+  sample.classList.toggle('off', !dock.enabled);
+  sample.style.setProperty('--size', `${dock.iconSize}px`);
+  sample.replaceChildren();
+  // Show your real apps, or a few blank ones while the dock is empty.
+  const items = dockSampleItems.length ? dockSampleItems.slice(0, 12) : Array(5).fill(null);
+  for (const item of items) {
+    const app = el('span', 'dock-app');
+    if (item?.iconUrl) {
+      const img = el('img');
+      img.src = item.iconUrl;
+      img.alt = '';
+      app.append(img);
+    } else if (item) {
+      app.textContent = item.icon || '📦';
+    }
+    if (item) app.title = item.name;
+    sample.append(app);
+  }
+}
+
+// Read the dock options from the form (used while you change them).
+function dockFormValues() {
+  return {
+    enabled: $('dockEnabled').checked,
+    style: $('dockStyle').value,
+    iconSize: Number($('dockIconSize').value),
+  };
+}
+
+// Save one dock option, then redraw both previews.
+async function changeDock(changes) {
+  renderDockSample(dockFormValues());
+  await api.updateDock(changes);
+  renderLive();
+}
+
+$('dockEnabled').addEventListener('change', (e) => changeDock({ enabled: e.target.checked }));
+$('dockStyle').addEventListener('change', (e) => changeDock({ style: e.target.value }));
+$('dockPosition').addEventListener('change', (e) => changeDock({ position: e.target.value }));
+$('dockAutoHide').addEventListener('change', (e) => changeDock({ autoHide: e.target.checked }));
 $('dockIconSize').addEventListener('input', (e) => {
   $('iconSizeValue').textContent = `${e.target.value}px`;
+  renderDockSample(dockFormValues()); // the sample grows as you drag
 });
-$('dockIconSize').addEventListener('change', (e) => api.updateDock({ iconSize: Number(e.target.value) }));
+$('dockIconSize').addEventListener('change', (e) => changeDock({ iconSize: Number(e.target.value) }));
 
 $('addDockApps').addEventListener('click', async () => {
   await api.chooseDockApps();
@@ -1077,10 +1251,83 @@ $('snapTry').addEventListener('click', async () => {
 });
 
 // ---------------------------------------------------------------------------
+// Live preview (the panel on the right, on big screens)
+// ---------------------------------------------------------------------------
+// Shows your desktop as it is right now, a ticking clock and live CPU and
+// memory use. CSS hides it in a small window; then the timers below skip
+// the work, so it costs nothing.
+
+const bigScreen = window.matchMedia('(min-width: 1180px)');
+
+async function renderLive() {
+  const [settings, themes, widgets, dockItems] = await Promise.all([
+    api.get(),
+    api.listThemes(),
+    api.listWidgets(),
+    window.deskforge.dock.getItems(),
+  ]);
+  const theme = themes.find((t) => t.id === settings.activeThemeId) || themes[0];
+  const widgetNames = Object.fromEntries(widgets.map((w) => [w.id, w.name]));
+  const enabled = settings.widgets.enabled.filter((id) => widgetNames[id]);
+
+  $('liveDesktop').replaceChildren(
+    miniDesktop({ theme, widgetIds: enabled, dock: settings.dock, dockItems, widgetNames })
+  );
+
+  const dot = el('span', 'dot');
+  dot.style.background = theme?.accent || '';
+  $('liveTheme').replaceChildren(dot, document.createTextNode(theme?.name || 'None'));
+  const profile = settings.profiles.find((p) => p.id === settings.activeProfileId);
+  $('liveProfile').textContent = profile ? `${profile.icon} ${profile.name}` : 'None';
+  $('liveWidgets').textContent = `${enabled.length} on`;
+  $('liveDock').textContent = settings.dock.enabled
+    ? `${dockItems.length} app${dockItems.length === 1 ? '' : 's'}`
+    : 'Hidden';
+  tickClock();
+}
+
+function tickClock() {
+  const now = new Date();
+  const time = window.deskforge.formatTime(now);
+  $('liveTime').textContent = time;
+  $('liveDate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  for (const label of document.querySelectorAll('[data-live-clock]')) label.textContent = time;
+}
+
+// The bars grow with transform (smooth), not width.
+function showMeter(valueId, barId, percent) {
+  const ok = Number.isFinite(percent);
+  $(valueId).textContent = ok ? `${Math.round(percent)}%` : '–';
+  $(barId).style.transform = `scaleX(${ok ? Math.min(1, Math.max(0, percent / 100)) : 0})`;
+}
+
+async function tickStats() {
+  if (!bigScreen.matches || document.hidden) return;
+  try {
+    const stats = await window.deskforge.getSystemStats();
+    showMeter('liveCpu', 'liveCpuBar', stats.cpuPercent);
+    showMeter('liveMem', 'liveMemBar', stats.memoryPercent);
+  } catch {
+    // Stats are a nice extra; if they fail, the bars just stay as they are.
+  }
+}
+
+setInterval(() => bigScreen.matches && !document.hidden && tickClock(), 1000);
+setInterval(tickStats, 2000);
+bigScreen.addEventListener('change', tickStats);
+tickStats();
+
+// The small cards under the preview open their page.
+for (const fact of document.querySelectorAll('.fact')) {
+  fact.addEventListener('click', () => showPage(fact.dataset.go));
+}
+
+// ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
 
 function renderAll() {
+  renderLive();
   renderThemes();
   renderProfiles();
   renderWidgets();
