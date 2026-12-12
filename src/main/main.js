@@ -35,6 +35,10 @@ const backup = require('./backup');
 const { createProfileManager } = require('./profile-manager');
 const { extractPalette } = require('./palette');
 const launcher = require('./launcher-manager');
+const windowHelper = require('./window-helper');
+const overlay = require('./overlay-manager');
+const snap = require('./snap-manager');
+const { LAYOUTS } = require('./snap-layouts');
 
 // Desktop profiles change the theme, widgets and dock together.
 const profiles = createProfileManager(store, {
@@ -79,6 +83,7 @@ app.on('will-quit', () => {
   const { globalShortcut } = require('electron');
   globalShortcut.unregisterAll();
   desktop.stopHelpers();
+  windowHelper.stop();
 });
 
 function start() {
@@ -113,6 +118,9 @@ function start() {
       updateTrayMenu();
     },
   });
+  // Desktop features that work on all of Windows, not just DeskForge.
+  snap.init({ accent: () => themes.getActiveTheme()?.accent });
+
   if (!launcherStatus.ok) console.warn(`[DeskForge] Quick launcher shortcut: ${launcherStatus.error}`);
 
   // When a theme changes, tell every open window so it can restyle itself.
@@ -131,6 +139,7 @@ function start() {
     displayTimer = setTimeout(() => {
       dock.refreshDock();
       widgets.rescueOffscreen();
+      overlay.pruneDisplays();
     }, 800);
   };
   screen.on('display-added', onDisplaysChanged);
@@ -342,6 +351,14 @@ function handle(channel, allowed, handler) {
   });
 }
 
+// Copy just the listed keys that are really there, so a change to one
+// setting never resets the others. (The settings store checks the values.)
+function onlyKeys(changes, keys) {
+  const clean = {};
+  for (const key of keys) if (changes && changes[key] !== undefined) clean[key] = changes[key];
+  return clean;
+}
+
 // "Now playing" asks PowerShell, which takes a moment. If several widgets ask
 // at once, they share one answer instead of starting PowerShell many times.
 let nowPlayingRequest = null;
@@ -398,6 +415,28 @@ function registerIpcHandlers() {
     version: app.getVersion(),
     canRestoreLook: systemLook.hasBackup(),
   }));
+
+  // Snap zones (Settings > Desktop)
+  handle('snap:layouts', 'settings', () =>
+    Object.entries(LAYOUTS).map(([id, layout]) => ({ id, name: layout.name, zones: layout.zones }))
+  );
+  handle('snap:update', 'settings', (changes) => {
+    store.update({ snapZones: onlyKeys(changes, ['enabled', 'layout', 'gap']) });
+    snap.refresh();
+    return store.get().snapZones;
+  });
+  // Is the window helper working? Settings shows a note if it isn't.
+  handle('desktop:status', 'settings', async () => {
+    if (!windowHelper.isWindows) return { available: false };
+    try {
+      const state = await windowHelper.getState();
+      return { available: true, working: Boolean(state && state.cursor), state };
+    } catch (err) {
+      return { available: true, working: false, error: err.message };
+    }
+  });
+  // "Try it": moves the Settings window into the next zone.
+  handle('snap:try', 'settings', (step) => snap.tryOnWindow(settingsWindow, Number(step) || 0));
 
   handle('themes:list', 'settings', () => themes.listThemes());
   handle('themes:apply', 'settings', async (id) => {

@@ -10,6 +10,8 @@
 //
 // This file has no Electron code in it, so the tests in /test can load it.
 
+const { LAYOUT_IDS } = require('./snap-layouts');
+
 // Bump this when the shape of the settings changes, and add a step to
 // `migrate` below that upgrades older files.
 const SCHEMA_VERSION = 2;
@@ -99,6 +101,15 @@ const DEFAULTS = Object.freeze({
     accent: false,
     // DeskForge cursors: 'off', 'accent' (theme colour), 'dark' or 'light'.
     cursor: 'off',
+  },
+
+  // Snap zones: hold Shift while dragging a window to drop it into a zone.
+  snapZones: {
+    enabled: false,
+    // One of the layouts in snap-layouts.js.
+    layout: 'halves',
+    // Space between snapped windows, in pixels.
+    gap: 8,
   },
 
   // Turn off DeskForge's animations. DeskForge also follows the Windows
@@ -273,6 +284,7 @@ function normalizeSettings(input) {
   const widgets = isObject(raw.widgets) ? raw.widgets : {};
   const dock = isObject(raw.dock) ? raw.dock : {};
   const windowsLook = isObject(raw.windowsLook) ? raw.windowsLook : {};
+  const snapZones = isObject(raw.snapZones) ? raw.snapZones : {};
 
   const locationOk =
     numberBetween(-90, 90)(location.latitude) && numberBetween(-180, 180)(location.longitude);
@@ -304,6 +316,11 @@ function normalizeSettings(input) {
     windowsLook: {
       accent: pick(windowsLook.accent, isBoolean, d.windowsLook.accent),
       cursor: pick(windowsLook.cursor, oneOf('off', 'accent', 'dark', 'light'), d.windowsLook.cursor),
+    },
+    snapZones: {
+      enabled: pick(snapZones.enabled, isBoolean, d.snapZones.enabled),
+      layout: pick(snapZones.layout, oneOf(...LAYOUT_IDS), d.snapZones.layout),
+      gap: pick(snapZones.gap, oneOf(0, 8, 16), d.snapZones.gap),
     },
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),

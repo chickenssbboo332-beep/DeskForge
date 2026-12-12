@@ -49,6 +49,8 @@ function showPage(name) {
   document.querySelectorAll('.page').forEach((page) => {
     page.classList.toggle('active', page.id === `page-${name}`);
   });
+  // The Desktop page shows things that can change outside Settings.
+  if (name === 'desktop') renderDesktop();
 }
 
 for (const tab of document.querySelectorAll('.tab')) {
@@ -772,6 +774,74 @@ $('tourAutoSwitch').addEventListener('change', (e) =>
 );
 
 // ---------------------------------------------------------------------------
+// Desktop: features that work on all of Windows
+// ---------------------------------------------------------------------------
+
+let snapLayouts = [];
+let snapStep = 0;
+
+// A little picture of each layout: a screen with its zones drawn in.
+function layoutPicture(layout) {
+  const screenBox = el('span', 'layout-screen');
+  for (const [x, y, w, h] of layout.zones) {
+    const zone = el('span', 'layout-zone');
+    Object.assign(zone.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+    screenBox.append(zone);
+  }
+  return screenBox;
+}
+
+async function renderDesktop() {
+  const settings = await api.get();
+  if (settings.platform !== 'win32') {
+    $('desktopNote').textContent =
+      'These features change how Windows itself works, so they only do something on Windows. You can still look around.';
+  }
+  if (!snapLayouts.length) snapLayouts = await api.listSnapLayouts();
+  if (settings.platform === 'win32' && settings.snapZones.enabled) {
+    api.getDesktopStatus().then((status) => {
+      if (status.available && !status.working) {
+        $('desktopNote').textContent = `DeskForge couldn't start its Windows helper, so these features may not work: ${status.error || 'no answer'}`;
+      }
+    });
+  }
+  const snapSettings = settings.snapZones;
+  $('snapEnabled').checked = snapSettings.enabled;
+  $('snapGap').value = String(snapSettings.gap);
+  const picker = $('snapLayouts');
+  picker.replaceChildren(
+    ...snapLayouts.map((layout) => {
+      const choice = el('button', 'layout-choice');
+      choice.type = 'button';
+      choice.setAttribute('role', 'radio');
+      choice.setAttribute('aria-checked', String(layout.id === snapSettings.layout));
+      choice.title = layout.name;
+      choice.append(layoutPicture(layout), el('span', 'layout-name', layout.name));
+      choice.addEventListener('click', async () => {
+        await api.updateSnapZones({ layout: layout.id });
+        snapStep = 0;
+        renderDesktop();
+      });
+      return choice;
+    })
+  );
+}
+
+$('snapEnabled').addEventListener('change', async (e) => {
+  await api.updateSnapZones({ enabled: e.target.checked });
+  toast(e.target.checked ? 'Snap zones are on: hold Shift while dragging a window' : 'Snap zones are off');
+});
+$('snapGap').addEventListener('change', (e) => api.updateSnapZones({ gap: Number(e.target.value) }));
+$('snapTry').addEventListener('click', async () => {
+  try {
+    const { moved } = await api.trySnapZones(snapStep++);
+    if (!moved) toast("Windows didn't let DeskForge move this window");
+  } catch (err) {
+    toast(`Couldn't move the window: ${friendlyError(err)}`);
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
 
@@ -780,6 +850,7 @@ function renderAll() {
   renderProfiles();
   renderWidgets();
   renderDock();
+  renderDesktop();
   renderGeneral();
 }
 

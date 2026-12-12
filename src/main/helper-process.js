@@ -29,6 +29,9 @@ function createHelper({
   idleMs = 60000,
   maxRestarts = 3,
   restartWindowMs = 60000,
+  // Text sent to the helper each time it starts, before any request
+  // (window-helper.js sends its C# code this way).
+  preamble = '',
   spawnFn = spawn,
 } = {}) {
   let child = null;
@@ -57,6 +60,7 @@ function createHelper({
     child.on('exit', onGone);
     child.on('error', onGone);
     child.stdin.on('error', () => {}); // writing to a stopped helper is handled by 'exit'
+    if (preamble) child.stdin.write(preamble);
   }
 
   function onData(chunk) {

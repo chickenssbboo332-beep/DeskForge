@@ -325,6 +325,43 @@ async function waitFor(fn, timeoutMs = 15000) {
     check('a diagnostics report can be made', /DeskForge diagnostics/.test(report) && /Electron:/.test(report));
     check('the report hides the home folder', !report.includes(os.homedir()), os.homedir());
 
+    // ---- Snap zones (Settings > Desktop) ----
+    const layouts = await settings.evaluate(() => window.deskforge.settings.listSnapLayouts());
+    check('snap layouts are listed', layouts.length >= 4, `${layouts.length} layouts`);
+    const snapOn = await settings.evaluate(() =>
+      window.deskforge.settings.updateSnapZones({ enabled: true, layout: 'halves' })
+    );
+    check('snap zones can be switched on', snapOn.enabled === true && snapOn.layout === 'halves', JSON.stringify(snapOn));
+    const tried = await settings.evaluate(() => window.deskforge.settings.trySnapZones(0));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const settingsBounds = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.webContents.getURL().includes('settings/index.html'))
+        .getBounds()
+    );
+    // Windows counts an invisible resize border as part of the window, so
+    // allow a few pixels. The width can't go below the window's minimum.
+    check(
+      '"Try it" moves the window into the first zone',
+      tried.moved && Math.abs(settingsBounds.x - tried.zone.x) <= 10 && Math.abs(settingsBounds.y - tried.zone.y) <= 10,
+      JSON.stringify({ zone: tried.zone, window: settingsBounds })
+    );
+    check('the zones are drawn on screen', Boolean(find('overlay/index.html')));
+    const widgetCanSnap = await clock.evaluate(() =>
+      window.deskforge.settings.trySnapZones(0).then(() => 'allowed', (e) => e.message)
+    );
+    check('a widget cannot move windows', widgetCanSnap !== 'allowed', widgetCanSnap);
+    if (process.platform === 'win32') {
+      const status = await settings.evaluate(() => window.deskforge.settings.getDesktopStatus());
+      check('Windows: the window helper answers', status.working === true, status.error || JSON.stringify(status));
+      check(
+        'Windows: the helper sees the mouse and a window list',
+        Number.isFinite(status.state?.cursor?.x) && typeof status.state?.moving === 'boolean',
+        JSON.stringify(status.state)
+      );
+    }
+    await settings.evaluate(() => window.deskforge.settings.updateSnapZones({ enabled: false }));
+
     // ---- Welcome tour ----
     // It has been open over Settings since the first run; now click through it.
     check('the welcome tour shows on first run', await settings.isVisible('#tour'));

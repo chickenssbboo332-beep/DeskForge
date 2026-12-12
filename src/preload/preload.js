@@ -311,6 +311,11 @@ contextBridge.exposeInMainWorld('deskforge', {
     onOpened: (listener) => ipcRenderer.on('launcher:opened', () => listener()),
   },
 
+  // --- For DeskForge's see-through screen overlay (snap zones) ---
+  overlay: {
+    onUpdate: (listener) => ipcRenderer.on('overlay:update', (_event, scene) => listener(scene)),
+  },
+
   // --- For the Settings window only (the main process checks this) ---
   settings: {
     get: call('settings:get'),
@@ -325,6 +330,10 @@ contextBridge.exposeInMainWorld('deskforge', {
     updateWindowsLook: call('look:update'),
     restoreWindowsLook: call('look:restore'),
     previewCursors: call('look:preview-cursors'),
+    listSnapLayouts: call('snap:layouts'),
+    updateSnapZones: call('snap:update'),
+    trySnapZones: call('snap:try'),
+    getDesktopStatus: call('desktop:status'),
     setLocation: call('settings:set-location'),
     finishTour: call('settings:finish-tour'),
     setTemperatureUnit: call('settings:set-temperature-unit'),

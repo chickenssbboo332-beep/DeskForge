@@ -24,6 +24,7 @@
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-profiles" data-page="profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg> Profiles</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-widgets" data-page="widgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg> Widgets</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-dock" data-page="dock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="14" width="18" height="6.5" rx="3"/><path d="M7.5 17.25h.01M12 17.25h.01M16.5 17.25h.01"/><path d="M6 10.5V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/></svg> Dock</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-desktop" data-page="desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 4v12.5M9 20.5h6"/></svg> Desktop</button>
         <button class="tab" role="tab" aria-selected="false" aria-controls="page-general" data-page="general"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></svg> General</button>
       </nav>
     </aside>
@@ -261,6 +262,42 @@
             <input type="text" id="dockLinkUrl" placeholder="https://…" />
             <button type="submit" class="button">Add link</button>
           </form>
+        </div>
+      </section>
+
+      <!-- ===================== DESKTOP ===================== -->
+      <section class="page" id="page-desktop" role="tabpanel">
+        <h1>Desktop</h1>
+        <p class="hint" id="desktopNote">Features that work on all of Windows, not just inside DeskForge. Each one is off until you switch it on.</p>
+
+        <h2>Snap zones</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Snap windows into zones
+              <small>Hold <kbd>Shift</kbd> while you drag any window. Zones appear; drop the window on one and it fills it. Let go of Shift to cancel.</small>
+            </span>
+            <input type="checkbox" class="switch" id="snapEnabled" />
+          </label>
+          <div class="row layout-row">
+            <span>Layout</span>
+            <div class="layout-picker" id="snapLayouts" role="radiogroup" aria-label="Snap layout"></div>
+          </div>
+          <label class="row">
+            <span>Space between windows</span>
+            <select id="snapGap">
+              <option value="0">None</option>
+              <option value="8">Small</option>
+              <option value="16">Roomy</option>
+            </select>
+          </label>
+          <div class="row">
+            <span>
+              See it work
+              <small>Moves this window into the next zone.</small>
+            </span>
+            <button type="button" class="button" id="snapTry">Try it on this window</button>
+          </div>
         </div>
       </section>
 

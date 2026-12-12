@@ -116,6 +116,18 @@ Tip: if you want the DeskForge dock to replace the taskbar, set the Windows task
 
 ---
 
+### Desktop: features for all of Windows
+
+**Settings > Desktop** has features that change how Windows itself works, not just DeskForge. Each one is off until you switch it on.
+
+**Snap zones.** Pick a layout (two halves, three columns, big left with two on the right, a wide centre for ultrawide screens, or four corners). Then hold **Shift** while you drag any window: the zones appear on that screen, and when you let go over one, the window fills it exactly. Let go of Shift first to cancel and drop the window normally. *Try it on this window* shows the zones and moves Settings into the next one.
+
+![Snap zones in Settings](docs/snap-zones.jpg)
+
+How it works: DeskForge keeps one small PowerShell helper running while a Desktop feature is on. It asks Windows a few times a second where the mouse is and which window is being dragged (`src/main/native/window-helper.cs`). It never reads what's inside your windows, only their position, title and app name.
+
+---
+
 ### General
 
 In **Settings > General** you can set your city (for weather and sunset times), °C or °F, a 12- or 24-hour clock, **Reduce motion** (DeskForge also follows the Windows *Animation effects* setting), and starting DeskForge when you sign in.
@@ -296,12 +308,18 @@ src/
     dock-manager.js      the dock window and its list of apps
     data-services.js     weather, city search and system stats
     windows-desktop.js   talks to Windows: wallpaper, dark mode, now playing
+    window-helper.js     sees and moves other apps' windows (uses native/window-helper.cs)
+    desktop-watcher.js   asks the window helper what's happening, while a feature needs it
+    overlay-manager.js   the see-through layer over each screen (snap zones)
+    snap-layouts.js      snap zone layouts and maths
+    snap-manager.js      Shift-drag a window into a zone
   preload/
     preload.js           the safe bridge (window.deskforge) between pages and main
   renderer/              web pages ("renderer processes")
     dock/                the dock
     settings/            the Settings window
     launcher/            the quick launcher
+    overlay/             the see-through screen overlay
 test/                    unit tests, and e2e/smoke.js which drives the real app
 widgets/                 built-in widgets (one folder each)
 themes/                  built-in themes and their wallpapers
@@ -334,6 +352,7 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 - **Now Playing** keeps one small PowerShell helper running while the widget is on (it stops a minute after the widget closes).
 - Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
 - The dock only appears on your **main screen**.
+- **Snap zones** don't move windows of apps running as administrator (Windows doesn't let a normal app move them), and very small zones can't shrink a window below the smallest size that app allows.
 - **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.
 - The installer isn't code-signed yet, so SmartScreen warns about it, and there are no automatic updates.
 - Each widget runs in its own Chromium process (that's what keeps them apart), so many widgets use a fair amount of memory. Switch off the ones you don't use.

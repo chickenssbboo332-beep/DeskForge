@@ -26,3 +26,9 @@ Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **De
 | 18 | Telemetry / usage tracking | – | – | Privacy | Rejected: not wanted, against product guardrails |
 | 20 | Minimise widgets and the dock (Angad's request, 2026-12-12) | Clear the desktop for a moment without switching things off | S | Low | Built (PR 12) |
 | 21 | Visual redesign: glass panels, blurred wallpaper backdrop, SVG icons, smooth dock (Angad's request, 2026-12-12) | App feels modern and hand-made, not generated; smoother motion | M | Low | Built (PR 13) |
+| 22 | Snap zones: Shift-drag any window into a layout (Angad picked, 2026-12-12) | Tidy multi-window work without dragging edges by hand | M | Medium: needs a helper process to see other windows | Built (PR 15) |
+| 23 | Taskbar styling: clear, tinted, blurred; centred or left icons (Angad picked) | The real taskbar matches the theme | M | High: undocumented Windows API, Explorer resets it | Planned (PR 16) |
+| 24 | Hot corners (Angad picked) | One flick of the mouse to show the desktop, Task View, launcher… | S | Low | Planned (PR 17) |
+| 25 | Focus dimming (Angad picked) | Everything but the active window fades, to help concentrate | M | Medium: see-through overlay over all apps | Planned (PR 18) |
+| 26 | Startup scenes (Angad picked) | One click opens your apps and lays them out | M | Medium: matching new windows to apps | Planned (PR 19) |
+| 27 | Floating taskbar (Angad asked for ideas) | Taskbar looks like a floating pill | L | High: Windows has no supported way; would mean hiding the real taskbar | Rejected for now: no safe way; the dock's floating bar style covers it |
