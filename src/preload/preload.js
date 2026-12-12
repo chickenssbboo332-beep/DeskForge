@@ -209,6 +209,8 @@ contextBridge.exposeInMainWorld('deskforge', {
     setLauncherShortcut: call('launcher:set-shortcut'),
     openLauncher: call('launcher:open'),
     onOpenPage: (listener) => ipcRenderer.on('settings:open-page', (_event, page) => listener(page)),
+    buildDiagnostics: call('diagnostics:build'),
+    copyText: call('diagnostics:copy'),
     exportBackup: call('backup:export'),
     importBackup: call('backup:import'),
     openExternal: call('app:open-external'),

@@ -240,6 +240,11 @@ async function waitFor(fn, timeoutMs = 15000) {
     );
     check('unsafe dock links are refused', /not allowed/.test(badLink), badLink);
 
+    // ---- Diagnostics ----
+    const report = await settings.evaluate(() => window.deskforge.settings.buildDiagnostics());
+    check('a diagnostics report can be made', /DeskForge diagnostics/.test(report) && /Electron:/.test(report));
+    check('the report hides the home folder', !report.includes(os.homedir()), os.homedir());
+
     // ---- Welcome tour ----
     // It has been open over Settings since the first run; now click through it.
     check('the welcome tour shows on first run', await settings.isVisible('#tour'));

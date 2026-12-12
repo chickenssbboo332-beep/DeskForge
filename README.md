@@ -101,6 +101,8 @@ In **Settings > General** you can set your city (for weather and sunset times), 
 
 **Backup:** save all your settings (themes you made, widget layout, dock apps) to a file and restore them later or on another PC. Before restoring, DeskForge keeps a copy of your current settings in its `backups` folder.
 
+**Something not working?** In **Settings > General > Help**, *Make a report* writes a short summary (versions, screens, which features are on, recent warnings) to paste into a GitHub issue. It leaves out your city, user name, folders and dock apps, and you see the whole report before copying it.
+
 If your `settings.json` ever gets damaged, DeskForge starts fresh but keeps the old file as `settings.broken-<time>.json`, so nothing is lost.
 
 ---
@@ -259,6 +261,8 @@ src/
     profile-manager.js   desktop profiles, Focus mode and undo
     launcher-manager.js  the quick launcher window and its keyboard shortcut
     launcher-search.js   scores search matches for the launcher
+    helper-process.js    talks to a long-running helper (used by Now Playing)
+    diagnostics.js       privacy-safe report for bug reports
     theme-manager.js     applies themes and runs the sunrise/sunset switch
     widget-manager.js    finds widgets and opens a window for each one
     dock-manager.js      the dock window and its list of apps

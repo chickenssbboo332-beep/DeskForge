@@ -17,7 +17,11 @@
 
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, nativeImage, screen, session } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, nativeImage, screen, session, clipboard } = require('electron');
+
+// Remember recent warnings for the diagnostics report (Settings > General).
+const diagnostics = require('./diagnostics');
+diagnostics.captureConsole();
 
 const store = require('./settings-store');
 const themes = require('./theme-manager');
@@ -481,6 +485,17 @@ function registerIpcHandlers() {
   );
   handle('profiles:update-from-current', 'settings', (id) => profiles.updateFromCurrent(String(id)));
   handle('profiles:delete', 'settings', (id) => profiles.deleteProfile(String(id)));
+
+  handle('diagnostics:build', 'settings', () =>
+    diagnostics.buildReport({
+      appVersion: app.getVersion(),
+      versions: process.versions,
+      settings: store.get(),
+      displays: screen.getAllDisplays().map((d) => ({ ...d.size, scaleFactor: d.scaleFactor })),
+      widgets: widgets.listWidgets(),
+    })
+  );
+  handle('diagnostics:copy', 'settings', (text) => clipboard.writeText(String(text).slice(0, 20000)));
 
   handle('backup:export', 'settings', async () => {
     const result = await dialog.showSaveDialog(settingsWindow, {

@@ -300,6 +300,24 @@
           </div>
         </div>
 
+        <h2>Help</h2>
+        <div class="panel">
+          <div class="row">
+            <span>
+              Something not working?
+              <small>Make a short report to paste into a GitHub issue. It leaves out your city, user name, folders and dock apps.</small>
+            </span>
+            <button class="button" id="showDiagnostics">Make a report</button>
+          </div>
+          <div class="diagnostics" id="diagnosticsBox" hidden>
+            <textarea id="diagnosticsText" readonly rows="12" aria-label="Diagnostics report"></textarea>
+            <div class="row end">
+              <button class="button" id="copyDiagnostics">Copy</button>
+              <button class="button primary" id="reportBug">Report a bug on GitHub</button>
+            </div>
+          </div>
+        </div>
+
         <div class="panel about">
           <p><strong>DeskForge</strong> <span id="version"></span>, free and open source under the MIT licence.</p>
           <p>Weather data by <a href="https://open-meteo.com" data-external>Open-Meteo</a>.</p>

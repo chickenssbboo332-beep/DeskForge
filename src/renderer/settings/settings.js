@@ -530,6 +530,19 @@ $('importBackup').addEventListener('click', async () => {
 // Keep the sunrise/sunset text in the chosen clock style.
 window.deskforge.onPreferencesChange(() => renderSunTimes());
 
+// Diagnostics report for bug reports.
+$('showDiagnostics').addEventListener('click', async () => {
+  $('diagnosticsText').value = await api.buildDiagnostics();
+  $('diagnosticsBox').hidden = false;
+});
+$('copyDiagnostics').addEventListener('click', async () => {
+  await api.copyText($('diagnosticsText').value);
+  toast('Report copied. Paste it into your GitHub issue.');
+});
+$('reportBug').addEventListener('click', () =>
+  api.openExternal('https://github.com/chickenssbboo332-beep/deskforge/issues/new')
+);
+
 // Links marked data-external open in the normal browser.
 for (const link of document.querySelectorAll('a[data-external]')) {
   link.addEventListener('click', (event) => {
