@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'" />
     <title>DeskForge</title>
     <link rel="stylesheet" href="settings.css" />
   </head>
@@ -177,6 +177,17 @@
         </div>
 
         <div class="live-grid" id="liveGrid" role="radiogroup" aria-label="Live wallpaper scene"></div>
+
+        <div class="section-head">
+          <h2>Your own wallpapers</h2>
+          <button type="button" class="button primary" id="addCustomWallpaper">Add a picture or video…</button>
+        </div>
+        <p class="hint">
+          Use any picture (JPG, PNG, WebP), animated GIF or video (MP4, WebM). Pictures can stay still or drift slowly;
+          GIFs and videos play on a loop, with no sound.
+        </p>
+        <div class="live-grid custom-grid" id="customGrid"></div>
+        <p class="hint" id="customEmpty">You haven't added any yet. Videos from your phone or downloads work well.</p>
 
         <h2>Options</h2>
         <div class="panel">

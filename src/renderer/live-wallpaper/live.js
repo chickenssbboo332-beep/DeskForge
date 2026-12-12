@@ -163,6 +163,69 @@ function frame(now) {
   window.__live.frames = frames;
 }
 
+// ---------------------------------------------------------------------------
+// Your own wallpaper (a picture, GIF or video)
+// ---------------------------------------------------------------------------
+
+const media = document.getElementById('media');
+let mediaUrl = '';
+
+function showCustom(custom) {
+  canvas.hidden = true;
+  media.hidden = false;
+  if (custom.url !== mediaUrl) {
+    mediaUrl = custom.url;
+    media.replaceChildren();
+    if (custom.kind === 'video') {
+      const video = document.createElement('video');
+      video.muted = true; // wallpapers never make a sound
+      video.loop = true;
+      video.playsInline = true;
+      video.autoplay = true;
+      video.src = custom.url;
+      video.addEventListener('loadeddata', () => (window.__live.mediaReady = true));
+      video.addEventListener('error', () => report(window.__live.music, "the video couldn't be played"));
+      media.append(video);
+    } else {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.addEventListener('load', () => (window.__live.mediaReady = true));
+      img.src = custom.url;
+      media.append(img);
+    }
+    window.__live.mediaReady = false;
+  }
+  // GIFs and videos move by themselves, so they don't drift as well.
+  media.classList.toggle('drift', custom.kind === 'image' && custom.motion === 'drift' && !custom.gif);
+  const still = config.paused || config.reduceMotion;
+  media.classList.toggle('paused', still);
+  const video = media.querySelector('video');
+  if (video) {
+    if (still) video.pause();
+    else video.play().catch(() => {});
+  }
+}
+
+function hideCustom() {
+  if (media.hidden) return;
+  media.hidden = true;
+  media.replaceChildren();
+  mediaUrl = '';
+  canvas.hidden = false;
+}
+
+// With music on, your own wallpaper gently "breathes" with the bass.
+function pulseCustom(now) {
+  if (!config || config.scene !== 'custom' || media.hidden) return;
+  requestAnimationFrame(pulseCustom);
+  if (!config.music || !analyser || config.paused || config.reduceMotion) {
+    media.style.transform = '';
+    return;
+  }
+  listen(now);
+  media.style.transform = `scale(${(1 + audio.bass * 0.025).toFixed(4)})`;
+}
+
 function start() {
   if (running) return;
   running = true;
@@ -177,11 +240,27 @@ function stop() {
 // Still pictures (Reduce motion) are redrawn once a minute, so Living sky
 // still follows the sun.
 setInterval(() => {
-  if (config && !running && !config.paused) drawOnce();
+  if (config && !running && !config.paused && config.scene !== 'custom') drawOnce();
 }, 60 * 1000);
 
 function apply(newConfig) {
   config = newConfig;
+  if (config.scene === 'custom' && config.custom) {
+    stop();
+    const wasHidden = media.hidden;
+    showCustom(config.custom);
+    sceneId = 'custom';
+    window.__live.scene = 'custom';
+    window.__live.paused = Boolean(config.paused);
+    if (wasHidden) requestAnimationFrame(pulseCustom);
+    if (!config.music && analyser) {
+      stopMusic();
+      report('off');
+    }
+    return;
+  }
+  hideCustom();
+  if (sceneId === 'custom') sceneId = '';
   if (config.scene !== sceneId) {
     sceneId = config.scene;
     scene = window.DeskForgeScenes.create(sceneId);

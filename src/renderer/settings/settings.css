@@ -1668,3 +1668,52 @@ kbd {
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   }
 }
+
+/* Your own wallpapers */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 30px 0 10px;
+}
+.section-head h2 {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.custom-grid {
+  margin-bottom: 8px;
+}
+.custom-card {
+  cursor: pointer;
+}
+.custom-card .live-preview {
+  object-fit: cover;
+}
+.custom-card .motion {
+  margin-top: 8px;
+}
+.custom-card .delete {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.18s var(--ease);
+}
+.custom-card:hover .delete,
+.custom-card:focus-within .delete {
+  opacity: 1;
+}

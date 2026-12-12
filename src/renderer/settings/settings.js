@@ -129,7 +129,7 @@ function showPage(name) {
   });
   // The Desktop page shows things that can change outside Settings.
   if (name === 'desktop') renderDesktop();
-  if (name === 'live') showLiveStatus();
+  if (name === 'live') renderLiveWallpaper();
 }
 
 for (const tab of document.querySelectorAll('.tab')) {
@@ -1385,6 +1385,7 @@ async function renderLiveWallpaper() {
       livePreviews.push({ id: info.id, canvas, scene: window.DeskForgeScenes.create(info.id), width: 0 });
     }
   }
+  renderCustomWallpapers(live);
   for (const card of grid.children) {
     const chosen = card.dataset.scene === live.scene;
     card.classList.toggle('active', chosen && live.enabled);
@@ -1393,6 +1394,93 @@ async function renderLiveWallpaper() {
   }
   showLiveStatus();
 }
+
+// Your own pictures and videos, as cards like the scenes. A video preview
+// plays while the mouse is over it (playing them all at once would be heavy).
+function renderCustomWallpapers(live) {
+  const grid = $('customGrid');
+  $('customEmpty').hidden = live.custom.length > 0;
+  const key = JSON.stringify(live.custom);
+  if (grid.dataset.key !== key) {
+    grid.dataset.key = key;
+    grid.replaceChildren();
+    for (const item of live.custom) {
+      const card = el('div', 'live-card custom-card');
+      card.dataset.custom = item.id;
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', `Show ${item.name} on the desktop`);
+      let preview;
+      if (item.kind === 'video') {
+        preview = el('video', 'live-preview');
+        preview.muted = true;
+        preview.loop = true;
+        preview.preload = 'metadata';
+        preview.src = fileUrl(item.file);
+        card.addEventListener('mouseenter', () => preview.play().catch(() => {}));
+        card.addEventListener('mouseleave', () => preview.pause());
+      } else {
+        preview = el('img', 'live-preview');
+        preview.alt = '';
+        preview.src = fileUrl(item.file);
+      }
+      const meta = el('div', 'live-meta');
+      const chips = el('div', 'live-chips');
+      const gif = /\.gif$/i.test(item.file);
+      chips.append(el('span', 'chip', item.kind === 'video' ? 'Video' : gif ? 'Animated GIF' : 'Picture'));
+      meta.append(el('div', 'live-title', item.name), chips);
+      if (item.kind === 'image' && !gif) {
+        const motion = el('select', 'motion');
+        motion.setAttribute('aria-label', `Motion for ${item.name}`);
+        motion.append(new Option('Slow drift', 'drift'), new Option('Still', 'still'));
+        motion.value = item.motion;
+        motion.addEventListener('click', (event) => event.stopPropagation());
+        motion.addEventListener('change', async () => {
+          await api.updateCustomWallpaper(item.id, { motion: motion.value });
+          toast(motion.value === 'drift' ? `${item.name} drifts slowly` : `${item.name} stays still`);
+          renderLiveWallpaper();
+        });
+        meta.append(motion);
+      }
+      const remove = el('button', 'delete', '✕');
+      remove.type = 'button';
+      remove.title = `Remove ${item.name}`;
+      remove.setAttribute('aria-label', `Remove ${item.name}`);
+      remove.addEventListener('click', async (event) => {
+        event.stopPropagation();
+        await api.removeCustomWallpaper(item.id);
+        toast(`Removed ${item.name} (the file itself is untouched)`);
+        renderLiveWallpaper();
+      });
+      const show = () => updateLive({ scene: 'custom', customId: item.id, enabled: true }, `${item.name} is on your desktop`);
+      card.addEventListener('click', show);
+      card.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          show();
+        }
+      });
+      card.append(preview, meta, remove);
+      grid.append(card);
+    }
+  }
+  for (const card of grid.children) {
+    const chosen = live.scene === 'custom' && card.dataset.custom === live.customId;
+    card.classList.toggle('chosen', chosen);
+    card.classList.toggle('active', chosen && live.enabled);
+  }
+}
+
+$('addCustomWallpaper').addEventListener('click', async () => {
+  try {
+    const { added } = await api.addCustomWallpaper();
+    if (added) toast(added === 1 ? 'Added, and it’s on your desktop now' : `Added ${added}; the first is on your desktop now`);
+  } catch (err) {
+    toast(friendlyError(err));
+  }
+  renderLiveWallpaper();
+  setTimeout(showLiveStatus, 2500);
+});
 
 async function updateLive(changes, message) {
   try {
@@ -1410,11 +1498,16 @@ async function showLiveStatus() {
   const status = await api.getLiveStatus();
   const settings = await api.get();
   const live = settings.liveWallpaper;
-  const name = liveScenes.find((s) => s.id === live.scene)?.name || 'Live wallpaper';
+  const name =
+    live.scene === 'custom'
+      ? live.custom.find((c) => c.id === live.customId)?.name || 'Your wallpaper'
+      : liveScenes.find((s) => s.id === live.scene)?.name || 'Live wallpaper';
   let text;
   if (!status.on) text = 'Off. Your normal wallpaper is showing.';
   else if (status.failed)
     text = "DeskForge couldn't get behind your desktop icons on this PC, so the live wallpaper is hidden rather than covering them. Switch it off and on again, or restart Explorer, to try again.";
+  else if (status.customMissing)
+    text = "Your wallpaper's file was moved or deleted, so Aurora is showing instead. Add it again from its new place.";
   else if (status.screens.some((s) => s.paused))
     text = `${name} is resting while an app fills the screen${status.screens.some((s) => s.reason === 'battery') ? ' or the PC is on battery' : ''}.`;
   else text = `${name} is playing on ${status.screens.length} screen${status.screens.length === 1 ? '' : 's'}.`;

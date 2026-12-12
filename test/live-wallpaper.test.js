@@ -80,3 +80,29 @@ test('colour helpers', () => {
   assert.strictEqual(scenes.mixHex('#000000', '#ffffff', 0.5), '#808080');
   assert.strictEqual(scenes.shiftHue('#ff0000', 120).toLowerCase(), '#00ff00');
 });
+
+test('your own wallpapers: pictures, GIFs and videos are kept, other files are not', () => {
+  const { kindOf } = require('../src/main/live-wallpaper');
+  assert.strictEqual(kindOf('C:\\Pics\\beach.JPG'), 'image');
+  assert.strictEqual(kindOf('/home/me/loop.gif'), 'image');
+  assert.strictEqual(kindOf('rain.mp4'), 'video');
+  assert.strictEqual(kindOf('notes.txt'), null);
+  const clean = normalizeLiveWallpaper({
+    scene: 'custom',
+    customId: 'b',
+    custom: [
+      { id: 'a', name: 'Beach', file: 'C:\\beach.jpg', motion: 'still' },
+      { id: 'b', file: 'D:\\rain.webm', motion: 'spin' },
+      { id: 'c', file: 'virus.exe' },
+      { id: 'a', file: 'C:\\again.png' },
+    ],
+  });
+  assert.deepStrictEqual(clean.custom.map((c) => c.id), ['a', 'b']);
+  assert.strictEqual(clean.custom[0].motion, 'still');
+  assert.strictEqual(clean.custom[1].kind, 'video');
+  assert.strictEqual(clean.custom[1].motion, 'drift');
+  assert.strictEqual(clean.custom[1].name, 'My wallpaper');
+  assert.strictEqual(clean.scene, 'custom');
+  // 'custom' with nothing chosen falls back to a built-in scene.
+  assert.strictEqual(normalizeLiveWallpaper({ scene: 'custom', customId: 'gone', custom: [] }).scene, 'aurora');
+});

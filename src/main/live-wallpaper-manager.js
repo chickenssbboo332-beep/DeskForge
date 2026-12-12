@@ -14,7 +14,9 @@
 // covers the screen (you can't see it anyway), and on battery if you like.
 // When live wallpapers are switched off, the normal wallpaper comes back.
 
+const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { BrowserWindow, screen, session, desktopCapturer, powerMonitor } = require('electron');
 
 const store = require('./settings-store');
@@ -91,8 +93,21 @@ function configFor(entry) {
   const settings = store.get();
   const theme = deps.theme() || {};
   const live = settings.liveWallpaper;
+  // Your own picture or video: the page shows it from its file.
+  let scene = live.scene;
+  let custom = null;
+  if (scene === 'custom') {
+    const item = live.custom.find((c) => c.id === live.customId);
+    if (item && fs.existsSync(item.file)) {
+      custom = { url: pathToFileURL(item.file).href, kind: item.kind, motion: item.motion, gif: /\.gif$/i.test(item.file) };
+    } else {
+      // The file was moved or deleted: show a built-in scene instead (Settings says why).
+      scene = 'aurora';
+    }
+  }
   return {
-    scene: live.scene,
+    scene,
+    custom,
     speed: live.speed,
     fps: live.fps,
     music: live.music,
@@ -301,6 +316,12 @@ function getStatus() {
     screens: entries.map(({ host, paused, reason }) => ({ host, paused, reason })),
     behindIcons: entries.length > 0 && entries.every((e) => e.host === 'workerw' || e.host === 'progman'),
     failed: entries.some((e) => e.host === 'none'),
+    customMissing: (() => {
+      const live = store.get().liveWallpaper;
+      if (live.scene !== 'custom') return false;
+      const item = live.custom.find((c) => c.id === live.customId);
+      return !item || !fs.existsSync(item.file);
+    })(),
     music: musicStatus,
   };
 }

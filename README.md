@@ -71,6 +71,7 @@ Open **Settings > Live** and click a scene. It plays where your wallpaper is, be
 | **Fireflies** | Warm lights drift and blink over a dark forest |
 | **Silk** | Soft colours slowly flowing into each other; the lightest on your PC |
 
+- **Your own wallpapers:** under *Your own wallpapers*, click **Add a picture or video…** and choose any picture (JPG, PNG, WebP, BMP), animated GIF or video (MP4, WebM, MOV). Pictures can stay **Still** or **Slow drift** (a gentle zoom and pan); GIFs and videos play on a loop with no sound. With *React to music* on, they gently pulse with the bass. DeskForge shows the file from where it is, so if you move or delete it, Aurora shows instead and Settings tells you.
 - **React to music (Windows):** scenes move with whatever your PC is playing (Spotify, YouTube, games). DeskForge measures the sound right there on your PC to move the picture; nothing is recorded, saved or sent anywhere. Switch it off under *Options* if you prefer.
 - **Saving power:** the animation rests while a maximised or full-screen app hides the desktop, and (if you like) while a laptop is on battery. *Smoothness* picks 30 or 60 frames a second. With *Reduce motion* on, you get a still picture that is redrawn once a minute.
 - **Switching it off** (also in the tray menu) puts your normal wallpaper straight back.

@@ -44,7 +44,7 @@ const hotCorners = require('./hot-corner-manager');
 const focusDim = require('./focus-dim-manager');
 const scenes = require('./scene-manager');
 const liveWallpaper = require('./live-wallpaper-manager');
-const { SCENES: LIVE_SCENES } = require('./live-wallpaper');
+const { SCENES: LIVE_SCENES, IMAGE_TYPES, VIDEO_TYPES, MAX_CUSTOM, kindOf } = require('./live-wallpaper');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
 
@@ -553,13 +553,70 @@ function registerIpcHandlers() {
     Object.entries(LIVE_SCENES).map(([id, scene]) => ({ id, ...scene }))
   );
   handle('live:update', 'settings', (changes) => {
-    const keys = ['enabled', 'scene', 'speed', 'music', 'fps', 'pauseWhenCovered', 'pauseOnBattery'];
+    const keys = ['enabled', 'scene', 'customId', 'speed', 'music', 'fps', 'pauseWhenCovered', 'pauseOnBattery'];
     store.update({ liveWallpaper: onlyKeys(changes, keys) });
     liveWallpaper.refresh();
     updateTrayMenu();
     return store.get().liveWallpaper;
   });
   handle('live:status', 'settings', () => liveWallpaper.getStatus());
+
+  // Your own wallpapers: add a picture, GIF or video and show it straight away.
+  // `file` is only passed by the smoke test; people use the file picker.
+  handle('live:add-custom', 'settings', async (file) => {
+    let files = typeof file === 'string' ? [file] : null;
+    if (!files) {
+      const result = await dialog.showOpenDialog(settingsWindow, {
+        title: 'Choose your own wallpapers',
+        properties: ['openFile', 'multiSelections'],
+        filters: [
+          { name: 'Pictures and videos', extensions: [...IMAGE_TYPES, ...VIDEO_TYPES] },
+          { name: 'Pictures (GIFs move)', extensions: IMAGE_TYPES },
+          { name: 'Videos', extensions: VIDEO_TYPES },
+        ],
+      });
+      if (result.canceled || !result.filePaths.length) return { added: 0, liveWallpaper: store.get().liveWallpaper };
+      files = result.filePaths;
+    }
+    const live = store.get().liveWallpaper;
+    const added = [];
+    for (const [i, filePath] of files.entries()) {
+      if (!kindOf(filePath)) throw new Error(`${path.basename(filePath)} isn't a picture or video DeskForge can show`);
+      if (!fs.existsSync(filePath)) throw new Error(`${path.basename(filePath)} wasn't found`);
+      added.push({
+        id: `wall-${Date.now()}-${i}`,
+        name: path.basename(filePath).replace(/\.[^.]+$/, ''),
+        file: filePath,
+        motion: 'drift',
+      });
+    }
+    if (live.custom.length + added.length > MAX_CUSTOM) throw new Error(`You can keep up to ${MAX_CUSTOM} of your own wallpapers`);
+    store.update({
+      liveWallpaper: { custom: [...live.custom, ...added], scene: 'custom', customId: added[0].id, enabled: true },
+    });
+    liveWallpaper.refresh();
+    updateTrayMenu();
+    return { added: added.length, liveWallpaper: store.get().liveWallpaper };
+  });
+  handle('live:update-custom', 'settings', (id, changes) => {
+    const live = store.get().liveWallpaper;
+    const clean = onlyKeys(changes, ['name', 'motion']);
+    store.update({ liveWallpaper: { custom: live.custom.map((c) => (c.id === id ? { ...c, ...clean } : c)) } });
+    liveWallpaper.refresh();
+    return store.get().liveWallpaper;
+  });
+  handle('live:remove-custom', 'settings', (id) => {
+    const live = store.get().liveWallpaper;
+    const showing = live.scene === 'custom' && live.customId === id;
+    store.update({
+      liveWallpaper: {
+        custom: live.custom.filter((c) => c.id !== id),
+        ...(showing && { scene: 'aurora', customId: null }),
+      },
+    });
+    liveWallpaper.refresh();
+    return store.get().liveWallpaper;
+  });
 
   // Startup scenes (Settings > Desktop)
   handle('scenes:save', 'settings', (scene) => {

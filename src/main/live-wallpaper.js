@@ -51,6 +51,42 @@ const SCENES = {
 };
 
 const SCENE_IDS = Object.keys(SCENES);
+
+// Your own wallpapers: a picture (still, or slowly drifting), an animated
+// GIF, or a video. 'custom' is the scene id used while one is showing.
+const IMAGE_TYPES = ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'gif'];
+const VIDEO_TYPES = ['mp4', 'webm', 'm4v', 'mov'];
+const MOTIONS = ['still', 'drift'];
+const MAX_CUSTOM = 50;
+
+// 'image', 'video' or null (not a type we can show).
+function kindOf(file) {
+  const ext = String(file || '').split('.').pop().toLowerCase();
+  if (IMAGE_TYPES.includes(ext)) return 'image';
+  if (VIDEO_TYPES.includes(ext)) return 'video';
+  return null;
+}
+
+function normalizeCustom(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const clean = [];
+  for (const item of list) {
+    if (!isObject(item) || typeof item.id !== 'string' || !item.id || seen.has(item.id)) continue;
+    if (typeof item.file !== 'string' || item.file.length > 2000 || !kindOf(item.file)) continue;
+    seen.add(item.id);
+    clean.push({
+      id: item.id.slice(0, 64),
+      name: (typeof item.name === 'string' && item.name.trim() ? item.name.trim() : 'My wallpaper').slice(0, 60),
+      file: item.file,
+      kind: kindOf(item.file),
+      // Pictures can stay still or drift slowly (a gentle zoom and pan).
+      // Videos and GIFs move by themselves.
+      motion: MOTIONS.includes(item.motion) ? item.motion : 'drift',
+    });
+  }
+  return clean.slice(0, MAX_CUSTOM);
+}
 const SPEEDS = [0.5, 1, 1.5];
 const FRAME_RATES = [30, 60];
 
@@ -68,6 +104,9 @@ const DEFAULTS = Object.freeze({
   pauseWhenCovered: true,
   // Rest while a laptop runs on battery.
   pauseOnBattery: true,
+  // Your own pictures and videos, and which one is showing when scene is 'custom'.
+  custom: [],
+  customId: null,
 });
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -76,14 +115,20 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 function normalizeLiveWallpaper(raw) {
   const value = isObject(raw) ? raw : {};
   const bool = (key) => (typeof value[key] === 'boolean' ? value[key] : DEFAULTS[key]);
+  const custom = normalizeCustom(value.custom);
+  const customId = custom.some((c) => c.id === value.customId) ? value.customId : null;
+  // 'custom' only makes sense while one of your own wallpapers is chosen.
+  const sceneOk = SCENE_IDS.includes(value.scene) || (value.scene === 'custom' && customId);
   return {
     enabled: bool('enabled'),
-    scene: SCENE_IDS.includes(value.scene) ? value.scene : DEFAULTS.scene,
+    scene: sceneOk ? value.scene : DEFAULTS.scene,
     speed: SPEEDS.includes(value.speed) ? value.speed : DEFAULTS.speed,
     music: bool('music'),
     fps: FRAME_RATES.includes(value.fps) ? value.fps : DEFAULTS.fps,
     pauseWhenCovered: bool('pauseWhenCovered'),
     pauseOnBattery: bool('pauseOnBattery'),
+    custom,
+    customId,
   };
 }
 
@@ -123,4 +168,4 @@ function shouldPause({ active, display, settings, onBattery }) {
   return { paused: false, reason: '' };
 }
 
-module.exports = { SCENES, SCENE_IDS, SPEEDS, FRAME_RATES, DEFAULTS, normalizeLiveWallpaper, shouldPause };
+module.exports = { SCENES, SCENE_IDS, IMAGE_TYPES, VIDEO_TYPES, MOTIONS, MAX_CUSTOM, kindOf, SPEEDS, FRAME_RATES, DEFAULTS, normalizeLiveWallpaper, shouldPause };

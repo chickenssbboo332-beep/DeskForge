@@ -494,6 +494,40 @@ async function waitFor(fn, timeoutMs = 15000) {
         check(`live scene "${scene.name}" draws`, lit > 0, `${lit} lit samples`);
       }
     }
+    // Your own wallpapers: a picture and a video.
+    if (liveWindow) {
+      const picture = path.join(ROOT, 'themes', 'wallpapers', 'aurora.jpg');
+      const addedPicture = await settings.evaluate((file) => window.deskforge.settings.addCustomWallpaper(file), picture);
+      check('your own picture can be added', addedPicture.added === 1 && addedPicture.liveWallpaper.scene === 'custom');
+      const pictureShown = await waitFor(() =>
+        liveWindow.evaluate(() => {
+          const img = document.querySelector('#media img');
+          return window.__live.scene === 'custom' && img && img.naturalWidth > 0 && document.querySelector('#media').classList.contains('drift');
+        })
+      );
+      check('your own picture shows, drifting slowly', pictureShown);
+      const video = path.join(ROOT, 'test', 'fixtures', 'tiny-wallpaper.webm');
+      const addedVideo = await settings.evaluate((file) => window.deskforge.settings.addCustomWallpaper(file), video);
+      check('your own video can be added', addedVideo.liveWallpaper.custom.length === 2);
+      const videoPlays = await waitFor(() =>
+        liveWindow.evaluate(() => {
+          const v = document.querySelector('#media video');
+          return v && v.readyState >= 2 && v.muted && v.currentTime > 0;
+        })
+      );
+      check('your own video plays, with no sound', videoPlays);
+      const refused = await settings.evaluate(
+        (file) => window.deskforge.settings.addCustomWallpaper(file).then(() => 'added', (e) => e.message),
+        path.join(ROOT, 'package.json')
+      );
+      check('other files are refused as wallpapers', /isn't a picture or video/.test(refused), refused);
+      // Back to a built-in scene: the canvas comes back.
+      await settings.evaluate(() => window.deskforge.settings.updateLiveWallpaper({ scene: 'silk' }));
+      const backToScene = await waitFor(() =>
+        liveWindow.evaluate(() => window.__live.scene === 'silk' && document.getElementById('media').hidden)
+      );
+      check('switching back to a scene hides your own wallpaper', backToScene);
+    }
     const widgetLive = await find('deskforge-widget://clock').evaluate(() =>
       window.deskforge.settings.updateLiveWallpaper({ enabled: true }).then(() => 'allowed', (e) => e.message)
     );
