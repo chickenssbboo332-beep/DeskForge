@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<!--
+  System stats widget
+  Calls window.deskforge.getSystemStats() every two seconds and draws
+  three progress bars. The bar colour is the theme's accent colour.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>System Stats</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        padding: 16px 20px;
+        border-radius: 20px;
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: blur(20px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--df-accent);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .row-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 5px;
+      }
+
+      .row-top .value {
+        color: var(--df-text-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bar {
+        height: 7px;
+        border-radius: 7px;
+        background: var(--df-accent-soft);
+        overflow: hidden;
+      }
+
+      .fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 7px;
+        background: var(--df-accent);
+        transition: width 0.6s ease; /* smooth movement between readings */
+      }
+
+      /* Turn the bar red when something is almost full. */
+      .fill.high {
+        background: #ff5d5d;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="title">System</div>
+      <div>
+        <div class="row-top"><span>CPU</span><span class="value" id="cpuText"></span></div>
+        <div class="bar"><div class="fill" id="cpuBar"></div></div>
+      </div>
+      <div>
+        <div class="row-top"><span>Memory</span><span class="value" id="memText"></span></div>
+        <div class="bar"><div class="fill" id="memBar"></div></div>
+      </div>
+      <div>
+        <div class="row-top"><span id="diskLabel">Disk</span><span class="value" id="diskText"></span></div>
+        <div class="bar"><div class="fill" id="diskBar"></div></div>
+      </div>
+    </div>
+
+    <script>
+      function setBar(id, percent) {
+        const bar = document.getElementById(id);
+        bar.style.width = percent + '%';
+        bar.classList.toggle('high', percent >= 90);
+      }
+
+      async function update() {
+        const stats = await window.deskforge.getSystemStats();
+
+        document.getElementById('cpuText').textContent = `${stats.cpuPercent}%`;
+        setBar('cpuBar', stats.cpuPercent);
+
+        document.getElementById('memText').textContent =
+          `${stats.memoryUsedGB} / ${stats.memoryTotalGB} GB`;
+        setBar('memBar', stats.memoryPercent);
+
+        if (stats.disk) {
+          document.getElementById('diskLabel').textContent = `Disk ${stats.disk.drive}`;
+          document.getElementById('diskText').textContent = `${stats.disk.freeGB} GB free`;
+          setBar('diskBar', stats.disk.usedPercent);
+        }
+      }
+
+      update();
+      setInterval(update, 2000);
+    </script>
+  </body>
+</html>

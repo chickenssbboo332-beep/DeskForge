@@ -1,0 +1,23 @@
+{
+  "name": "deskforge",
+  "version": "0.1.0",
+  "description": "Forge Your Own Desktop: widgets, themes and a dock for Windows, built with Electron.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "lint": "node scripts/check-syntax.js"
+  },
+  "keywords": [
+    "electron",
+    "desktop",
+    "widgets",
+    "dock",
+    "themes",
+    "customization",
+    "windows"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}

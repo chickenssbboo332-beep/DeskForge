@@ -1,2 +1,234 @@
 # DeskForge
-Forge Your Own Desktop
+
+**Forge your own desktop.** DeskForge is a free, open source app that lets you customise your Windows desktop in one place:
+
+- 🧩 **Widgets**: a clock, the weather, what's playing and live system stats, sitting right on your desktop. Every widget is a plain HTML/CSS page, so anyone can make one and share it.
+- 🎨 **Themes**: change your wallpaper, light/dark mode and accent colour together with one click, and switch automatically at sunrise and sunset.
+- 🚀 **A dock**: a macOS-style dock (icons grow as your mouse passes over them) or a slim floating bar, for your favourite apps, folders and links.
+
+![DeskForge on a dark theme](docs/desktop-dark.jpg)
+
+| Light theme | Floating bar style |
+| --- | --- |
+| ![Light theme](docs/desktop-light.jpg) | ![Floating bar dock](docs/desktop-bar.jpg) |
+
+![The Settings window](docs/settings.jpg)
+
+> **Status: early version (0.1).** It works, but expect rough edges. Windows 10 and 11 are the main target. It also starts on macOS and Linux for development, but there it can't change your wallpaper or dark mode, and Now Playing only works on Windows.
+
+---
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) (version 20 or newer) and [Git](https://git-scm.com).
+
+```bash
+git clone https://github.com/chickenssbboo332-beep/deskforge.git
+cd deskforge
+npm install
+npm start
+```
+
+The first time, the Settings window opens. After that DeskForge lives in the **tray** (the little icons by the clock, bottom-right of the taskbar). Click its icon to open Settings, or right-click it to change theme, hide the dock or quit.
+
+## Using DeskForge
+
+### Themes
+
+Open **Settings > Themes** and click a theme. Your wallpaper, Windows light/dark mode and DeskForge's accent colour all change at once.
+
+- **Make your own:** pick a name, mode, accent colour and any image as wallpaper, then click **Save theme**.
+- **Day and night:** turn on *Switch themes at sunrise and sunset* and pick a daytime and a night-time theme. DeskForge looks up sunrise and sunset for your city (set it in **Settings > General**). If you pick a different theme by hand, DeskForge leaves it alone until the next sunrise or sunset.
+
+### Widgets
+
+Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with the mouse and DeskForge remembers where you put it.
+
+| Widget | What it shows |
+| --- | --- |
+| Clock | Time, date and a greeting |
+| Weather | Temperature, sky, today's high/low, sunrise and sunset ([Open-Meteo](https://open-meteo.com), no account needed) |
+| Now Playing | The song in Spotify, your browser or any app with Windows media controls, with play/pause and skip |
+| System Stats | CPU, memory and disk usage |
+
+### Dock
+
+In **Settings > Dock** you can:
+
+- choose the **Dock** style (icons grow on hover) or the **Floating bar** style
+- put it at the bottom or top of the screen and change the icon size
+- add programs and shortcuts with **Add apps…**, or drag files straight onto the dock
+- add links such as `https://youtube.com` or `ms-settings:` (Windows Settings)
+- reorder and remove items
+
+Tip: if you want the DeskForge dock to replace the taskbar, set the Windows taskbar to hide automatically (right-click the taskbar > Taskbar settings > *Automatically hide the taskbar*).
+
+---
+
+## Make your own widget
+
+A widget is just a folder with two files:
+
+```
+my-widget/
+  widget.json
+  index.html
+```
+
+**widget.json** describes it:
+
+```json
+{
+  "name": "My Widget",
+  "description": "What it does, shown in Settings.",
+  "author": "Your name",
+  "width": 300,
+  "height": 160
+}
+```
+
+**index.html** is the widget itself. Here is a complete one that shows a random quote:
+
+```html
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;      /* keep the window see-through */
+        -webkit-app-region: drag;     /* lets you drag the widget around */
+        font-family: var(--df-font);
+        color: var(--df-text);
+      }
+      .card {
+        margin: 8px;
+        height: calc(100% - 16px);
+        box-sizing: border-box;
+        padding: 18px;
+        border-radius: 20px;
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        border-left: 4px solid var(--df-accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="quote"></div>
+    <script>
+      const quotes = ['Stay curious.', 'Ship it, then improve it.', 'Small steps add up.'];
+      document.getElementById('quote').textContent =
+        quotes[Math.floor(Math.random() * quotes.length)];
+    </script>
+  </body>
+</html>
+```
+
+To try it, open **Settings > Widgets > Open my widgets folder** (that's `%APPDATA%\DeskForge\widgets` on Windows), put your folder there, then close and reopen Settings and switch it on. If your folder has the same name as a built-in widget, yours replaces it, so a nice way to start is to copy one of the folders in [`widgets/`](widgets) and change it.
+
+### Theme colours for widgets
+
+DeskForge sets these CSS variables in every widget, and updates them when the theme changes:
+
+| Variable | Use |
+| --- | --- |
+| `--df-accent` | the theme's accent colour |
+| `--df-accent-soft` | the accent colour, see-through (good for backgrounds) |
+| `--df-surface` | a frosted card background that suits light or dark mode |
+| `--df-border` | a subtle border |
+| `--df-text` / `--df-text-muted` | main and secondary text |
+| `--df-font` | DeskForge's font |
+
+`<html>` also gets `data-mode="dark"` or `data-mode="light"`, so you can write `[data-mode='light'] .card { ... }`.
+
+### Data for widgets: `window.deskforge`
+
+Widgets can't use Node.js (for your safety, a widget can't read your files or start programs). Instead they can ask DeskForge for data:
+
+| Call | Returns |
+| --- | --- |
+| `await deskforge.getWeather()` | `{ city, temperature, feelsLike, high, low, unit, description, icon, windSpeed, sunrise, sunset }` |
+| `await deskforge.getSystemStats()` | `{ cpuPercent, memoryPercent, memoryUsedGB, memoryTotalGB, disk: { drive, usedPercent, freeGB }, uptimeHours, ... }` |
+| `await deskforge.getNowPlaying()` | `{ title, artist, album, status, app }` or `null` (Windows only) |
+| `deskforge.mediaControl('toggle' / 'next' / 'previous')` | controls the music |
+| `await deskforge.getTheme()` | `{ name, mode, accent, ... }` |
+| `deskforge.onThemeChange(theme => { ... })` | runs your function when the theme changes |
+
+Made a widget you're proud of? Open a pull request that adds it to the `widgets/` folder.
+
+## Add a built-in theme
+
+Put a wallpaper image in `themes/wallpapers/` and add a JSON file in `themes/`:
+
+```json
+{
+  "name": "Ocean",
+  "mode": "dark",
+  "accent": "#2bb3c0",
+  "wallpaper": "wallpapers/ocean.jpg"
+}
+```
+
+The file name (without `.json`) is the theme's id.
+
+---
+
+## How the code is organised
+
+DeskForge is built with [Electron](https://www.electronjs.org), which lets you make desktop apps with HTML, CSS and JavaScript. There are no frameworks and no build step, so you can open any file and read it.
+
+```
+src/
+  main/                  runs in Node.js ("main process"), can touch the computer
+    main.js              starts everything: tray icon, windows, and IPC messages
+    settings-store.js    loads and saves settings.json
+    theme-manager.js     applies themes and runs the sunrise/sunset switch
+    widget-manager.js    finds widgets and opens a window for each one
+    dock-manager.js      the dock window and its list of apps
+    data-services.js     weather, city search and system stats
+    windows-desktop.js   talks to Windows: wallpaper, dark mode, now playing
+  preload/
+    preload.js           the safe bridge (window.deskforge) between pages and main
+  renderer/              web pages ("renderer processes")
+    dock/                the dock
+    settings/            the Settings window
+widgets/                 built-in widgets (one folder each)
+themes/                  built-in themes and their wallpapers
+assets/                  app and tray icons
+```
+
+A few ideas that are worth knowing if you're new to Electron:
+
+- **Main vs renderer.** Pages (widgets, the dock, Settings) can't touch your computer. They send a message (IPC) to the main process, which does the work. See `registerIpcHandlers()` in `src/main/main.js`.
+- **Security.** Widgets are written by anyone, so in `main.js` every IPC message says which windows may send it. A widget can read the weather but can't change your settings or open programs.
+- **See-through windows.** Widgets and the dock are frameless, transparent windows. The dock window is as wide as the screen, but clicks on its empty parts pass through to whatever is behind it (`setIgnoreMouseEvents`).
+- **Talking to Windows.** Electron can't change the wallpaper or dark mode itself, so `windows-desktop.js` uses built-in Windows tools (`reg.exe` and PowerShell).
+
+Run `npm run lint` to check every JavaScript file for syntax errors.
+
+## Known limitations
+
+- **Accent colour** is applied to DeskForge's own dock, widgets and Settings, not yet to Windows itself.
+- **Now Playing** starts a short PowerShell command every few seconds while the widget is on. It works, but a long-running helper would be lighter.
+- Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
+- The dock only appears on your **main screen**.
+- There's no installer yet: you run it with `npm start`.
+
+## Roadmap ideas
+
+- [ ] Installer and auto-updates (electron-builder)
+- [ ] Apply the accent colour to Windows too
+- [ ] Widget gallery to browse and install widgets other people made
+- [ ] Resizable widgets and per-widget settings
+- [ ] Running-app indicators in the dock
+- [ ] Multi-monitor support
+- [ ] More widgets: calendar, to-do list, battery, notes, countdown
+
+Want to help? Pick something from the list, open an issue to say you're on it, and send a pull request.
+
+## Licence
+
+[MIT](LICENSE). Weather data by [Open-Meteo](https://open-meteo.com) (CC BY 4.0).

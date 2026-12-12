@@ -1,0 +1,133 @@
+// dock.js
+// -------
+// Draws the dock and makes it interactive:
+//   - one button per app, plus a settings button at the end
+//   - the macOS-style "magnify" effect as the mouse moves along the dock
+//   - a bounce animation when you open an app
+//   - drag files or programs onto the dock to pin them
+
+const dockElement = document.getElementById('dock');
+
+// How much the icon under the mouse grows (1.6 = 60% bigger), and how far
+// away (in pixels) neighbouring icons still grow a little.
+const MAX_SCALE = 1.6;
+const MAGNIFY_RANGE = 140;
+
+let dockStyle = 'dock';
+
+// ---------------------------------------------------------------------------
+// Drawing the dock
+// ---------------------------------------------------------------------------
+
+function createButton({ name, iconUrl, icon }, onClick) {
+  const button = document.createElement('button');
+  button.className = 'dock-item';
+  button.setAttribute('aria-label', name);
+
+  if (iconUrl) {
+    const img = document.createElement('img');
+    img.src = iconUrl;
+    img.alt = '';
+    button.append(img);
+  } else {
+    const emoji = document.createElement('span');
+    emoji.className = 'emoji';
+    emoji.textContent = icon || name.charAt(0).toUpperCase();
+    button.append(emoji);
+  }
+
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.textContent = name; // textContent, never innerHTML, so names can't inject HTML
+  button.append(label);
+
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+async function render() {
+  const [items, settings] = await Promise.all([
+    window.deskforge.dock.getItems(),
+    window.deskforge.dock.getSettings(),
+  ]);
+
+  dockStyle = settings.style;
+  dockElement.className = `dock style-${settings.style}`;
+  dockElement.style.setProperty('--size', `${settings.iconSize}px`);
+  document.body.classList.toggle('at-top', settings.position === 'top');
+
+  dockElement.replaceChildren();
+  items.forEach((item, index) => {
+    const button = createButton(item, () => {
+      bounce(button);
+      window.deskforge.dock.launch(index);
+    });
+    dockElement.append(button);
+  });
+
+  const separator = document.createElement('div');
+  separator.className = 'separator';
+  dockElement.append(separator);
+
+  dockElement.append(
+    createButton({ name: 'DeskForge Settings', icon: '🛠️' }, () =>
+      window.deskforge.dock.openSettings()
+    )
+  );
+}
+
+function bounce(button) {
+  button.classList.remove('launching');
+  void button.offsetWidth; // restart the animation if it is already running
+  button.classList.add('launching');
+}
+
+// ---------------------------------------------------------------------------
+// Magnify effect (only in the 'dock' style)
+// ---------------------------------------------------------------------------
+
+dockElement.addEventListener('mousemove', (event) => {
+  if (dockStyle !== 'dock') return;
+  for (const item of dockElement.querySelectorAll('.dock-item')) {
+    const box = item.getBoundingClientRect();
+    const centre = box.left + box.width / 2;
+    const distance = Math.abs(event.clientX - centre);
+    // 1 right under the mouse, fading to 0 at MAGNIFY_RANGE pixels away.
+    const closeness = Math.max(0, 1 - distance / MAGNIFY_RANGE);
+    // Squaring the closeness makes the growth feel smoother.
+    item.style.setProperty('--scale', 1 + (MAX_SCALE - 1) * closeness * closeness);
+  }
+});
+
+function resetMagnify() {
+  for (const item of dockElement.querySelectorAll('.dock-item')) {
+    item.style.setProperty('--scale', 1);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Letting clicks pass through the see-through part of the window
+// ---------------------------------------------------------------------------
+
+// While the mouse is over the dock, the window should catch clicks.
+// Everywhere else, clicks go to whatever is behind the window.
+dockElement.addEventListener('mouseenter', () => window.deskforge.dock.setMouseThrough(false));
+dockElement.addEventListener('mouseleave', () => {
+  window.deskforge.dock.setMouseThrough(true);
+  resetMagnify();
+});
+
+// ---------------------------------------------------------------------------
+// Drag and drop: pin files and programs
+// ---------------------------------------------------------------------------
+
+dockElement.addEventListener('dragover', (event) => event.preventDefault());
+dockElement.addEventListener('drop', (event) => {
+  event.preventDefault();
+  const paths = [...event.dataTransfer.files].map((file) => window.deskforge.dock.pathForFile(file));
+  if (paths.length) window.deskforge.dock.addFiles(paths);
+});
+
+// Redraw when settings change (DeskForge sends 'refresh'), and at the start.
+window.deskforge.dock.onRefresh(render);
+render();

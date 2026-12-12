@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!--
+  Clock widget
+  A good first widget to read: no data from DeskForge is needed, it is just
+  HTML, CSS and a few lines of JavaScript that update the time every second.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Clock</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        /* Lets you drag the widget around by clicking anywhere on it. */
+        -webkit-app-region: drag;
+      }
+
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        padding: 18px 22px;
+        border-radius: 20px;
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: blur(20px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .greeting {
+        font-size: 13px;
+        color: var(--df-accent);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .time {
+        font-size: 56px;
+        font-weight: 300;
+        line-height: 1.1;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums; /* digits don't jiggle as they change */
+      }
+
+      .seconds {
+        font-size: 22px;
+        color: var(--df-text-muted);
+      }
+
+      .date {
+        font-size: 14px;
+        color: var(--df-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="greeting" id="greeting"></div>
+      <div class="time"><span id="time"></span><span class="seconds" id="seconds"></span></div>
+      <div class="date" id="date"></div>
+    </div>
+
+    <script>
+      function greetingFor(hour) {
+        if (hour < 5) return 'Good night';
+        if (hour < 12) return 'Good morning';
+        if (hour < 18) return 'Good afternoon';
+        return 'Good evening';
+      }
+
+      function tick() {
+        const now = new Date();
+
+        // formatToParts splits the time into pieces (hour, minute, "AM"...)
+        // and respects the user's own 12h/24h preference.
+        const parts = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).formatToParts(now);
+        const piece = (type) => parts.find((p) => p.type === type)?.value || '';
+
+        document.getElementById('time').textContent = `${piece('hour')}:${piece('minute')}`;
+        document.getElementById('seconds').textContent =
+          ':' + String(now.getSeconds()).padStart(2, '0') + ' ' + piece('dayPeriod');
+        document.getElementById('date').textContent = now.toLocaleDateString([], {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        });
+        document.getElementById('greeting').textContent = greetingFor(now.getHours());
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>

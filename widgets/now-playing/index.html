@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<!--
+  Now playing widget
+  window.deskforge.getNowPlaying() returns { title, artist, album, status, app }
+  or null when nothing is playing. window.deskforge.mediaControl('toggle' |
+  'next' | 'previous') controls the music.
+
+  This uses the Windows media controls, so it only works on Windows 10/11.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Now Playing</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        padding: 14px 18px;
+        border-radius: 20px;
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: blur(20px);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      /* A spinning record that only spins while music plays. */
+      .record {
+        flex: none;
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: radial-gradient(circle, var(--df-accent) 0 18%, #111 19% 22%, #222 23% 100%);
+        box-shadow: inset 0 0 0 6px rgba(255, 255, 255, 0.04);
+        animation: spin 4s linear infinite;
+        animation-play-state: paused;
+      }
+      .playing .record {
+        animation-play-state: running;
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+
+      .info {
+        min-width: 0; /* lets long titles get cut off with "..." */
+        flex: 1;
+      }
+
+      .title,
+      .artist {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .title {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .artist {
+        font-size: 13px;
+        color: var(--df-text-muted);
+        margin-bottom: 8px;
+      }
+
+      .controls {
+        display: flex;
+        gap: 6px;
+      }
+
+      button {
+        -webkit-app-region: no-drag; /* buttons must be clickable, not draggable */
+        border: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--df-accent-soft);
+        color: var(--df-text);
+        font-size: 14px;
+        cursor: pointer;
+        transition: background 0.15s, transform 0.1s;
+      }
+      button:hover {
+        background: var(--df-accent);
+      }
+      button:active {
+        transform: scale(0.92);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="card">
+      <div class="record"></div>
+      <div class="info">
+        <div class="title" id="title">Nothing playing</div>
+        <div class="artist" id="artist">Play something in any music app</div>
+        <div class="controls">
+          <button id="previous" title="Previous">⏮</button>
+          <button id="toggle" title="Play / pause">⏯</button>
+          <button id="next" title="Next">⏭</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      async function update() {
+        if (window.deskforge.platform !== 'win32') {
+          document.getElementById('artist').textContent = 'Now Playing works on Windows';
+          return;
+        }
+        const song = await window.deskforge.getNowPlaying();
+        document.getElementById('title').textContent = song?.title || 'Nothing playing';
+        document.getElementById('artist').textContent = song
+          ? song.artist || song.app
+          : 'Play something in any music app';
+        document.getElementById('card').classList.toggle('playing', song?.status === 'Playing');
+      }
+
+      for (const action of ['previous', 'toggle', 'next']) {
+        document.getElementById(action).addEventListener('click', async () => {
+          await window.deskforge.mediaControl(action);
+          setTimeout(update, 500); // give the music app a moment to change
+        });
+      }
+
+      update();
+      setInterval(update, 4000);
+    </script>
+  </body>
+</html>

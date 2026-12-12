@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!--
+  Weather widget
+  Shows how a widget gets data from DeskForge: it calls
+  window.deskforge.getWeather(), which returns an object like
+  { city, temperature, unit, description, icon, high, low, sunrise, sunset, ... }.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Weather</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        padding: 16px 20px;
+        border-radius: 20px;
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: blur(20px);
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto 1fr auto;
+        gap: 4px 12px;
+      }
+
+      .city {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--df-accent);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        grid-column: 1 / -1;
+      }
+
+      .temperature {
+        font-size: 52px;
+        font-weight: 300;
+        line-height: 1;
+        align-self: center;
+      }
+
+      .icon {
+        font-size: 52px;
+        align-self: center;
+      }
+
+      .details {
+        grid-column: 1 / -1;
+        font-size: 13px;
+        color: var(--df-text-muted);
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .description {
+        color: var(--df-text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="city" id="city">Weather</div>
+      <div>
+        <div class="temperature" id="temperature">--</div>
+        <div class="description" id="description">Loading…</div>
+      </div>
+      <div class="icon" id="icon">🌡️</div>
+      <div class="details">
+        <span id="highLow"></span>
+        <span id="sun"></span>
+      </div>
+    </div>
+
+    <script>
+      // "2026-12-12T07:58" -> "07:58"
+      const timeOf = (text) => text.slice(11, 16);
+
+      async function update() {
+        try {
+          const weather = await window.deskforge.getWeather();
+          document.getElementById('city').textContent = weather.city;
+          document.getElementById('temperature').textContent = weather.temperature + weather.unit;
+          document.getElementById('description').textContent = weather.description;
+          document.getElementById('icon').textContent = weather.icon;
+          document.getElementById('highLow').textContent = `H ${weather.high}° L ${weather.low}° · Feels ${weather.feelsLike}°`;
+          document.getElementById('sun').textContent =
+            `🌅 ${timeOf(weather.sunrise)}  🌇 ${timeOf(weather.sunset)}`;
+        } catch (err) {
+          document.getElementById('description').textContent = 'No weather (offline?)';
+        }
+      }
+
+      update();
+      setInterval(update, 10 * 60 * 1000); // every 10 minutes
+    </script>
+  </body>
+</html>

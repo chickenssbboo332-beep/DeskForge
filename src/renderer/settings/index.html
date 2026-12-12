@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'" />
+    <title>DeskForge</title>
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../../../assets/icon.png" alt="" />
+        <div>
+          <strong>DeskForge</strong>
+          <small>Forge your own desktop</small>
+        </div>
+      </div>
+      <nav>
+        <button class="tab active" data-page="themes">🎨 Themes</button>
+        <button class="tab" data-page="widgets">🧩 Widgets</button>
+        <button class="tab" data-page="dock">🚀 Dock</button>
+        <button class="tab" data-page="general">⚙️ General</button>
+      </nav>
+    </aside>
+
+    <main>
+      <!-- ===================== THEMES ===================== -->
+      <section class="page active" id="page-themes">
+        <h1>Themes</h1>
+        <p class="hint">A theme changes your wallpaper, light or dark mode and the accent colour all at once.</p>
+
+        <div class="theme-grid" id="themeGrid"></div>
+
+        <h2>Automatic day and night</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Switch themes at sunrise and sunset
+              <small id="sunTimes">Sun times for your city appear here.</small>
+            </span>
+            <input type="checkbox" class="switch" id="autoSwitchEnabled" />
+          </label>
+          <label class="row">
+            <span>Daytime theme</span>
+            <select id="dayTheme"></select>
+          </label>
+          <label class="row">
+            <span>Night-time theme</span>
+            <select id="nightTheme"></select>
+          </label>
+        </div>
+
+        <h2>Make your own theme</h2>
+        <form class="panel" id="themeForm">
+          <label class="row">
+            <span>Name</span>
+            <input type="text" id="themeName" placeholder="My theme" maxlength="40" />
+          </label>
+          <label class="row">
+            <span>Mode</span>
+            <select id="themeMode">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>Accent colour</span>
+            <input type="color" id="themeAccent" value="#4f8cff" />
+          </label>
+          <div class="row">
+            <span>
+              Wallpaper
+              <small id="themeWallpaperName">No image chosen</small>
+            </span>
+            <button type="button" class="button" id="chooseWallpaper">Choose image…</button>
+          </div>
+          <div class="row end">
+            <button type="submit" class="button primary">Save theme</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===================== WIDGETS ===================== -->
+      <section class="page" id="page-widgets">
+        <h1>Widgets</h1>
+        <p class="hint">
+          Widgets are small HTML pages on your desktop. Drag them anywhere. Want to make your own? Copy a
+          widget folder into your widgets folder and change it. The README explains how.
+        </p>
+        <div class="panel" id="widgetList"></div>
+
+        <div class="panel">
+          <label class="row">
+            <span>Keep widgets above other windows</span>
+            <input type="checkbox" class="switch" id="widgetsOnTop" />
+          </label>
+          <div class="row">
+            <span>Put every widget back in its starting place</span>
+            <button class="button" id="resetWidgets">Reset positions</button>
+          </div>
+          <div class="row">
+            <span>Your own widgets live here</span>
+            <button class="button" id="openWidgetsFolder">Open my widgets folder</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== DOCK ===================== -->
+      <section class="page" id="page-dock">
+        <h1>Dock</h1>
+        <p class="hint">Your own launcher for apps, folders and links. You can also drag files straight onto the dock.</p>
+
+        <div class="panel">
+          <label class="row">
+            <span>Show the dock</span>
+            <input type="checkbox" class="switch" id="dockEnabled" />
+          </label>
+          <label class="row">
+            <span>Style</span>
+            <select id="dockStyle">
+              <option value="dock">Dock (icons grow on hover)</option>
+              <option value="bar">Floating bar</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>Position</span>
+            <select id="dockPosition">
+              <option value="bottom">Bottom of the screen</option>
+              <option value="top">Top of the screen</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>Icon size <small id="iconSizeValue"></small></span>
+            <input type="range" id="dockIconSize" min="32" max="72" step="4" />
+          </label>
+        </div>
+
+        <h2>Apps in the dock</h2>
+        <div class="panel" id="dockItems"></div>
+        <div class="panel">
+          <div class="row">
+            <span>Add programs, shortcuts or files</span>
+            <button class="button" id="addDockApps">Add apps…</button>
+          </div>
+          <form class="row" id="dockLinkForm">
+            <input type="text" id="dockLinkName" placeholder="Name, e.g. YouTube" maxlength="40" />
+            <input type="text" id="dockLinkUrl" placeholder="https://…" />
+            <button type="submit" class="button">Add link</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===================== GENERAL ===================== -->
+      <section class="page" id="page-general">
+        <h1>General</h1>
+        <div class="panel">
+          <form class="row" id="locationForm">
+            <span>
+              Your city
+              <small>Used for the weather widget and sunset times.</small>
+            </span>
+            <span class="inline">
+              <input type="text" id="city" placeholder="e.g. London" />
+              <button type="submit" class="button">Save</button>
+            </span>
+          </form>
+          <label class="row">
+            <span>Temperature unit</span>
+            <select id="temperatureUnit">
+              <option value="celsius">Celsius (°C)</option>
+              <option value="fahrenheit">Fahrenheit (°F)</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>Start DeskForge when I sign in</span>
+            <input type="checkbox" class="switch" id="startAtLogin" />
+          </label>
+        </div>
+
+        <div class="panel about">
+          <p><strong>DeskForge</strong> <span id="version"></span>, free and open source under the MIT licence.</p>
+          <p>Weather data by <a href="https://open-meteo.com" data-external>Open-Meteo</a>.</p>
+          <p><a href="https://github.com/chickenssbboo332-beep/deskforge" data-external>Source code on GitHub</a></p>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="settings.js"></script>
+  </body>
+</html>
