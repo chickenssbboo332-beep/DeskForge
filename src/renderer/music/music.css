@@ -1,0 +1,505 @@
+/*
+  music.css
+  The Music player window. Same calm "glass" look as Settings: mostly
+  black, white and grey, with the theme's accent for small things.
+  The bar on top is --bar-height tall; music-manager.js puts the YouTube
+  site right under it, so the two numbers must match (BAR_HEIGHT there).
+*/
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+:root {
+  --bar-height: 64px;
+  --glass: rgba(255, 255, 255, 0.06);
+  --field: rgba(255, 255, 255, 0.08);
+  --field-hover: rgba(255, 255, 255, 0.14);
+  --text: #f5f5f7;
+  --muted: rgba(245, 245, 247, 0.58);
+  --strong: #f5f5f7;
+  --on-strong: #111114;
+  --bg: #111114;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+[data-mode='light'] {
+  --glass: rgba(0, 0, 0, 0.04);
+  --field: rgba(0, 0, 0, 0.06);
+  --field-hover: rgba(0, 0, 0, 0.1);
+  --text: #111114;
+  --muted: rgba(17, 17, 20, 0.58);
+  --strong: #111114;
+  --on-strong: #f5f5f7;
+  --bg: #f3f3f5;
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--df-font, 'Segoe UI', system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- The bar ---- */
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--bar-height);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--field);
+  z-index: 2;
+}
+
+.sources {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--field);
+  flex-shrink: 0;
+}
+
+.source {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: transparent;
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.source:hover {
+  color: var(--text);
+}
+.source[aria-selected='true'] {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dot.yt {
+  background: #ff3b30;
+}
+.dot.sp {
+  background: #1ed760;
+}
+
+.site-nav {
+  display: flex;
+  gap: 2px;
+}
+.site-nav[hidden] {
+  display: none;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.icon:hover:not(:disabled) {
+  background: var(--field-hover);
+}
+.icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.icon.solid {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+.icon.solid svg {
+  fill: currentColor;
+}
+.icon[aria-pressed='true'] {
+  color: var(--df-accent, #1ed760);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--df-accent, #4f8cff);
+  outline-offset: 2px;
+}
+
+/* What YouTube is playing */
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-end;
+}
+.mini[hidden] {
+  display: none;
+}
+.mini img {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--field);
+}
+.mini-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 260px;
+}
+.mini-text strong,
+.mini-text small,
+.now-text strong,
+.now-text small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-text small,
+.now-text small {
+  color: var(--muted);
+}
+
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  margin-left: auto;
+  cursor: pointer;
+}
+.mini:not([hidden]) + .keep {
+  margin-left: 0;
+}
+input[type='checkbox'] {
+  accent-color: var(--df-accent, #4f8cff);
+}
+
+/* Narrow window: hide the words, keep the controls. */
+@media (max-width: 900px) {
+  .keep span,
+  .mini-text {
+    display: none;
+  }
+}
+
+/* ---- Under the YouTube site ---- */
+
+.behind {
+  position: fixed;
+  inset: var(--bar-height) 0 0 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: var(--muted);
+  text-align: center;
+  padding: 24px;
+}
+.behind[hidden] {
+  display: none;
+}
+
+/* ---- Spotify ---- */
+
+.spotify {
+  position: fixed;
+  inset: var(--bar-height) 0 0 0;
+  overflow-y: auto;
+  padding: 28px clamp(18px, 4vw, 56px) 48px;
+}
+.spotify > section {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.spotify > section[hidden],
+.spotify[hidden] {
+  display: none;
+}
+
+h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: 17px;
+  margin-top: 6px;
+}
+.lead {
+  color: var(--muted);
+  max-width: 680px;
+}
+
+.title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.who {
+  color: var(--muted);
+}
+.link {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.card {
+  background: var(--glass);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pill {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 18px;
+  background: var(--field);
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill:hover:not(:disabled) {
+  background: var(--field-hover);
+}
+.pill.strong,
+.pill.strong:hover:not(:disabled) {
+  background: var(--strong);
+  color: var(--on-strong);
+}
+.pill.strong:hover:not(:disabled) {
+  opacity: 0.88;
+}
+.pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.search {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.search input {
+  flex: 1;
+  min-width: 200px;
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: var(--field);
+}
+.search.big input {
+  padding: 12px 20px;
+  font-size: 15px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.steps {
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+code.copy {
+  user-select: all;
+  background: var(--field);
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+  min-height: 1em;
+}
+.hint.error {
+  color: #ff6b61;
+}
+
+.now,
+.player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.now img,
+.player img {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.now-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.device select {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--field);
+  max-width: 220px;
+}
+
+.tracks {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tracks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+.tracks li:hover {
+  background: var(--field);
+}
+.tracks img {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--field);
+}
+.tracks .text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tracks .text span,
+.tile span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tracks .text small {
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  background: var(--glass);
+  border-radius: 14px;
+  padding: 10px;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 0.2s var(--ease);
+}
+.tile:hover {
+  transform: translateY(-2px);
+}
+.tile img,
+.tile .placeholder {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--field);
+}
+.tile small {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

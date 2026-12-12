@@ -320,6 +320,27 @@ async function waitFor(fn, timeoutMs = 15000) {
     );
     check('unsafe dock links are refused', /not allowed/.test(badLink), badLink);
 
+    // ---- Music player ----
+    // Opens on the Spotify tab, so the test doesn't depend on YouTube loading.
+    await settings.evaluate(() => window.deskforge.openMusic('spotify'));
+    const musicPage = await waitFor(() => find('music/index.html'), 8000);
+    check('the Music player opens', musicPage);
+    if (musicPage) {
+      const spotifyShown = await waitFor(() => musicPage.evaluate(() => !document.getElementById('spNotConnected').hidden), 5000);
+      check('the Music player shows the Spotify panel', spotifyShown);
+      const badId = await musicPage.evaluate(() => window.deskforge.music.spotify.connect('not-an-id'));
+      check('a wrong Spotify Client ID is explained', !badId.ok && /Client ID/.test(badId.error), badId.error);
+      const fromWidget = await clock.evaluate(() =>
+        window.deskforge.music.spotify.status().then(() => 'allowed', (e) => e.message)
+      );
+      check('a widget cannot use the Music player\'s Spotify account', /not allowed/.test(fromWidget), fromWidget);
+      await app.evaluate(({ BrowserWindow }) => {
+        const win = BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'DeskForge Music');
+        if (win) win.close();
+      });
+      check('closing the Music player (nothing playing) closes it', await waitFor(() => !find('music/index.html'), 5000));
+    }
+
     // ---- Diagnostics ----
     const report = await settings.evaluate(() => window.deskforge.settings.buildDiagnostics());
     check('a diagnostics report can be made', /DeskForge diagnostics/.test(report) && /Electron:/.test(report));

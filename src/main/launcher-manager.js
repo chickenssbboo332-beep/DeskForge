@@ -23,7 +23,7 @@ let registeredShortcut = null;
 // `deps` gives this module the other parts of the app it needs:
 //   { dockItems(), launchDockItem(i), themes(), applyTheme(id), profiles(),
 //     applyProfile(id), undoProfile(), setFocusMode(on), openSettings(page),
-//     reloadWidgets(), toggleDock(), setWidgetsMinimised(bool), runScene(id) }
+//     openMusic(), reloadWidgets(), toggleDock(), setWidgetsMinimised(bool), runScene(id) }
 let deps = null;
 
 // ---------------------------------------------------------------------------
@@ -88,6 +88,7 @@ async function buildItems() {
       keywords: 'focus concentrate distraction',
     },
     settings.previousDesktop && { id: 'action:undo', title: 'Undo profile: my old desktop', icon: '↩️', glyph: 'undo', keywords: 'undo back restore' },
+    { id: 'action:music', title: 'Open Music player', icon: '🎵', glyph: 'music', keywords: 'music player youtube spotify songs play' },
     { id: 'action:settings', title: 'Open DeskForge Settings', icon: '🛠️', glyph: 'settings', keywords: 'settings preferences options' },
     { id: 'action:settings-widgets', title: 'Manage widgets', icon: '🧩', glyph: 'widgets', keywords: 'widgets settings' },
     { id: 'action:reload-widgets', title: 'Reload widgets', icon: '🔄', glyph: 'reload', keywords: 'refresh widgets' },
@@ -122,6 +123,7 @@ async function run(id) {
       if (value === 'focus') return deps.setFocusMode(store.get().activeProfileId !== 'focus');
       if (value === 'undo') return deps.undoProfile();
       if (value === 'settings') return deps.openSettings();
+      if (value === 'music') return deps.openMusic();
       if (value === 'settings-widgets') return deps.openSettings('widgets');
       if (value === 'reload-widgets') return deps.reloadWidgets();
       if (value === 'toggle-dock') return deps.toggleDock();

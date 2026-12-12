@@ -26,6 +26,8 @@ Severity follows the Bug Hunter & QA guide: Blocker, Critical, High, Medium, Low
 | QA-021 | UI felt "AI generated": emoji icons, many competing accent colours, heavy borders, uneven spacing | Medium (look and feel) | Fixed (PR 13) | One design system in `preload.js` variables; SVG icons; accent used only for highlights; before/after in `docs/redesign-*-before-after.jpg` |
 | QA-022 | Choppy motion: dock magnify animated width/height (layout every frame), stats bars animated width | Medium (performance) | Fixed (PR 13) | Dock magnify eased in one requestAnimationFrame loop with `transform: scale`; bars use `scaleX`; all transitions limited to transform/opacity; reduced-motion respected |
 | QA-023 | Starting DeskForge again showed no window, only widgets: nothing on the taskbar, and the main UI was only reachable through the hidden tray icon (Angad, real Windows PC) | Medium (usability) | Fixed (PR 14) | Every normal start opens the main window; a start at sign-in (`--hidden`) stays in the tray; 2 smoke checks |
+| QA-024 | Music player: if YouTube couldn't load, the blank site view covered DeskForge's "couldn't load / Try again" message | Low | Fixed (music PR) | The view hides itself after a failed load and comes back on the next load; checked in the sandbox where YouTube is blocked |
+| QA-025 | Music player: Spotify panel reloaded playlists on every YouTube page event | Low | Fixed (music PR) | Panel loads only when you switch to the Spotify tab |
 | QA-016 | Win+D (show desktop) hides widgets | Low | Open (Windows behaviour) | Documented in README |
 | QA-017 | Dock click-through relies on mouse forwarding that Linux doesn't support | Low | Open (platform limit) | Windows is the target; documented |
 

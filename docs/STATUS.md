@@ -32,6 +32,10 @@ Test environments used so far:
 | Pinned apps, links, reorder, drag-and-drop | Implemented; link safety verified | smoke test |
 | Auto-hide | Implemented, needs a real Windows mouse test | `dock.js` |
 | Multi-monitor dock | Missing (primary screen only) | backlog |
+| **Music player** | | |
+| Music window with YouTube Music / YouTube (real sites in a locked-down view, own signed-in session) | Built; window, tabs and "couldn't load" message checked on Linux; YouTube itself not loaded in the dev sandbox (network blocked), needs a real PC test | `music-manager.js`, `test/music.test.js` (allowed sites) |
+| Spotify without setup (open app, search in app, control what plays via Windows media session) | Built; media controls reuse Now Playing (verified on Windows CI with nothing playing) | `music.js` |
+| Spotify account (PKCE sign-in, search, playlists, play/pause/next/shuffle, device choice) | Built; sign-in flow and API calls verified against a pretend Spotify (unit tests + app run with a fake API); not yet run against real Spotify | `spotify.js`, `test/music.test.js` |
 | **App** | | |
 | Settings window, tray, single instance, start at login | Implemented | smoke test opens Settings |
 | Settings safety (schema, atomic save, broken-file backup, migration) | Verified | `test/settings.test.js` |

@@ -11,6 +11,7 @@ const list = document.getElementById('results');
 // Line icons for DeskForge's own actions (SVG paths on a 24 x 24 grid).
 // `glyph` names come from launcher-manager.js; the emoji `icon` is a fallback.
 const GLYPHS = {
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   focus: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   settings:
