@@ -1,0 +1,181 @@
+// smoke.js
+// --------
+// Starts the real DeskForge app and checks that the main things work:
+// windows open, widgets are boxed in, themes apply, settings save.
+//
+//   npm run test:e2e
+//
+// On Windows it also checks that applying a theme really changed the
+// wallpaper and light/dark mode settings, and that the Now Playing script
+// runs. (It changes your wallpaper and dark mode while it runs, then puts
+// the Ember theme back on. Run it on a test machine or CI if you mind.)
+//
+// It uses a temporary settings folder, so your own settings are not touched.
+
+const { _electron: electron } = require('playwright-core');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const isWindows = process.platform === 'win32';
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const results = [];
+function check(name, ok, detail = '') {
+  results.push({ name, ok: Boolean(ok), detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+}
+
+// Read a value from the Windows registry with reg.exe.
+function readRegistry(key, name) {
+  const output = execFileSync('reg.exe', ['query', key, '/v', name], { encoding: 'utf8' });
+  const line = output.split(/\r?\n/).find((l) => l.trim().startsWith(name));
+  return line ? line.trim().split(/\s{2,}/).pop() : null;
+}
+
+async function waitFor(fn, timeoutMs = 15000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const value = await fn();
+    if (value) return value;
+    await sleep(250);
+  }
+  return null;
+}
+
+(async () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'deskforge-e2e-'));
+  const args = [ROOT];
+  // Chromium refuses to run as root on Linux without this flag (CI containers).
+  if (process.platform === 'linux' && process.getuid?.() === 0) args.unshift('--no-sandbox');
+
+  const app = await electron.launch({
+    executablePath: require('electron'),
+    args,
+    env: { ...process.env, DESKFORGE_USER_DATA: userData },
+  });
+
+  const consoleErrors = [];
+  const watch = (page) =>
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(`${page.url()}: ${msg.text()}`);
+    });
+  app.on('window', watch);
+  app.windows().forEach(watch);
+
+  try {
+    // ---- Windows open ----
+    const windows = await waitFor(() => (app.windows().length >= 6 ? app.windows() : null));
+    check('settings, dock and 4 widgets open', windows, `${app.windows().length} windows`);
+    const find = (part) => app.windows().find((w) => w.url().includes(part));
+    const settings = find('settings/index.html');
+    const dock = find('dock/index.html');
+    const clock = find('deskforge-widget://clock');
+    check('first run opens Settings', settings);
+    check('dock window opens', dock);
+    check('widgets load from deskforge-widget://', clock, clock?.url());
+    await sleep(1500);
+    check('no console errors while starting', consoleErrors.length === 0, consoleErrors.join(' | '));
+
+    // ---- Widgets are boxed in ----
+    // (These checks try forbidden things on purpose, which logs errors.)
+    const errorsBeforeProbes = consoleErrors.length;
+    const privileged = await clock.evaluate(() =>
+      window.deskforge.settings.applyTheme('ember').then(() => 'allowed', (e) => e.message)
+    );
+    check('a widget cannot change settings', /not allowed/.test(privileged), privileged);
+
+    const dockCall = await clock.evaluate(() =>
+      window.deskforge.dock.launch(0).then(() => 'allowed', (e) => e.message)
+    );
+    check('a widget cannot launch dock apps', /not allowed/.test(dockCall), dockCall);
+
+    const climb = await clock.evaluate(() => fetch('../../package.json').then((r) => r.status, (e) => e.message));
+    check('a widget cannot read files outside its folder', climb !== 200, String(climb));
+
+    const fileUrl = await clock.evaluate(() =>
+      fetch('file:///' + 'etc/hosts').then((r) => r.status, () => 'blocked')
+    );
+    check('a widget cannot fetch file:// URLs', fileUrl === 'blocked', String(fileUrl));
+
+    const node = await clock.evaluate(() => typeof require + '/' + typeof process);
+    check('widgets have no Node.js', node === 'undefined/undefined', node);
+    consoleErrors.splice(errorsBeforeProbes); // forget the errors we caused on purpose
+
+    const theme = await clock.evaluate(() => window.deskforge.getTheme());
+    check('widgets get the theme without file paths', theme && !('wallpaper' in theme), JSON.stringify(theme));
+
+    const stats = await clock.evaluate(() => window.deskforge.getSystemStats());
+    check('system stats reach widgets', stats && stats.memoryTotalGB > 0);
+
+    const accent = await clock.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--df-accent').trim()
+    );
+    check('theme colours are applied to widgets', /^#[0-9a-f]{6}$/i.test(accent), accent);
+
+    // ---- Themes ----
+    const light = await settings.evaluate(() => window.deskforge.settings.applyTheme('daybreak'));
+    check('applying a theme reports no problems', light.problems.length === 0, light.problems.join('; '));
+    const newAccent = await waitFor(async () => {
+      const value = await clock.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--df-accent').trim()
+      );
+      return value === '#2f7cf6' ? value : null;
+    }, 5000);
+    check('widgets restyle when the theme changes', newAccent);
+
+    if (isWindows) {
+      const personalize = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize';
+      check('Windows apps switched to light mode', readRegistry(personalize, 'AppsUseLightTheme') === '0x1');
+      check('Windows taskbar switched to light mode', readRegistry(personalize, 'SystemUsesLightTheme') === '0x1');
+      const wallpaper = readRegistry('HKCU\\Control Panel\\Desktop', 'WallPaper') || '';
+      check('Windows wallpaper changed', /daybreak\.jpg$/i.test(wallpaper), wallpaper);
+
+      await settings.evaluate(() => window.deskforge.settings.applyTheme('ember'));
+      check('Windows switched back to dark mode', readRegistry(personalize, 'AppsUseLightTheme') === '0x0');
+
+      const playing = await app.evaluate(async (_electron, file) => {
+        try {
+          const desktop = process.mainModule.require(file);
+          return { ok: true, value: await desktop.getNowPlaying() };
+        } catch (err) {
+          return { ok: false, error: err.message };
+        }
+      }, path.join(ROOT, 'src', 'main', 'windows-desktop.js'));
+      check('Now Playing script runs on Windows', playing.ok, JSON.stringify(playing).slice(0, 300));
+    } else {
+      console.log('SKIP  Windows wallpaper, dark mode and Now Playing checks (not on Windows)');
+    }
+
+    // ---- Settings save and preferences ----
+    await settings.evaluate(() => window.deskforge.settings.setPreferences({ timeFormat: '24h', reduceMotion: true }));
+    const motion = await waitFor(() =>
+      clock.evaluate(() => document.getElementById('deskforge-preferences')?.textContent.includes('animation: none'))
+    , 5000);
+    check('reduce motion reaches widgets', motion);
+    const time = await clock.evaluate(() => window.deskforge.formatTime(new Date(2026, 0, 1, 15, 30)));
+    check('24-hour time format is used', /15/.test(time), time);
+
+    await settings.evaluate(() => window.deskforge.settings.updateDock({ style: 'bar', autoHide: true }));
+    const saved = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+    check('settings are saved to disk', saved.dock.style === 'bar' && saved.timeFormat === '24h');
+
+    const badLink = await settings.evaluate(() =>
+      window.deskforge.settings.addDockLink('x', 'javascript:alert(1)').then(() => 'allowed', (e) => e.message)
+    );
+    check('unsafe dock links are refused', /not allowed/.test(badLink), badLink);
+
+    check('no other console errors in any window', consoleErrors.length === 0, consoleErrors.join(' | '));
+  } catch (err) {
+    check('smoke test ran to the end', false, err.stack);
+  } finally {
+    await app.close().catch(() => {});
+    fs.rmSync(userData, { recursive: true, force: true });
+  }
+
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed.`);
+  process.exit(failed.length ? 1 : 0);
+})();

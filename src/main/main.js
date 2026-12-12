@@ -17,7 +17,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, nativeImage, screen, session } = require('electron');
 
 const store = require('./settings-store');
 const themes = require('./theme-manager');
@@ -25,12 +25,21 @@ const widgets = require('./widget-manager');
 const dock = require('./dock-manager');
 const data = require('./data-services');
 const desktop = require('./windows-desktop');
+const backup = require('./backup');
 
 const ICON = path.join(__dirname, '..', '..', 'assets', 'icon.png');
 const TRAY_ICON = path.join(__dirname, '..', '..', 'assets', 'tray-icon.png');
 
 let tray = null;
 let settingsWindow = null;
+
+// For testing (and "portable" use) the settings folder can be moved by
+// setting the DESKFORGE_USER_DATA environment variable.
+if (process.env.DESKFORGE_USER_DATA) app.setPath('userData', process.env.DESKFORGE_USER_DATA);
+
+// Widgets get their own deskforge-widget:// address. Electron needs to hear
+// about custom addresses before the app is ready.
+widgets.registerScheme();
 
 // Only allow one copy of DeskForge to run. Opening it again shows Settings.
 if (!app.requestSingleInstanceLock()) {
@@ -50,6 +59,8 @@ function start() {
   const isFirstRun = !fs.existsSync(store.settingsFile());
   store.get();
 
+  lockDownWebContents();
+  widgets.registerProtocolHandler();
   registerIpcHandlers();
   createTray();
   widgets.reloadWidgets();
@@ -57,13 +68,71 @@ function start() {
   themes.startAutoSwitch();
 
   // When a theme changes, tell every open window so it can restyle itself.
-  themes.events.on('theme-applied', (theme) => {
+  themes.events.on('theme-applied', ({ id, name, mode, accent }) => {
     for (const win of BrowserWindow.getAllWindows()) {
-      win.webContents.send('theme:changed', theme);
+      win.webContents.send('theme:changed', { id, name, mode, accent });
     }
   });
 
-  if (isFirstRun) openSettings();
+  // Screens added, removed or resized: move the dock, and bring back any
+  // widget that was on a screen that's gone. Wait a moment, because Windows
+  // sends several of these events in a row.
+  let displayTimer = null;
+  const onDisplaysChanged = () => {
+    clearTimeout(displayTimer);
+    displayTimer = setTimeout(() => {
+      dock.refreshDock();
+      widgets.reloadWidgets();
+    }, 800);
+  };
+  screen.on('display-added', onDisplaysChanged);
+  screen.on('display-removed', onDisplaysChanged);
+  screen.on('display-metrics-changed', onDisplaysChanged);
+
+  if (isFirstRun || store.getRecoveredBackup()) openSettings();
+}
+
+// ---------------------------------------------------------------------------
+// Safety rules for every window
+// ---------------------------------------------------------------------------
+
+function lockDownWebContents() {
+  // No DeskForge page may ask for the camera, microphone, location,
+  // notifications and so on. Widgets don't need them.
+  session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) =>
+    callback(false)
+  );
+  session.defaultSession.setPermissionCheckHandler(() => false);
+
+  app.on('web-contents-created', (_event, contents) => {
+    // Pages may not navigate away to somewhere else...
+    contents.on('will-navigate', (event) => event.preventDefault());
+    // ...or open new windows. Web links open in the normal browser instead.
+    contents.setWindowOpenHandler(({ url }) => {
+      if (/^https:\/\//.test(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    });
+    // No <webview> tags.
+    contents.on('will-attach-webview', (event) => event.preventDefault());
+  });
+}
+
+// What every page needs to know about the user's choices.
+function getPreferences() {
+  const settings = store.get();
+  return {
+    timeFormat: settings.timeFormat,
+    reduceMotion: settings.reduceMotion,
+    temperatureUnit: settings.temperatureUnit,
+    widgetsLocked: settings.widgets.locked,
+  };
+}
+
+function broadcastPreferences() {
+  const preferences = getPreferences();
+  for (const win of BrowserWindow.getAllWindows()) {
+    win.webContents.send('preferences:changed', preferences);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -146,6 +215,7 @@ function openSettings() {
 // a widget change your settings or start programs. `handle` registers an IPC
 // handler that only answers the windows we allow:
 //   'any'      -> every DeskForge window, including widgets
+//   'widget'   -> only widgets (the handler also gets the event, to know which)
 //   'dock'     -> the dock and the Settings window
 //   'settings' -> only the Settings window
 function handle(channel, allowed, handler) {
@@ -153,12 +223,14 @@ function handle(channel, allowed, handler) {
     const sender = event.sender;
     const isSettings = settingsWindow && sender === settingsWindow.webContents;
     const isDock = dock.getWindow() && sender === dock.getWindow().webContents;
+    const isWidget = widgets.getWindows().some((win) => win.webContents === sender);
     const ok =
       allowed === 'any' ||
+      (allowed === 'widget' && isWidget) ||
       (allowed === 'dock' && (isDock || isSettings)) ||
       (allowed === 'settings' && isSettings);
     if (!ok) throw new Error(`DeskForge: "${channel}" is not allowed from this window`);
-    return handler(...args);
+    return allowed === 'widget' ? handler(event, ...args) : handler(...args);
   });
 }
 
@@ -177,26 +249,35 @@ function getNowPlayingShared() {
 
 function registerIpcHandlers() {
   // --- Anyone (widgets included) ---
-  handle('theme:get-active', 'any', () => themes.getActiveTheme());
+  handle('theme:get-active', 'any', () => {
+    // Widgets only need the look of the theme, not where its files are.
+    const { id, name, mode, accent } = themes.getActiveTheme();
+    return { id, name, mode, accent };
+  });
+  handle('preferences:get', 'any', () => getPreferences());
+  handle('widget:context-menu', 'widget', (event) => widgets.showContextMenu(event.sender, openSettings));
   handle('data:weather', 'any', () => {
     const { location, temperatureUnit } = store.get();
     return data.getWeather(location, temperatureUnit);
   });
   handle('data:system-stats', 'any', () => data.getSystemStats());
   handle('data:now-playing', 'any', () => getNowPlayingShared());
-  handle('data:media-control', 'any', (action) => desktop.mediaControl(action));
+  handle('data:media-control', 'any', (action) => {
+    if (['toggle', 'next', 'previous'].includes(action)) return desktop.mediaControl(action);
+  });
 
   // --- The dock ---
   handle('dock:get-items', 'dock', () => dock.getItemsWithIcons());
   handle('dock:get-settings', 'dock', () => store.get().dock);
   handle('dock:launch', 'dock', (index) => dock.launchItem(index));
   handle('dock:set-mouse-through', 'dock', (passThrough) => dock.setMouseThrough(passThrough));
-  handle('dock:add-files', 'dock', (paths) => dock.addItems(paths.filter(Boolean)));
+  handle('dock:add-files', 'dock', (paths) => dock.addItems(paths));
   handle('app:open-settings', 'dock', () => openSettings());
 
   // --- Settings window only ---
   handle('settings:get', 'settings', () => ({
     ...store.get(),
+    recoveredBackup: Boolean(store.getRecoveredBackup()),
     startAtLogin: app.getLoginItemSettings().openAtLogin,
     platform: process.platform,
     version: app.getVersion(),
@@ -240,16 +321,37 @@ function registerIpcHandlers() {
   });
   handle('settings:set-temperature-unit', 'settings', (unit) => {
     store.update({ temperatureUnit: unit === 'fahrenheit' ? 'fahrenheit' : 'celsius' });
+    broadcastPreferences();
     reloadWidgetData();
+  });
+  // { timeFormat, reduceMotion }: the store checks the values.
+  handle('settings:set-preferences', 'settings', (changes) => {
+    const { timeFormat, reduceMotion } = changes || {};
+    store.update({ timeFormat, reduceMotion });
+    broadcastPreferences();
   });
   handle('app:set-start-at-login', 'settings', (enabled) => {
     app.setLoginItemSettings({ openAtLogin: Boolean(enabled) });
   });
 
   handle('widgets:list', 'settings', () =>
-    widgets.listWidgets().map(({ htmlPath, ...widget }) => widget)
+    widgets.listWidgets().map(({ folder, ...widget }) => widget)
   );
-  handle('widgets:set-enabled', 'settings', (id, enabled) => widgets.setWidgetEnabled(id, enabled));
+  handle('widgets:set-enabled', 'settings', (id, enabled) => {
+    if (typeof id === 'string') widgets.setWidgetEnabled(id, Boolean(enabled));
+  });
+  handle('widgets:set-options', 'settings', (id, options) => {
+    if (typeof id !== 'string' || !options) return;
+    const { scale, opacity } = options;
+    widgets.setWidgetOptions(id, {
+      ...(Number.isFinite(scale) && { scale }),
+      ...(Number.isFinite(opacity) && { opacity }),
+    });
+  });
+  handle('widgets:set-locked', 'settings', (locked) => {
+    widgets.setLocked(locked);
+    broadcastPreferences();
+  });
   handle('widgets:set-on-top', 'settings', (onTop) => {
     store.update({ widgets: { alwaysOnTop: Boolean(onTop) } });
     widgets.reloadWidgets();
@@ -270,9 +372,40 @@ function registerIpcHandlers() {
     });
     if (!result.canceled) dock.addItems(result.filePaths);
   });
-  handle('dock:add-link', 'settings', (name, url) => dock.addLink(name, url));
+  handle('dock:add-link', 'settings', (name, url) => dock.addLink(String(name || ''), String(url || '')));
   handle('dock:remove-item', 'settings', (index) => dock.removeItem(index));
   handle('dock:move-item', 'settings', (index, direction) => dock.moveItem(index, direction));
+
+  handle('backup:export', 'settings', async () => {
+    const result = await dialog.showSaveDialog(settingsWindow, {
+      title: 'Save a DeskForge backup',
+      defaultPath: `DeskForge backup ${new Date().toISOString().slice(0, 10)}.json`,
+      filters: [{ name: 'DeskForge backup', extensions: ['json'] }],
+    });
+    if (result.canceled) return { saved: false };
+    backup.exportTo(result.filePath, store.get(), app.getVersion());
+    return { saved: true };
+  });
+  handle('backup:import', 'settings', async () => {
+    const result = await dialog.showOpenDialog(settingsWindow, {
+      title: 'Restore a DeskForge backup',
+      properties: ['openFile'],
+      filters: [{ name: 'DeskForge backup', extensions: ['json'] }],
+    });
+    if (result.canceled) return { restored: false };
+    // Read and check the file first; only then keep a copy of the current
+    // settings (so the restore can be undone) and replace them.
+    const restoredSettings = backup.readBackup(result.filePath);
+    const safetyCopy = backup.saveSafetyCopy(app.getPath('userData'), store.get());
+    store.replaceAll(restoredSettings);
+    widgets.reloadWidgets();
+    dock.refreshDock();
+    themes.startAutoSwitch();
+    broadcastPreferences();
+    updateTrayMenu();
+    await themes.applyTheme(store.get().activeThemeId).catch(() => {});
+    return { restored: true, safetyCopy: path.basename(safetyCopy) };
+  });
 
   handle('app:open-external', 'settings', (url) => {
     if (/^https:\/\//.test(url)) shell.openExternal(url);

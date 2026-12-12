@@ -5,112 +5,102 @@
 // The file lives in Electron's "userData" folder, which on Windows is:
 //   C:\Users\<you>\AppData\Roaming\DeskForge\settings.json
 //
-// We keep this deliberately simple: the whole settings object is kept in
-// memory, and every change writes the whole file again. Settings are tiny,
-// so that is fast enough and much easier to understand than a database.
+// The whole settings object is kept in memory, and every change writes the
+// whole file again. Settings are tiny, so that is fast and easy to follow.
+//
+// Two safety rules protect the user's settings:
+//   1. Saving writes to a temporary file first and then renames it over the
+//      real one. If the computer crashes mid-save, the old file is still whole.
+//   2. If the file can't be read (for example it was edited by hand and has a
+//      typo), we don't overwrite it. We copy it to settings.broken-<time>.json
+//      first, so nothing the user made is lost.
 
 const fs = require('fs');
 const path = require('path');
-const { app } = require('electron');
 
-// Everything DeskForge remembers, with sensible starting values.
-// If you add a new setting, give it a default here.
-const DEFAULTS = {
-  // Which theme is active right now (the id of a theme file or custom theme).
-  activeThemeId: 'ember',
+const { normalizeSettings, isObject } = require('./settings-schema');
 
-  // Themes the user made themselves in the Settings window.
-  customThemes: [],
+// createStore(getFilePath) makes a store for any file. The app uses one store
+// (made at the bottom of this file); the tests make their own in a temp folder.
+function createStore(getFilePath) {
+  let settings = null;
+  // Set when the settings file was unreadable and got backed up.
+  let recoveredFrom = null;
 
-  // Automatic day/night switching at sunrise and sunset.
-  autoSwitch: {
-    enabled: false,
-    dayThemeId: 'daybreak',
-    nightThemeId: 'ember',
-  },
+  function load() {
+    const file = getFilePath();
+    let text;
+    try {
+      text = fs.readFileSync(file, 'utf8');
+    } catch {
+      settings = normalizeSettings({}); // first run: no file yet
+      return settings;
+    }
+    try {
+      settings = normalizeSettings(JSON.parse(text));
+    } catch (err) {
+      // Keep a copy of the broken file before we ever write over it.
+      const backup = file.replace(/\.json$/, `.broken-${Date.now()}.json`);
+      try {
+        fs.copyFileSync(file, backup);
+        recoveredFrom = backup;
+      } catch {
+        // If even the copy fails, carry on with defaults; we tried.
+      }
+      console.warn(`[DeskForge] settings.json was unreadable (${err.message}). A copy was kept.`);
+      settings = normalizeSettings({});
+    }
+    return settings;
+  }
 
-  // Where the user lives. Used by the weather widget and for sunset times.
-  location: {
-    city: 'London',
-    latitude: 51.5074,
-    longitude: -0.1278,
-  },
+  function save() {
+    const file = getFilePath();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const temp = `${file}.tmp`;
+    fs.writeFileSync(temp, JSON.stringify(settings, null, 2));
+    fs.renameSync(temp, file); // replacing a file by rename is all-or-nothing
+  }
 
-  // Temperature unit for the weather widget: 'celsius' or 'fahrenheit'.
-  temperatureUnit: 'celsius',
+  // Read the current settings (loads them from disk the first time).
+  function get() {
+    return settings || load();
+  }
 
-  widgets: {
-    // Widget folder names that are switched on.
-    enabled: ['clock', 'weather', 'system-stats', 'now-playing'],
-    // Remembered window positions, keyed by widget id: { x, y }.
-    positions: {},
-    // Keep widgets above other windows? Off by default, like real desktop widgets.
-    alwaysOnTop: false,
-  },
+  // Change some settings and save. `changes` is merged into the settings,
+  // one level deep, e.g. update({ dock: { iconSize: 56 } }). The result is
+  // checked again, so a bad value can never be saved.
+  function update(changes) {
+    const merged = { ...get() };
+    for (const [key, value] of Object.entries(changes || {})) {
+      merged[key] = isObject(value) && isObject(merged[key]) ? { ...merged[key], ...value } : value;
+    }
+    settings = normalizeSettings(merged);
+    save();
+    return settings;
+  }
 
-  dock: {
-    enabled: true,
-    // 'dock' = macOS style with magnifying icons, 'bar' = slim floating bar.
-    style: 'dock',
-    // 'bottom' or 'top' of the screen.
-    position: 'bottom',
-    // Icon size in pixels.
-    iconSize: 48,
-    // Apps and links in the dock. `target` is a file path or a URL.
-    items: null, // null means "use the default items for this computer"
-  },
-};
+  // Replace every setting at once (used by "Restore from backup").
+  function replaceAll(newSettings) {
+    settings = normalizeSettings(newSettings);
+    save();
+    return settings;
+  }
 
-let settings = null;
+  return {
+    get,
+    update,
+    replaceAll,
+    settingsFile: getFilePath,
+    getRecoveredBackup: () => recoveredFrom,
+  };
+}
 
-function settingsFile() {
+// The app's own store, saved in Electron's userData folder. We only ask
+// Electron for that folder when the store is first used, so this file can
+// also be loaded by the tests, which don't run inside Electron.
+const appStore = createStore(() => {
+  const { app } = require('electron');
   return path.join(app.getPath('userData'), 'settings.json');
-}
+});
 
-// Merge saved values on top of the defaults, one level deep, so that new
-// settings added in a later version still get their default values.
-function mergeWithDefaults(saved) {
-  const result = structuredClone(DEFAULTS);
-  for (const key of Object.keys(saved || {})) {
-    const isObject =
-      result[key] && typeof result[key] === 'object' && !Array.isArray(result[key]);
-    result[key] = isObject ? { ...result[key], ...saved[key] } : saved[key];
-  }
-  return result;
-}
-
-function load() {
-  try {
-    const text = fs.readFileSync(settingsFile(), 'utf8');
-    settings = mergeWithDefaults(JSON.parse(text));
-  } catch {
-    // No file yet (first run) or the file is broken: start from defaults.
-    settings = structuredClone(DEFAULTS);
-  }
-  return settings;
-}
-
-function save() {
-  fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
-  fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2));
-}
-
-// Read the current settings (loads them from disk the first time).
-function get() {
-  return settings || load();
-}
-
-// Change some settings and save. `changes` is merged into the settings,
-// one level deep, e.g. update({ dock: { iconSize: 56 } }).
-function update(changes) {
-  const current = get();
-  for (const key of Object.keys(changes)) {
-    const value = changes[key];
-    const isObject = value && typeof value === 'object' && !Array.isArray(value);
-    current[key] = isObject ? { ...current[key], ...value } : value;
-  }
-  save();
-  return current;
-}
-
-module.exports = { get, update, settingsFile };
+module.exports = { ...appStore, createStore };

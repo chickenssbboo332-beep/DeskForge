@@ -1,0 +1,36 @@
+# Runs the checks on every push and pull request, on Windows and Linux.
+# Windows is DeskForge's main target, so the smoke test there also checks
+# that themes really change the wallpaper and dark mode.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        run: npm run test:e2e
+      - name: Smoke test (Linux, virtual screen)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:e2e

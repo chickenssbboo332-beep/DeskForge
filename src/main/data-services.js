@@ -13,20 +13,30 @@
 const os = require('os');
 const fs = require('fs');
 
+// Give up on a web request after 10 seconds, so a slow network can't leave
+// a widget waiting forever.
+const REQUEST_TIMEOUT_MS = 10000;
+
+async function getJson(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  return response.json();
+}
+
 // ---------------------------------------------------------------------------
 // Finding a city
 // ---------------------------------------------------------------------------
 
 // Turn a city name like "Mumbai" into coordinates.
 async function findCity(name) {
+  const cleanName = String(name || '').trim().slice(0, 100);
+  if (!cleanName) throw new Error('Type the name of a city first');
   const url =
     'https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name=' +
-    encodeURIComponent(name);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`City search failed (${response.status})`);
-  const data = await response.json();
+    encodeURIComponent(cleanName);
+  const data = await getJson(url);
   const place = data.results && data.results[0];
-  if (!place) throw new Error(`Could not find a city called "${name}"`);
+  if (!place) throw new Error(`Could not find a city called "${cleanName}"`);
   return {
     city: [place.name, place.country].filter(Boolean).join(', '),
     latitude: place.latitude,
@@ -80,12 +90,21 @@ async function getWeather(location, unit = 'celsius') {
     current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
     daily: 'temperature_2m_max,temperature_2m_min,sunrise,sunset',
     temperature_unit: unit,
+    // "auto" means "today" is today in that city. Times come back as Unix
+    // timestamps (seconds since 1970), which mean the same moment in every
+    // time zone, so sunrise/sunset are right even if your PC's clock is set
+    // to a different zone from the city.
     timezone: 'auto',
+    timeformat: 'unixtime',
     forecast_days: '1',
   });
-  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
-  if (!response.ok) throw new Error(`Weather request failed (${response.status})`);
-  const raw = await response.json();
+  const raw = await getJson(`https://api.open-meteo.com/v1/forecast?${params}`);
+  return parseWeather(raw, location, unit, key);
+}
+
+// Turn Open-Meteo's answer into the simple object widgets get.
+// Kept separate from the request so the tests can check it with sample data.
+function parseWeather(raw, location, unit, cacheKey) {
 
   const [description, icon] = WEATHER_CODES[raw.current.weather_code] || ['Unknown', '🌡️'];
   const data = {
@@ -98,12 +117,13 @@ async function getWeather(location, unit = 'celsius') {
     unit: unit === 'fahrenheit' ? '°F' : '°C',
     description,
     icon: raw.current.is_day ? icon : icon.replace('☀️', '🌙').replace('🌤️', '🌙'),
-    // These look like "2026-12-12T07:58" in the city's local time.
-    sunrise: raw.daily.sunrise[0],
-    sunset: raw.daily.sunset[0],
+    // Milliseconds since 1970, ready for `new Date(...)`. Near the poles
+    // there may be no sunrise or sunset at all, so these can be null.
+    sunrise: Number.isFinite(raw.daily.sunrise?.[0]) ? raw.daily.sunrise[0] * 1000 : null,
+    sunset: Number.isFinite(raw.daily.sunset?.[0]) ? raw.daily.sunset[0] * 1000 : null,
   };
 
-  weatherCache = { key, time: Date.now(), data };
+  if (cacheKey) weatherCache = { key: cacheKey, time: Date.now(), data };
   return data;
 }
 
@@ -165,4 +185,4 @@ function getSystemStats() {
   };
 }
 
-module.exports = { findCity, getWeather, getSystemStats };
+module.exports = { findCity, getWeather, parseWeather, getSystemStats };

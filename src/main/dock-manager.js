@@ -18,6 +18,7 @@ const path = require('path');
 const { app, BrowserWindow, screen, shell } = require('electron');
 
 const store = require('./settings-store');
+const { isLink, isSafeLink } = require('./validation');
 
 const PRELOAD = path.join(__dirname, '..', 'preload', 'preload.js');
 
@@ -53,12 +54,6 @@ function saveItems(items) {
   refreshDock();
 }
 
-// Links look like "https://..." or "ms-settings:". A Windows drive such as
-// "C:\" is not a link, which is why we ask for at least two letters.
-function isLink(target) {
-  return /^[a-z][a-z0-9+.-]+:/i.test(target);
-}
-
 // Emoji used for links, because links don't have a file icon.
 function linkEmoji(target) {
   if (target.startsWith('ms-settings:')) return '⚙️';
@@ -88,7 +83,10 @@ async function getItemsWithIcons() {
 // Add files or programs (for example dragged onto the dock or picked in
 // Settings). The name is the file name without ".exe" or ".lnk".
 function addItems(paths) {
-  const added = paths.map((target) => ({
+  const files = (Array.isArray(paths) ? paths : []).filter(
+    (target) => typeof target === 'string' && target.length > 0 && !isLink(target)
+  );
+  const added = files.map((target) => ({
     name: path.basename(target).replace(/\.(exe|lnk|url|bat|cmd)$/i, ''),
     target,
   }));
@@ -96,15 +94,18 @@ function addItems(paths) {
 }
 
 function addLink(name, target) {
+  if (!isSafeLink(target)) throw new Error('That link type is not allowed in the dock');
   saveItems([...getItems(), { name: name || target, target }]);
 }
 
 function removeItem(index) {
+  if (!Number.isInteger(index)) return;
   saveItems(getItems().filter((_, i) => i !== index));
 }
 
 // Move an item left (-1) or right (+1).
 function moveItem(index, direction) {
+  if (!Number.isInteger(index) || (direction !== 1 && direction !== -1)) return;
   const items = [...getItems()];
   const newIndex = index + direction;
   if (newIndex < 0 || newIndex >= items.length) return;
@@ -113,9 +114,10 @@ function moveItem(index, direction) {
 }
 
 async function launchItem(index) {
-  const item = getItems()[index];
+  const item = Number.isInteger(index) ? getItems()[index] : null;
   if (!item) return;
   if (isLink(item.target)) {
+    if (!isSafeLink(item.target)) return console.warn('[DeskForge] Refused to open an unsafe link.');
     await shell.openExternal(item.target);
   } else {
     // openPath returns an error message, or '' when it worked.

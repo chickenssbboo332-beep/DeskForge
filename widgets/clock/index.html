@@ -77,12 +77,22 @@
         return 'Good evening';
       }
 
+      // The user's 12h/24h choice from DeskForge Settings.
+      let timeFormat = 'auto';
+      window.deskforge.getPreferences().then((prefs) => (timeFormat = prefs.timeFormat));
+      window.deskforge.onPreferencesChange((prefs) => {
+        timeFormat = prefs.timeFormat;
+        tick();
+      });
+
       function tick() {
         const now = new Date();
 
-        // formatToParts splits the time into pieces (hour, minute, "AM"...)
-        // and respects the user's own 12h/24h preference.
-        const parts = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).formatToParts(now);
+        // formatToParts splits the time into pieces (hour, minute, "AM"...).
+        const options = { hour: '2-digit', minute: '2-digit' };
+        if (timeFormat === '12h') options.hour12 = true;
+        if (timeFormat === '24h') options.hourCycle = 'h23';
+        const parts = new Intl.DateTimeFormat([], options).formatToParts(now);
         const piece = (type) => parts.find((p) => p.type === type)?.value || '';
 
         document.getElementById('time').textContent = `${piece('hour')}:${piece('minute')}`;

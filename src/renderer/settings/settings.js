@@ -24,6 +24,11 @@ function toast(message) {
   toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2500);
 }
 
+// Electron wraps errors from the main process in extra words; keep the useful part.
+function friendlyError(err) {
+  return String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+}
+
 // Turn a file path into a URL that an <img> or CSS background can show.
 // Windows: C:\Pics\a.jpg -> file:///C:/Pics/a.jpg    Others: /home/a.jpg -> file:///home/a.jpg
 function fileUrl(filePath) {
@@ -37,7 +42,10 @@ function fileUrl(filePath) {
 
 for (const tab of document.querySelectorAll('.tab')) {
   tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.classList.toggle('active', t === tab);
+      t.setAttribute('aria-selected', String(t === tab));
+    });
     document.querySelectorAll('.page').forEach((page) => {
       page.classList.toggle('active', page.id === `page-${tab.dataset.page}`);
     });
@@ -69,18 +77,31 @@ async function renderThemes() {
 
     card.addEventListener('click', async () => {
       toast(`Applying ${theme.name}…`);
-      const { problems } = await api.applyTheme(theme.id);
-      toast(problems.length ? `Applied, but: ${problems.join('; ')}` : `${theme.name} applied`);
+      try {
+        const { problems } = await api.applyTheme(theme.id);
+        toast(problems.length ? `Applied, but: ${problems.join('; ')}` : `${theme.name} applied`);
+      } catch (err) {
+        toast(`Couldn't apply ${theme.name}: ${friendlyError(err)}`);
+      }
       renderThemes();
     });
 
     if (!theme.builtIn) {
       const remove = el('span', 'delete', '✕');
-      remove.title = 'Delete this theme';
-      remove.addEventListener('click', async (event) => {
+      remove.title = `Delete ${theme.name}`;
+      remove.setAttribute('role', 'button');
+      remove.setAttribute('aria-label', `Delete ${theme.name}`);
+      remove.tabIndex = 0;
+      const deleteTheme = async (event) => {
         event.stopPropagation(); // don't apply the theme we're deleting
+        event.preventDefault();
         await api.deleteTheme(theme.id);
+        toast(`Deleted ${theme.name}`);
         renderThemes();
+      };
+      remove.addEventListener('click', deleteTheme);
+      remove.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') deleteTheme(event);
       });
       card.append(remove);
     }
@@ -101,7 +122,7 @@ async function renderThemes() {
 
 async function renderSunTimes() {
   const { sunrise, sunset, isEstimate } = await api.getSunTimes();
-  const time = (date) => new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = (date) => window.deskforge.formatTime(date);
   $('sunTimes').textContent = isEstimate
     ? `Offline, so using ${time(sunrise)} and ${time(sunset)}.`
     : `Today: sunrise ${time(sunrise)}, sunset ${time(sunset)}.`;
@@ -127,12 +148,17 @@ $('chooseWallpaper').addEventListener('click', async () => {
 
 $('themeForm').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const theme = await api.saveTheme({
-    name: $('themeName').value.trim(),
-    mode: $('themeMode').value,
-    accent: $('themeAccent').value,
-    wallpaper: chosenWallpaper,
-  });
+  let theme;
+  try {
+    theme = await api.saveTheme({
+      name: $('themeName').value.trim(),
+      mode: $('themeMode').value,
+      accent: $('themeAccent').value,
+      wallpaper: chosenWallpaper,
+    });
+  } catch (err) {
+    return toast(friendlyError(err));
+  }
   event.target.reset();
   chosenWallpaper = null;
   $('themeWallpaperName').textContent = 'No image chosen';
@@ -161,15 +187,50 @@ async function renderWidgets() {
     const toggle = el('input', 'switch');
     toggle.type = 'checkbox';
     toggle.checked = settings.widgets.enabled.includes(widget.id);
+    toggle.setAttribute('aria-label', `Show ${widget.name}`);
     toggle.addEventListener('change', () => api.setWidgetEnabled(widget.id, toggle.checked));
 
-    row.append(text, toggle);
+    // Size and opacity for this widget.
+    const options = { scale: 1, opacity: 1, ...settings.widgets.options[widget.id] };
+    const size = optionSelect(`${widget.name} size`, options.scale, [
+      [0.75, '75%'], [1, '100%'], [1.25, '125%'], [1.5, '150%'],
+    ]);
+    size.addEventListener('change', () => api.setWidgetOptions(widget.id, { scale: Number(size.value) }));
+    const opacity = optionSelect(`${widget.name} opacity`, options.opacity, [
+      [1, 'Solid'], [0.85, '85%'], [0.7, '70%'], [0.5, '50%'],
+    ]);
+    opacity.addEventListener('change', () =>
+      api.setWidgetOptions(widget.id, { opacity: Number(opacity.value) })
+    );
+
+    // Clicking the selects shouldn't flip the switch (they're inside the label).
+    const controls = el('span', 'inline');
+    controls.addEventListener('click', (event) => event.preventDefault());
+    controls.append(size, opacity);
+
+    row.append(text, controls, toggle);
     list.append(row);
   }
   $('widgetsOnTop').checked = settings.widgets.alwaysOnTop;
+  $('widgetsLocked').checked = settings.widgets.locked;
+}
+
+// A small dropdown for widget size/opacity. `choices` is [[value, label], ...].
+function optionSelect(label, current, choices) {
+  const select = el('select', 'compact');
+  select.setAttribute('aria-label', label);
+  for (const [value, text] of choices) select.append(new Option(text, value));
+  // Pick the closest choice, in case the saved value is in between.
+  const closest = choices.reduce((a, b) => (Math.abs(b[0] - current) < Math.abs(a[0] - current) ? b : a));
+  select.value = String(closest[0]);
+  return select;
 }
 
 $('widgetsOnTop').addEventListener('change', (e) => api.setWidgetsOnTop(e.target.checked));
+$('widgetsLocked').addEventListener('change', (e) => {
+  api.setWidgetsLocked(e.target.checked);
+  toast(e.target.checked ? 'Widgets locked in place' : 'Widgets can be moved again');
+});
 $('resetWidgets').addEventListener('click', () => {
   api.resetWidgetPositions();
   toast('Widgets moved back');
@@ -188,6 +249,7 @@ async function renderDock() {
   $('dockPosition').value = dock.position;
   $('dockIconSize').value = dock.iconSize;
   $('iconSizeValue').textContent = `${dock.iconSize}px`;
+  $('dockAutoHide').checked = dock.autoHide;
 
   const items = await window.deskforge.dock.getItems();
   const list = $('dockItems');
@@ -212,13 +274,16 @@ async function renderDock() {
     const buttons = el('span', 'inline');
     const up = el('button', 'button small', '←');
     up.title = 'Move left';
+    up.setAttribute('aria-label', `Move ${item.name} left`);
     up.disabled = index === 0;
     up.addEventListener('click', () => api.moveDockItem(index, -1).then(renderDock));
     const down = el('button', 'button small', '→');
     down.title = 'Move right';
+    down.setAttribute('aria-label', `Move ${item.name} right`);
     down.disabled = index === items.length - 1;
     down.addEventListener('click', () => api.moveDockItem(index, 1).then(renderDock));
     const remove = el('button', 'button small', 'Remove');
+    remove.setAttribute('aria-label', `Remove ${item.name}`);
     remove.addEventListener('click', () => api.removeDockItem(index).then(renderDock));
     buttons.append(up, down, remove);
 
@@ -230,6 +295,7 @@ async function renderDock() {
 $('dockEnabled').addEventListener('change', (e) => api.updateDock({ enabled: e.target.checked }));
 $('dockStyle').addEventListener('change', (e) => api.updateDock({ style: e.target.value }));
 $('dockPosition').addEventListener('change', (e) => api.updateDock({ position: e.target.value }));
+$('dockAutoHide').addEventListener('change', (e) => api.updateDock({ autoHide: e.target.checked }));
 $('dockIconSize').addEventListener('input', (e) => {
   $('iconSizeValue').textContent = `${e.target.value}px`;
 });
@@ -245,7 +311,11 @@ $('dockLinkForm').addEventListener('submit', async (event) => {
   let url = $('dockLinkUrl').value.trim();
   if (!url) return;
   if (!/^[a-z][a-z0-9+.-]+:/i.test(url)) url = `https://${url}`; // "youtube.com" -> "https://youtube.com"
-  await api.addDockLink($('dockLinkName').value.trim(), url);
+  try {
+    await api.addDockLink($('dockLinkName').value.trim(), url);
+  } catch (err) {
+    return toast(friendlyError(err));
+  }
   event.target.reset();
   renderDock();
 });
@@ -259,7 +329,10 @@ async function renderGeneral() {
   $('city').value = settings.location.city;
   $('temperatureUnit').value = settings.temperatureUnit;
   $('startAtLogin').checked = settings.startAtLogin;
+  $('timeFormat').value = settings.timeFormat;
+  $('reduceMotion').checked = settings.reduceMotion;
   $('version').textContent = `v${settings.version}`;
+  $('recoveredNotice').hidden = !settings.recoveredBackup;
 }
 
 $('locationForm').addEventListener('submit', async (event) => {
@@ -270,11 +343,38 @@ $('locationForm').addEventListener('submit', async (event) => {
     toast(`Location set to ${location.city}`);
     renderSunTimes();
   } catch (err) {
-    toast(err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
+    toast(friendlyError(err));
   }
 });
 $('temperatureUnit').addEventListener('change', (e) => api.setTemperatureUnit(e.target.value));
 $('startAtLogin').addEventListener('change', (e) => api.setStartAtLogin(e.target.checked));
+$('timeFormat').addEventListener('change', (e) => api.setPreferences({ timeFormat: e.target.value }));
+$('reduceMotion').addEventListener('change', (e) => api.setPreferences({ reduceMotion: e.target.checked }));
+
+$('exportBackup').addEventListener('click', async () => {
+  try {
+    const { saved } = await api.exportBackup();
+    if (saved) toast('Backup saved');
+  } catch (err) {
+    toast(`Couldn't save the backup: ${friendlyError(err)}`);
+  }
+});
+$('importBackup').addEventListener('click', async () => {
+  try {
+    const { restored } = await api.importBackup();
+    if (!restored) return;
+    toast('Backup restored');
+    renderThemes();
+    renderWidgets();
+    renderDock();
+    renderGeneral();
+  } catch (err) {
+    toast(friendlyError(err));
+  }
+});
+
+// Keep the sunrise/sunset text in the chosen clock style.
+window.deskforge.onPreferencesChange(() => renderSunTimes());
 
 // Links marked data-external open in the normal browser.
 for (const link of document.querySelectorAll('a[data-external]')) {

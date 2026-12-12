@@ -85,8 +85,9 @@
     </div>
 
     <script>
-      // "2026-12-12T07:58" -> "07:58"
-      const timeOf = (text) => text.slice(11, 16);
+      // Sunrise/sunset come as timestamps; formatTime uses the user's 12h/24h choice.
+      // Near the poles there may be no sunrise or sunset, so show a dash.
+      const timeOf = (ms) => (ms ? window.deskforge.formatTime(ms) : '–');
 
       async function update() {
         try {
@@ -103,6 +104,7 @@
         }
       }
 
+      window.deskforge.onPreferencesChange(update);
       update();
       setInterval(update, 10 * 60 * 1000); // every 10 minutes
     </script>

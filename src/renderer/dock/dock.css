@@ -52,6 +52,18 @@ body.at-top {
   align-items: flex-start;
 }
 
+/* Auto-hide: slide the dock off the screen edge until it's needed. */
+.dock {
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s;
+}
+.dock.tucked {
+  transform: translateY(calc(100% + 16px));
+  opacity: 0;
+}
+.at-top .dock.tucked {
+  transform: translateY(calc(-100% - 16px));
+}
+
 @keyframes dock-appear {
   from {
     transform: translateY(40px);

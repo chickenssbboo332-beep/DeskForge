@@ -22,6 +22,7 @@ const { app } = require('electron');
 const store = require('./settings-store');
 const desktop = require('./windows-desktop');
 const { getWeather } = require('./data-services');
+const { validateThemeFile, sunPeriod } = require('./validation');
 
 const BUILT_IN_THEMES_DIR = path.join(__dirname, '..', '..', 'themes');
 
@@ -37,7 +38,9 @@ function loadBuiltInThemes() {
   for (const file of fs.readdirSync(BUILT_IN_THEMES_DIR)) {
     if (!file.endsWith('.json')) continue;
     try {
-      const theme = JSON.parse(fs.readFileSync(path.join(BUILT_IN_THEMES_DIR, file), 'utf8'));
+      const data = JSON.parse(fs.readFileSync(path.join(BUILT_IN_THEMES_DIR, file), 'utf8'));
+      const { theme, error } = validateThemeFile(data);
+      if (error) throw new Error(error);
       theme.id = path.basename(file, '.json');
       theme.builtIn = true;
       // Wallpaper paths in theme files are relative to the /themes folder.
@@ -66,17 +69,21 @@ function getActiveTheme() {
 // Creating and deleting custom themes
 // ---------------------------------------------------------------------------
 
-function saveCustomTheme({ name, mode, accent, wallpaper }) {
+function saveCustomTheme({ name, mode, accent, wallpaper } = {}) {
+  if (wallpaper && !/\.(jpe?g|png|bmp)$/i.test(wallpaper)) {
+    throw new Error('The wallpaper must be a .jpg, .png or .bmp image');
+  }
   const theme = {
     id: `custom-${Date.now()}`,
-    name: name || 'My theme',
+    name: typeof name === 'string' && name.trim() ? name.trim() : 'My theme',
     mode: mode === 'light' ? 'light' : 'dark',
     accent: /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#4f8cff',
     wallpaper: wallpaper || null,
     builtIn: false,
   };
   store.update({ customThemes: [...store.get().customThemes, theme] });
-  return theme;
+  // The store checks and tidies values, so return the saved copy.
+  return store.get().customThemes.find((t) => t.id === theme.id);
 }
 
 function deleteCustomTheme(id) {
@@ -93,7 +100,10 @@ function copyWallpaperToUserData(source) {
   const folder = path.join(app.getPath('userData'), 'wallpapers');
   fs.mkdirSync(folder, { recursive: true });
   const target = path.join(folder, path.basename(source));
-  if (!fs.existsSync(target)) fs.copyFileSync(source, target);
+  // Copy again if the file changed (for example a newer DeskForge version
+  // ships an improved wallpaper with the same name).
+  const needsCopy = !fs.existsSync(target) || fs.statSync(target).size !== fs.statSync(source).size;
+  if (needsCopy) fs.copyFileSync(source, target);
   return target;
 }
 
@@ -108,7 +118,11 @@ async function applyTheme(id) {
 
   // Then change Windows itself. If one part fails we still try the other.
   const problems = [];
-  if (theme.wallpaper) {
+  if (theme.wallpaper && !fs.existsSync(theme.wallpaper)) {
+    // The image was moved or deleted. Keep the current wallpaper rather than
+    // giving Windows a path that doesn't exist (which turns the desktop black).
+    problems.push('wallpaper: the image file was not found, so the wallpaper was left as it was');
+  } else if (theme.wallpaper) {
     try {
       const image = theme.builtIn ? copyWallpaperToUserData(theme.wallpaper) : theme.wallpaper;
       await desktop.setWallpaper(image);
@@ -143,9 +157,11 @@ async function getSunTimes() {
   const settings = store.get();
   try {
     const weather = await getWeather(settings.location, settings.temperatureUnit);
-    // "2026-12-12T07:58" has no time zone, so JavaScript reads it as local
-    // time, which is what we want when the city is where you live.
-    return { sunrise: new Date(weather.sunrise), sunset: new Date(weather.sunset), isEstimate: false };
+    const sunrise = new Date(weather.sunrise);
+    const sunset = new Date(weather.sunset);
+    // No sunrise/sunset (polar day or night) counts as "unknown".
+    if (!sunPeriod(new Date(), sunrise, sunset)) return fallbackSunTimes();
+    return { sunrise, sunset, isEstimate: false };
   } catch {
     return fallbackSunTimes();
   }
@@ -162,8 +178,7 @@ async function checkSun() {
   }
 
   const { sunrise, sunset } = await getSunTimes();
-  const now = new Date();
-  const period = now >= sunrise && now < sunset ? 'day' : 'night';
+  const period = sunPeriod(new Date(), sunrise, sunset);
 
   // Only switch when day turns to night (or back). That way, if you pick a
   // different theme by hand, DeskForge won't undo it a minute later.

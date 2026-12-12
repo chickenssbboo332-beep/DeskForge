@@ -62,10 +62,70 @@ ipcRenderer.on('theme:changed', (_event, theme) => {
   themeListeners.forEach((listener) => listener(theme));
 });
 
-// Apply the current theme as soon as the page exists.
-window.addEventListener('DOMContentLoaded', async () => {
-  applyTheme(await ipcRenderer.invoke('theme:get-active'));
+// ---------------------------------------------------------------------------
+// Preferences: clock style, reduced motion, locked widgets
+// ---------------------------------------------------------------------------
+
+let preferences = { timeFormat: 'auto', reduceMotion: false, temperatureUnit: 'celsius', widgetsLocked: false };
+const preferenceListeners = [];
+
+// Is this page a widget (as opposed to the dock or Settings)?
+const isWidget = location.protocol === 'deskforge-widget:';
+
+// Some preferences are easiest to apply with a little CSS added to every page.
+function applyPreferenceStyles() {
+  let style = document.getElementById('deskforge-preferences');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'deskforge-preferences';
+    document.head.append(style);
+  }
+  const noMotion = '*, *::before, *::after { animation: none !important; transition: none !important; }';
+  style.textContent = [
+    // Follow the Windows "Animation effects" setting...
+    `@media (prefers-reduced-motion: reduce) { ${noMotion} }`,
+    // ...and DeskForge's own "Reduce motion" switch.
+    preferences.reduceMotion ? noMotion : '',
+    // Locked widgets can't be dragged, so clicks reach the widget instead.
+    isWidget && preferences.widgetsLocked ? '* { -webkit-app-region: no-drag !important; }' : '',
+  ].join('\n');
+  document.documentElement.dataset.reduceMotion = String(preferences.reduceMotion);
+}
+
+ipcRenderer.on('preferences:changed', (_event, newPreferences) => {
+  preferences = newPreferences;
+  applyPreferenceStyles();
+  preferenceListeners.forEach((listener) => listener(preferences));
 });
+
+// Format a time using the user's 12h/24h choice.
+function formatTime(date, { seconds = false } = {}) {
+  const options = { hour: '2-digit', minute: '2-digit' };
+  if (seconds) options.second = '2-digit';
+  if (preferences.timeFormat === '12h') options.hour12 = true;
+  if (preferences.timeFormat === '24h') options.hourCycle = 'h23';
+  return new Date(date).toLocaleTimeString([], options);
+}
+
+// Apply the current theme and preferences as soon as the page exists.
+window.addEventListener('DOMContentLoaded', async () => {
+  const [theme, prefs] = await Promise.all([
+    ipcRenderer.invoke('theme:get-active'),
+    ipcRenderer.invoke('preferences:get'),
+  ]);
+  applyTheme(theme);
+  preferences = prefs;
+  applyPreferenceStyles();
+  preferenceListeners.forEach((listener) => listener(preferences));
+});
+
+// Right-clicking a widget opens DeskForge's widget menu (size, opacity, ...).
+if (isWidget) {
+  window.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    ipcRenderer.invoke('widget:context-menu');
+  });
+}
 
 // ---------------------------------------------------------------------------
 // The window.deskforge API
@@ -82,6 +142,9 @@ contextBridge.exposeInMainWorld('deskforge', {
   // --- For widgets (and every other window) ---
   getTheme: call('theme:get-active'),
   onThemeChange: (listener) => themeListeners.push(listener),
+  getPreferences: call('preferences:get'),
+  onPreferencesChange: (listener) => preferenceListeners.push(listener),
+  formatTime,
   getWeather: call('data:weather'),
   getSystemStats: call('data:system-stats'),
   getNowPlaying: call('data:now-playing'),
@@ -124,6 +187,11 @@ contextBridge.exposeInMainWorld('deskforge', {
     removeDockItem: call('dock:remove-item'),
     moveDockItem: call('dock:move-item'),
     setStartAtLogin: call('app:set-start-at-login'),
+    setPreferences: call('settings:set-preferences'),
+    setWidgetOptions: call('widgets:set-options'),
+    setWidgetsLocked: call('widgets:set-locked'),
+    exportBackup: call('backup:export'),
+    importBackup: call('backup:import'),
     openExternal: call('app:open-external'),
   },
 });

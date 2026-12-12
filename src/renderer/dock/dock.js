@@ -14,6 +14,8 @@ const MAX_SCALE = 1.6;
 const MAGNIFY_RANGE = 140;
 
 let dockStyle = 'dock';
+let autoHide = false;
+let hideTimer = null;
 
 // ---------------------------------------------------------------------------
 // Drawing the dock
@@ -52,7 +54,9 @@ async function render() {
   ]);
 
   dockStyle = settings.style;
+  autoHide = settings.autoHide;
   dockElement.className = `dock style-${settings.style}`;
+  dockElement.classList.toggle('tucked', autoHide);
   dockElement.style.setProperty('--size', `${settings.iconSize}px`);
   document.body.classList.toggle('at-top', settings.position === 'top');
 
@@ -111,10 +115,28 @@ function resetMagnify() {
 
 // While the mouse is over the dock, the window should catch clicks.
 // Everywhere else, clicks go to whatever is behind the window.
-dockElement.addEventListener('mouseenter', () => window.deskforge.dock.setMouseThrough(false));
+dockElement.addEventListener('mouseenter', () => {
+  clearTimeout(hideTimer);
+  window.deskforge.dock.setMouseThrough(false);
+});
 dockElement.addEventListener('mouseleave', () => {
   window.deskforge.dock.setMouseThrough(true);
   resetMagnify();
+  // With auto-hide on, slide the dock away shortly after the mouse leaves.
+  if (autoHide) hideTimer = setTimeout(() => dockElement.classList.add('tucked'), 700);
+});
+
+// ---------------------------------------------------------------------------
+// Auto-hide: show the dock when the mouse touches the screen edge
+// ---------------------------------------------------------------------------
+
+// Even while clicks pass through, Windows still tells the page where the
+// mouse is (that's the `forward: true` option in dock-manager.js).
+document.addEventListener('mousemove', (event) => {
+  if (!autoHide || !dockElement.classList.contains('tucked')) return;
+  const atTop = document.body.classList.contains('at-top');
+  const nearEdge = atTop ? event.clientY <= 4 : event.clientY >= window.innerHeight - 4;
+  if (nearEdge) dockElement.classList.remove('tucked');
 });
 
 // ---------------------------------------------------------------------------

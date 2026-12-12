@@ -15,17 +15,23 @@
           <small>Forge your own desktop</small>
         </div>
       </div>
-      <nav>
-        <button class="tab active" data-page="themes">🎨 Themes</button>
-        <button class="tab" data-page="widgets">🧩 Widgets</button>
-        <button class="tab" data-page="dock">🚀 Dock</button>
-        <button class="tab" data-page="general">⚙️ General</button>
+      <nav role="tablist" aria-label="Settings sections">
+        <button class="tab active" role="tab" aria-selected="true" aria-controls="page-themes" data-page="themes"><span aria-hidden="true">🎨</span> Themes</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-widgets" data-page="widgets"><span aria-hidden="true">🧩</span> Widgets</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-dock" data-page="dock"><span aria-hidden="true">🚀</span> Dock</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-general" data-page="general"><span aria-hidden="true">⚙️</span> General</button>
       </nav>
     </aside>
 
     <main>
+      <!-- Shown when settings.json couldn't be read and was backed up. -->
+      <div class="notice" id="recoveredNotice" hidden>
+        Your settings file couldn't be read, so DeskForge started fresh. A copy of the old file was kept
+        next to it as <code>settings.broken-….json</code>.
+      </div>
+
       <!-- ===================== THEMES ===================== -->
-      <section class="page active" id="page-themes">
+      <section class="page active" id="page-themes" role="tabpanel">
         <h1>Themes</h1>
         <p class="hint">A theme changes your wallpaper, light or dark mode and the accent colour all at once.</p>
 
@@ -81,7 +87,7 @@
       </section>
 
       <!-- ===================== WIDGETS ===================== -->
-      <section class="page" id="page-widgets">
+      <section class="page" id="page-widgets" role="tabpanel">
         <h1>Widgets</h1>
         <p class="hint">
           Widgets are small HTML pages on your desktop. Drag them anywhere. Want to make your own? Copy a
@@ -90,6 +96,13 @@
         <div class="panel" id="widgetList"></div>
 
         <div class="panel">
+          <label class="row">
+            <span>
+              Lock widgets in place
+              <small>Stops widgets moving when you click them. You can also right-click any widget.</small>
+            </span>
+            <input type="checkbox" class="switch" id="widgetsLocked" />
+          </label>
           <label class="row">
             <span>Keep widgets above other windows</span>
             <input type="checkbox" class="switch" id="widgetsOnTop" />
@@ -106,7 +119,7 @@
       </section>
 
       <!-- ===================== DOCK ===================== -->
-      <section class="page" id="page-dock">
+      <section class="page" id="page-dock" role="tabpanel">
         <h1>Dock</h1>
         <p class="hint">Your own launcher for apps, folders and links. You can also drag files straight onto the dock.</p>
 
@@ -133,6 +146,13 @@
             <span>Icon size <small id="iconSizeValue"></small></span>
             <input type="range" id="dockIconSize" min="32" max="72" step="4" />
           </label>
+          <label class="row">
+            <span>
+              Hide automatically
+              <small>The dock slides away and comes back when your mouse touches the screen edge.</small>
+            </span>
+            <input type="checkbox" class="switch" id="dockAutoHide" />
+          </label>
         </div>
 
         <h2>Apps in the dock</h2>
@@ -151,7 +171,7 @@
       </section>
 
       <!-- ===================== GENERAL ===================== -->
-      <section class="page" id="page-general">
+      <section class="page" id="page-general" role="tabpanel">
         <h1>General</h1>
         <div class="panel">
           <form class="row" id="locationForm">
@@ -172,9 +192,42 @@
             </select>
           </label>
           <label class="row">
+            <span>Clock style</span>
+            <select id="timeFormat">
+              <option value="auto">Same as Windows</option>
+              <option value="12h">12-hour (3:30 PM)</option>
+              <option value="24h">24-hour (15:30)</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>
+              Reduce motion
+              <small>Turns off DeskForge's animations. DeskForge also follows the Windows "Animation effects" setting.</small>
+            </span>
+            <input type="checkbox" class="switch" id="reduceMotion" />
+          </label>
+          <label class="row">
             <span>Start DeskForge when I sign in</span>
             <input type="checkbox" class="switch" id="startAtLogin" />
           </label>
+        </div>
+
+        <h2>Backup</h2>
+        <div class="panel">
+          <div class="row">
+            <span>
+              Save all your settings to a file
+              <small>Themes you made, widget layout, dock apps and preferences.</small>
+            </span>
+            <button class="button" id="exportBackup">Save backup…</button>
+          </div>
+          <div class="row">
+            <span>
+              Restore from a backup file
+              <small>Your current settings are kept in DeskForge's backups folder first, just in case.</small>
+            </span>
+            <button class="button" id="importBackup">Restore…</button>
+          </div>
         </div>
 
         <div class="panel about">
