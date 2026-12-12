@@ -124,6 +124,10 @@ Tip: if you want the DeskForge dock to replace the taskbar, set the Windows task
 
 ![Snap zones in Settings](docs/snap-zones.jpg)
 
+**Taskbar style.** Make the real Windows taskbar *clear*, *tinted* with the theme colour, *frosted* or *acrylic*. This only changes how Windows draws it right now: pick *Windows' own taskbar*, or quit DeskForge, and it's back to normal. Explorer sometimes redraws the taskbar by itself (for example when Start opens), so DeskForge applies the style again every second while it's on. **Taskbar icons** (Windows 11) puts the icons in the centre or on the left. DeskForge saves your own setting first, so *Leave as it is* (or *Restore my Windows look*) puts it back.
+
+![Taskbar styles](docs/taskbar-style.jpg)
+
 How it works: DeskForge keeps one small PowerShell helper running while a Desktop feature is on. It asks Windows a few times a second where the mouse is and which window is being dragged (`src/main/native/window-helper.cs`). It never reads what's inside your windows, only their position, title and app name.
 
 ---
@@ -313,6 +317,8 @@ src/
     overlay-manager.js   the see-through layer over each screen (snap zones)
     snap-layouts.js      snap zone layouts and maths
     snap-manager.js      Shift-drag a window into a zone
+    taskbar-style.js     the colours and modes for each taskbar style
+    taskbar-manager.js   restyles the real taskbar and moves its icons
   preload/
     preload.js           the safe bridge (window.deskforge) between pages and main
   renderer/              web pages ("renderer processes")
@@ -352,6 +358,7 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 - **Now Playing** keeps one small PowerShell helper running while the widget is on (it stops a minute after the widget closes).
 - Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
 - The dock only appears on your **main screen**.
+- The **taskbar style** uses a Windows function that isn't officially documented (the same one TranslucentTB uses). Some Windows 11 updates draw parts of the taskbar themselves and may ignore it, and a "floating" taskbar isn't possible this way; the dock's *Floating bar* style is the closest.
 - **Snap zones** don't move windows of apps running as administrator (Windows doesn't let a normal app move them), and very small zones can't shrink a window below the smallest size that app allows.
 - **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.
 - The installer isn't code-signed yet, so SmartScreen warns about it, and there are no automatic updates.

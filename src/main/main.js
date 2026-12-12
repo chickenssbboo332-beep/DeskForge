@@ -39,6 +39,8 @@ const windowHelper = require('./window-helper');
 const overlay = require('./overlay-manager');
 const snap = require('./snap-manager');
 const { LAYOUTS } = require('./snap-layouts');
+const taskbar = require('./taskbar-manager');
+const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
 
 // Desktop profiles change the theme, widgets and dock together.
 const profiles = createProfileManager(store, {
@@ -77,6 +79,15 @@ if (!app.requestSingleInstanceLock()) {
 
 // DeskForge lives in the tray, so closing every window must not quit it.
 app.on('window-all-closed', () => {});
+
+// Before quitting, hand the taskbar back to Windows (if DeskForge styled it).
+let quitting = false;
+app.on('before-quit', (event) => {
+  if (quitting) return;
+  event.preventDefault();
+  quitting = true;
+  taskbar.beforeQuit().finally(() => app.quit());
+});
 
 // Give keyboard shortcuts back to Windows when DeskForge quits.
 app.on('will-quit', () => {
@@ -120,6 +131,7 @@ function start() {
   });
   // Desktop features that work on all of Windows, not just DeskForge.
   snap.init({ accent: () => themes.getActiveTheme()?.accent });
+  taskbar.init({ theme: () => themes.getActiveTheme() });
 
   if (!launcherStatus.ok) console.warn(`[DeskForge] Quick launcher shortcut: ${launcherStatus.error}`);
 
@@ -128,6 +140,8 @@ function start() {
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send('theme:changed', { id, name, mode, accent });
     }
+    // A tinted taskbar follows the theme colour.
+    taskbar.refresh().catch(() => {});
   });
 
   // Screens added, removed or resized: move the dock, and bring back any
@@ -425,6 +439,14 @@ function registerIpcHandlers() {
     snap.refresh();
     return store.get().snapZones;
   });
+  // The real Windows taskbar (Settings > Desktop)
+  handle('taskbar:styles', 'settings', () =>
+    Object.entries(TASKBAR_STYLES).map(([id, style]) => ({ id, name: style.name }))
+  );
+  handle('taskbar:update', 'settings', (changes) =>
+    taskbar.update(onlyKeys(changes, ['style', 'align']))
+  );
+
   // Is the window helper working? Settings shows a note if it isn't.
   handle('desktop:status', 'settings', async () => {
     if (!windowHelper.isWindows) return { available: false };
@@ -516,7 +538,7 @@ function registerIpcHandlers() {
   });
   handle('look:restore', 'settings', async () => {
     const problems = await systemLook.restore('all');
-    store.update({ windowsLook: { accent: false, cursor: 'off' } });
+    store.update({ windowsLook: { accent: false, cursor: 'off' }, taskbar: { align: 'unchanged' } });
     return { windowsLook: store.get().windowsLook, problems, canRestore: systemLook.hasBackup() };
   });
 

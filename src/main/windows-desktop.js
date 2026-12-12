@@ -148,11 +148,19 @@ if ($env:DF_COLOURS -eq '1') {
 if ($env:DF_CURSORS -eq '1') {
   [DeskForgeLook]::SystemParametersInfo(87, 0, $null, 3) | Out-Null
 }
+if ($env:DF_TASKBAR -eq '1') {
+  # The same message the Taskbar settings page sends after a change.
+  [DeskForgeLook]::SendMessageTimeout([IntPtr]0xFFFF, 0x1A, [IntPtr]::Zero, 'TraySettings', 2, 3000, [ref]$result) | Out-Null
+}
 `;
 
-async function refreshLook({ colours, cursors }) {
+async function refreshLook({ colours, cursors, taskbar }) {
   if (!isWindows) return;
-  await powershell(REFRESH_SCRIPT, { DF_COLOURS: colours ? '1' : '0', DF_CURSORS: cursors ? '1' : '0' });
+  await powershell(REFRESH_SCRIPT, {
+    DF_COLOURS: colours ? '1' : '0',
+    DF_CURSORS: cursors ? '1' : '0',
+    DF_TASKBAR: taskbar ? '1' : '0',
+  });
 }
 
 // ---------------------------------------------------------------------------

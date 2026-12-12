@@ -56,6 +56,7 @@ const KEYS = {
   accent: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent',
   desktop: 'HKCU\\Control Panel\\Desktop',
   cursors: 'HKCU\\Control Panel\\Cursors',
+  explorer: 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced',
 };
 
 // Every registry value DeskForge may change. They are saved before the first
@@ -77,6 +78,14 @@ const CURSOR_VALUES = [
   { key: KEYS.cursors, name: '' }, // the scheme name, shown in Mouse settings
   ...CURSOR_ROLES.map((name) => ({ key: KEYS.cursors, name })),
 ];
+
+// Windows 11 taskbar icons: 0 = left, 1 = centre. (Windows 10 ignores it.)
+const TASKBAR_VALUES = [{ key: KEYS.explorer, name: 'TaskbarAl' }];
+
+// The registry write for taskbar icon alignment: 'centre' or 'left'.
+function taskbarAlignPlan(align) {
+  return [{ key: KEYS.explorer, name: 'TaskbarAl', type: 'REG_DWORD', data: align === 'left' ? 0 : 1 }];
+}
 
 // The registry writes that make `hex` the Windows accent colour.
 function accentRegistryPlan(hex) {
@@ -335,6 +344,8 @@ module.exports = {
   KEYS,
   ACCENT_VALUES,
   CURSOR_VALUES,
+  TASKBAR_VALUES,
+  taskbarAlignPlan,
   CURSOR_ROLES,
   CURSOR_STYLES,
   hexToRgb,

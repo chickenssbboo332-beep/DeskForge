@@ -334,6 +334,8 @@ contextBridge.exposeInMainWorld('deskforge', {
     updateSnapZones: call('snap:update'),
     trySnapZones: call('snap:try'),
     getDesktopStatus: call('desktop:status'),
+    listTaskbarStyles: call('taskbar:styles'),
+    updateTaskbar: call('taskbar:update'),
     setLocation: call('settings:set-location'),
     finishTour: call('settings:finish-tour'),
     setTemperatureUnit: call('settings:set-temperature-unit'),

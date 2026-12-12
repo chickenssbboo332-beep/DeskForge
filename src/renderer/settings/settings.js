@@ -798,7 +798,9 @@ async function renderDesktop() {
       'These features change how Windows itself works, so they only do something on Windows. You can still look around.';
   }
   if (!snapLayouts.length) snapLayouts = await api.listSnapLayouts();
-  if (settings.platform === 'win32' && settings.snapZones.enabled) {
+  if (!taskbarStyles.length) taskbarStyles = await api.listTaskbarStyles();
+  renderTaskbar(settings);
+  if (settings.platform === 'win32' && (settings.snapZones.enabled || settings.taskbar.style !== 'off')) {
     api.getDesktopStatus().then((status) => {
       if (status.available && !status.working) {
         $('desktopNote').textContent = `DeskForge couldn't start its Windows helper, so these features may not work: ${status.error || 'no answer'}`;
@@ -826,6 +828,42 @@ async function renderDesktop() {
     })
   );
 }
+
+// The taskbar style pictures: a strip of "desktop" with a taskbar drawn in
+// each style, so you can see the difference before picking.
+let taskbarStyles = [];
+function renderTaskbar(settings) {
+  const picker = $('taskbarStyles');
+  picker.replaceChildren(
+    ...taskbarStyles.map((style) => {
+      const choice = el('button', 'layout-choice');
+      choice.type = 'button';
+      choice.setAttribute('role', 'radio');
+      choice.setAttribute('aria-checked', String(style.id === settings.taskbar.style));
+      const preview = el('span', 'taskbar-preview');
+      preview.dataset.style = style.id;
+      preview.style.setProperty('--tint', lookAccent);
+      preview.append(el('span', 'taskbar-preview-bar'));
+      choice.append(preview, el('span', 'layout-name', style.name));
+      choice.addEventListener('click', () => updateTaskbar({ style: style.id }));
+      return choice;
+    })
+  );
+  $('taskbarAlign').value = settings.taskbar.align;
+}
+
+async function updateTaskbar(changes) {
+  try {
+    const { problems } = await api.updateTaskbar(changes);
+    if (problems.length) toast(`Done, but: ${problems.join('; ')}`);
+    else if (changes.style) toast(changes.style === 'off' ? "Windows' own taskbar is back" : 'Taskbar restyled');
+    else toast('Taskbar icons moved');
+  } catch (err) {
+    toast(`Couldn't change the taskbar: ${friendlyError(err)}`);
+  }
+  renderDesktop();
+}
+$('taskbarAlign').addEventListener('change', (e) => updateTaskbar({ align: e.target.value }));
 
 $('snapEnabled').addEventListener('change', async (e) => {
   await api.updateSnapZones({ enabled: e.target.checked });

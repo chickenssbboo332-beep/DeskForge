@@ -299,6 +299,28 @@
             <button type="button" class="button" id="snapTry">Try it on this window</button>
           </div>
         </div>
+
+        <h2>Taskbar</h2>
+        <div class="panel">
+          <div class="row layout-row">
+            <span>
+              Taskbar style
+              <small>Restyles the real Windows taskbar. Nothing permanent changes: pick Windows' own, or quit DeskForge, and Windows draws it normally again.</small>
+            </span>
+            <div class="layout-picker taskbar-picker" id="taskbarStyles" role="radiogroup" aria-label="Taskbar style"></div>
+          </div>
+          <label class="row">
+            <span>
+              Taskbar icons
+              <small>Windows 11 only. DeskForge remembers where yours were, so "Leave as it is" puts them back.</small>
+            </span>
+            <select id="taskbarAlign">
+              <option value="unchanged">Leave as it is</option>
+              <option value="centre">In the centre</option>
+              <option value="left">On the left</option>
+            </select>
+          </label>
+        </div>
       </section>
 
       <!-- ===================== GENERAL ===================== -->

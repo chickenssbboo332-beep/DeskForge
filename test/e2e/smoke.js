@@ -362,6 +362,28 @@ async function waitFor(fn, timeoutMs = 15000) {
     }
     await settings.evaluate(() => window.deskforge.settings.updateSnapZones({ enabled: false }));
 
+    // ---- Taskbar style (Settings > Desktop) ----
+    const tinted = await settings.evaluate(() => window.deskforge.settings.updateTaskbar({ style: 'tinted' }));
+    check('the taskbar style can be picked', tinted.taskbar.style === 'tinted', JSON.stringify(tinted));
+    if (process.platform === 'win32') {
+      check('Windows: the taskbar was restyled', tinted.changed >= 1 && !tinted.problems.length, JSON.stringify(tinted));
+      const alKey = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced';
+      const readAl = () => {
+        try {
+          return execFileSync('reg', ['query', alKey, '/v', 'TaskbarAl'], { encoding: 'utf8' }).match(/0x(\d+)/)?.[1] ?? null;
+        } catch {
+          return null; // not set
+        }
+      };
+      const originalAl = readAl();
+      const movedIcons = await settings.evaluate(() => window.deskforge.settings.updateTaskbar({ align: 'left' }));
+      check('Windows: taskbar icons can move', readAl() === '0' && !movedIcons.problems.length, `${readAl()} ${movedIcons.problems}`);
+      await settings.evaluate(() => window.deskforge.settings.updateTaskbar({ align: 'unchanged' }));
+      check('Windows: "leave as it is" puts the icon setting back', readAl() === originalAl, `${readAl()} vs ${originalAl}`);
+    }
+    const taskbarOff = await settings.evaluate(() => window.deskforge.settings.updateTaskbar({ style: 'off' }));
+    check('the taskbar can go back to Windows\' own', taskbarOff.taskbar.style === 'off');
+
     // ---- Welcome tour ----
     // It has been open over Settings since the first run; now click through it.
     check('the welcome tour shows on first run', await settings.isVisible('#tour'));

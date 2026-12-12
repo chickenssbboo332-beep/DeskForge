@@ -11,6 +11,7 @@
 // This file has no Electron code in it, so the tests in /test can load it.
 
 const { LAYOUT_IDS } = require('./snap-layouts');
+const { STYLE_IDS: TASKBAR_STYLE_IDS, ALIGNMENTS: TASKBAR_ALIGNMENTS } = require('./taskbar-style');
 
 // Bump this when the shape of the settings changes, and add a step to
 // `migrate` below that upgrades older files.
@@ -110,6 +111,14 @@ const DEFAULTS = Object.freeze({
     layout: 'halves',
     // Space between snapped windows, in pixels.
     gap: 8,
+  },
+
+  // The real Windows taskbar. Off until the user picks a style.
+  taskbar: {
+    // One of the styles in taskbar-style.js ('off' = Windows' own).
+    style: 'off',
+    // Windows 11 icon position: 'unchanged', 'centre' or 'left'.
+    align: 'unchanged',
   },
 
   // Turn off DeskForge's animations. DeskForge also follows the Windows
@@ -285,6 +294,7 @@ function normalizeSettings(input) {
   const dock = isObject(raw.dock) ? raw.dock : {};
   const windowsLook = isObject(raw.windowsLook) ? raw.windowsLook : {};
   const snapZones = isObject(raw.snapZones) ? raw.snapZones : {};
+  const taskbar = isObject(raw.taskbar) ? raw.taskbar : {};
 
   const locationOk =
     numberBetween(-90, 90)(location.latitude) && numberBetween(-180, 180)(location.longitude);
@@ -321,6 +331,10 @@ function normalizeSettings(input) {
       enabled: pick(snapZones.enabled, isBoolean, d.snapZones.enabled),
       layout: pick(snapZones.layout, oneOf(...LAYOUT_IDS), d.snapZones.layout),
       gap: pick(snapZones.gap, oneOf(0, 8, 16), d.snapZones.gap),
+    },
+    taskbar: {
+      style: pick(taskbar.style, oneOf(...TASKBAR_STYLE_IDS), d.taskbar.style),
+      align: pick(taskbar.align, oneOf(...TASKBAR_ALIGNMENTS), d.taskbar.align),
     },
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),

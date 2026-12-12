@@ -152,17 +152,36 @@ async function applyForTheme(theme, options) {
   return problems;
 }
 
-// Put back the original accent colour, cursors, or both.
-// part = 'accent', 'cursor' or 'all'.
+// Move the Windows 11 taskbar icons: 'centre', 'left', or 'unchanged'
+// (which puts back whatever the user had before DeskForge changed it).
+async function setTaskbarAlignment(align) {
+  if (!desktop.isWindows) return [];
+  if (align === 'unchanged') return restore('taskbar');
+  try {
+    await backUp(look.TASKBAR_VALUES);
+    for (const value of look.taskbarAlignPlan(align)) await desktop.regWrite(value);
+    await desktop.refreshLook({ taskbar: true });
+    return [];
+  } catch (err) {
+    return [`taskbar icons: ${err.message}`];
+  }
+}
+
+// Put back the original accent colour, cursors, taskbar icons, or all.
+// part = 'accent', 'cursor', 'taskbar' or 'all'.
 async function restore(part = 'all') {
   if (!desktop.isWindows) return [];
-  const entries =
-    part === 'accent' ? look.ACCENT_VALUES : part === 'cursor' ? look.CURSOR_VALUES : null;
+  const entries = {
+    accent: look.ACCENT_VALUES,
+    cursor: look.CURSOR_VALUES,
+    taskbar: look.TASKBAR_VALUES,
+  }[part] || null;
   const problems = await restoreValues(entries);
   try {
     await desktop.refreshLook({
-      colours: part !== 'cursor',
-      cursors: part !== 'accent',
+      colours: part === 'accent' || part === 'all',
+      cursors: part === 'cursor' || part === 'all',
+      taskbar: part === 'taskbar' || part === 'all',
     });
   } catch (err) {
     problems.push(`refreshing Windows: ${err.message}`);
@@ -170,4 +189,4 @@ async function restore(part = 'all') {
   return problems;
 }
 
-module.exports = { applyForTheme, restore, hasBackup };
+module.exports = { applyForTheme, setTaskbarAlignment, restore, hasBackup };
