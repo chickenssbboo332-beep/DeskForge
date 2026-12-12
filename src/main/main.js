@@ -27,6 +27,7 @@ const data = require('./data-services');
 const desktop = require('./windows-desktop');
 const backup = require('./backup');
 const { createProfileManager } = require('./profile-manager');
+const { extractPalette } = require('./palette');
 
 // Desktop profiles change the theme, widgets and dock together.
 const profiles = createProfileManager(store, {
@@ -344,6 +345,17 @@ function registerIpcHandlers() {
     return result.canceled ? null : result.filePaths[0];
   });
   handle('themes:sun-times', 'settings', () => themes.getSunTimes());
+  // Suggest accent colours (and dark or light mode) from a wallpaper image.
+  handle('themes:suggest-colours', 'settings', (file) => {
+    if (typeof file !== 'string' || !/\.(jpe?g|png|bmp)$/i.test(file) || !fs.existsSync(file)) {
+      throw new Error('Choose a .jpg, .png or .bmp image first');
+    }
+    const image = nativeImage.createFromPath(file);
+    if (image.isEmpty()) throw new Error("That image couldn't be read");
+    // A 64-pixel-wide copy is plenty to find the main colours, and fast.
+    const small = image.resize({ width: 64 });
+    return extractPalette(small.toBitmap(), { order: 'bgra' });
+  });
   handle('themes:set-auto-switch', 'settings', (changes) => {
     store.update({ autoSwitch: changes });
     themes.startAutoSwitch();

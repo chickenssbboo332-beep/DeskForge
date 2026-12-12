@@ -149,6 +149,24 @@ async function waitFor(fn, timeoutMs = 15000) {
       console.log('SKIP  Windows wallpaper, dark mode and Now Playing checks (not on Windows)');
     }
 
+    // ---- Colours from a wallpaper ----
+    const wallpapers = path.join(ROOT, 'themes', 'wallpapers');
+    const emberColours = await settings.evaluate(
+      (file) => window.deskforge.settings.suggestColours(file),
+      path.join(wallpapers, 'ember.jpg')
+    );
+    check('a dark wallpaper gives accent colours and dark mode', emberColours.colours.length > 0 && emberColours.mode === 'dark', JSON.stringify(emberColours));
+    const daybreakColours = await settings.evaluate(
+      (file) => window.deskforge.settings.suggestColours(file),
+      path.join(wallpapers, 'daybreak.jpg')
+    );
+    check('a bright wallpaper suggests light mode', daybreakColours.mode === 'light', JSON.stringify(daybreakColours));
+    const notImage = await settings.evaluate(
+      (file) => window.deskforge.settings.suggestColours(file).then(() => 'accepted', (e) => e.message),
+      path.join(ROOT, 'package.json')
+    );
+    check('non-images are refused for colour suggestions', /Choose a/.test(notImage), notImage);
+
     // ---- Settings save and preferences ----
     await settings.evaluate(() => window.deskforge.settings.setPreferences({ timeFormat: '24h', reduceMotion: true }));
     const motion = await waitFor(() =>

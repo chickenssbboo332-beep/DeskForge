@@ -37,7 +37,9 @@ The first time, the Settings window opens. After that DeskForge lives in the **t
 
 Open **Settings > Themes** and click a theme. Your wallpaper, Windows light/dark mode and DeskForge's accent colour all change at once.
 
-- **Make your own:** pick a name, mode, accent colour and any image as wallpaper, then click **Save theme**.
+- **Make your own:** choose any image as wallpaper and DeskForge suggests accent colours taken from the picture, and picks dark or light mode to suit it. Click a colour to use it, watch the live preview, name it and click **Save theme**.
+
+  ![Making a theme with colours from the wallpaper](docs/theme-maker.jpg)
 - **Day and night:** turn on *Switch themes at sunrise and sunset* and pick a daytime and a night-time theme. DeskForge looks up sunrise and sunset for your city (set it in **Settings > General**). If you pick a different theme by hand, DeskForge leaves it alone until the next sunrise or sunset.
 
 ### Profiles and Focus mode
@@ -247,6 +249,7 @@ src/
     settings-store.js    loads and saves settings.json safely
     validation.js        checks for theme files, widget manifests, links, screens
     backup.js            save and restore settings backups
+    palette.js           picks accent colours out of a wallpaper
     theme-manager.js     applies themes and runs the sunrise/sunset switch
     widget-manager.js    finds widgets and opens a window for each one
     dock-manager.js      the dock window and its list of apps

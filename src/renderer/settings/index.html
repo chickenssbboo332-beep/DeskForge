@@ -58,33 +58,52 @@
         </div>
 
         <h2>Make your own theme</h2>
-        <form class="panel" id="themeForm">
-          <label class="row">
-            <span>Name</span>
-            <input type="text" id="themeName" placeholder="My theme" maxlength="40" />
-          </label>
-          <label class="row">
-            <span>Mode</span>
-            <select id="themeMode">
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-            </select>
-          </label>
-          <label class="row">
-            <span>Accent colour</span>
-            <input type="color" id="themeAccent" value="#4f8cff" />
-          </label>
-          <div class="row">
-            <span>
-              Wallpaper
-              <small id="themeWallpaperName">No image chosen</small>
-            </span>
-            <button type="button" class="button" id="chooseWallpaper">Choose image…</button>
+        <div class="theme-maker">
+          <form class="panel" id="themeForm">
+            <div class="row">
+              <span>
+                Wallpaper
+                <small id="themeWallpaperName">No image chosen</small>
+              </span>
+              <button type="button" class="button" id="chooseWallpaper">Choose image…</button>
+            </div>
+            <div class="row" id="suggestionRow" hidden>
+              <span>
+                Colours from your wallpaper
+                <small>Click one to use it as the accent.</small>
+              </span>
+              <span class="swatches" id="swatches"></span>
+            </div>
+            <label class="row">
+              <span>Accent colour</span>
+              <input type="color" id="themeAccent" value="#4f8cff" />
+            </label>
+            <label class="row">
+              <span>Mode</span>
+              <select id="themeMode">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </label>
+            <label class="row">
+              <span>Name</span>
+              <input type="text" id="themeName" placeholder="My theme" maxlength="40" />
+            </label>
+            <div class="row end">
+              <button type="submit" class="button primary">Save theme</button>
+            </div>
+          </form>
+
+          <!-- A live preview of the theme you're making. -->
+          <div class="theme-preview" id="themePreview" aria-label="Preview of your theme" role="img">
+            <div class="preview-widget">
+              <div class="preview-label">Preview</div>
+              <div class="preview-time">12:30</div>
+              <div class="preview-bar"><span></span></div>
+            </div>
+            <div class="preview-dock"><i></i><i></i><i class="accent"></i><i></i></div>
           </div>
-          <div class="row end">
-            <button type="submit" class="button primary">Save theme</button>
-          </div>
-        </form>
+        </div>
       </section>
 
       <!-- ===================== PROFILES ===================== -->

@@ -138,13 +138,61 @@ $('nightTheme').addEventListener('change', (e) => api.setAutoSwitch({ nightTheme
 // Creating a theme
 let chosenWallpaper = null;
 
+// Draw the preview with the form's current choices. The preview has its own
+// copies of the theme variables, so the rest of the window doesn't change.
+function updatePreview() {
+  const preview = $('themePreview');
+  const accent = $('themeAccent').value;
+  const dark = $('themeMode').value === 'dark';
+  const r = parseInt(accent.slice(1, 3), 16);
+  const g = parseInt(accent.slice(3, 5), 16);
+  const b = parseInt(accent.slice(5, 7), 16);
+  preview.style.setProperty('--df-accent', accent);
+  preview.style.setProperty('--df-accent-soft', `rgba(${r}, ${g}, ${b}, 0.22)`);
+  preview.style.setProperty('--df-surface', dark ? 'rgba(20, 22, 28, 0.62)' : 'rgba(255, 255, 255, 0.68)');
+  preview.style.setProperty('--df-text', dark ? '#f4f5f7' : '#16181d');
+  preview.style.backgroundImage = chosenWallpaper ? `url("${fileUrl(chosenWallpaper)}")` : '';
+}
+
+function showSuggestions(colours) {
+  const swatches = $('swatches');
+  swatches.replaceChildren();
+  for (const colour of colours) {
+    const swatch = el('button', 'swatch');
+    swatch.type = 'button';
+    swatch.style.background = colour;
+    swatch.title = colour;
+    swatch.setAttribute('aria-label', `Use accent colour ${colour}`);
+    swatch.addEventListener('click', () => {
+      $('themeAccent').value = colour;
+      updatePreview();
+    });
+    swatches.append(swatch);
+  }
+  $('suggestionRow').hidden = colours.length === 0;
+}
+
 $('chooseWallpaper').addEventListener('click', async () => {
   const file = await api.chooseWallpaper();
-  if (file) {
-    chosenWallpaper = file;
-    $('themeWallpaperName').textContent = file;
+  if (!file) return;
+  chosenWallpaper = file;
+  $('themeWallpaperName').textContent = file;
+  try {
+    // Pick the wallpaper's best colour and a matching mode to start with.
+    const { colours, mode } = await api.suggestColours(file);
+    showSuggestions(colours);
+    if (colours[0]) $('themeAccent').value = colours[0];
+    $('themeMode').value = mode;
+  } catch (err) {
+    showSuggestions([]);
+    toast(friendlyError(err));
   }
+  updatePreview();
 });
+
+$('themeAccent').addEventListener('input', updatePreview);
+$('themeMode').addEventListener('change', updatePreview);
+updatePreview();
 
 $('themeForm').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -162,6 +210,8 @@ $('themeForm').addEventListener('submit', async (event) => {
   event.target.reset();
   chosenWallpaper = null;
   $('themeWallpaperName').textContent = 'No image chosen';
+  showSuggestions([]);
+  updatePreview();
   toast(`Saved "${theme.name}". Click it above to use it.`);
   renderThemes();
 });

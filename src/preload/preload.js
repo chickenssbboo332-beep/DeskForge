@@ -173,6 +173,7 @@ contextBridge.exposeInMainWorld('deskforge', {
     deleteTheme: call('themes:delete'),
     chooseWallpaper: call('themes:choose-wallpaper'),
     getSunTimes: call('themes:sun-times'),
+    suggestColours: call('themes:suggest-colours'),
     setAutoSwitch: call('themes:set-auto-switch'),
     setLocation: call('settings:set-location'),
     setTemperatureUnit: call('settings:set-temperature-unit'),
