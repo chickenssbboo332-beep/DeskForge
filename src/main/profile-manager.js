@@ -11,7 +11,7 @@
 // redraw (the `apply` callbacks passed to `createProfileManager`), which
 // keeps it easy to test without Electron.
 
-const { normalizeDesktop } = require('./settings-schema');
+const { normalizeDesktop, STARTER_PROFILES } = require('./settings-schema');
 
 // Take a snapshot of the parts of the desktop a profile controls.
 function captureDesktop(settings) {
@@ -92,6 +92,27 @@ function createProfileManager(store, apply) {
     apply.changed();
   }
 
+  // Have any of the starter profiles (Focus, Study, Gaming) been changed or
+  // deleted? Clicking "Update" on a card copies your current desktop into
+  // it, so it's easy to end up with three profiles that look the same.
+  function startersChanged() {
+    const current = listProfiles();
+    return STARTER_PROFILES.some((starter) => {
+      const mine = current.find((p) => p.id === starter.id);
+      return !mine || JSON.stringify(normalizeDesktop(mine)) !== JSON.stringify(normalizeDesktop(starter));
+    });
+  }
+
+  // Put the starter profiles back as they first were. Profiles you made
+  // yourself are kept; changed starters are reset; deleted ones come back.
+  function restoreStarters() {
+    const starters = structuredClone(STARTER_PROFILES);
+    const starterIds = new Set(starters.map((p) => p.id));
+    const own = listProfiles().filter((p) => !starterIds.has(p.id));
+    store.update({ profiles: [...starters, ...own] });
+    apply.changed();
+  }
+
   // Focus mode on: apply the Focus profile. Off: undo.
   async function setFocusMode(on) {
     if (on) return applyProfile('focus');
@@ -99,7 +120,17 @@ function createProfileManager(store, apply) {
     return null;
   }
 
-  return { listProfiles, applyProfile, undo, saveCurrentAs, updateFromCurrent, deleteProfile, setFocusMode };
+  return {
+    listProfiles,
+    applyProfile,
+    undo,
+    saveCurrentAs,
+    updateFromCurrent,
+    deleteProfile,
+    setFocusMode,
+    startersChanged,
+    restoreStarters,
+  };
 }
 
 module.exports = { createProfileManager, captureDesktop };

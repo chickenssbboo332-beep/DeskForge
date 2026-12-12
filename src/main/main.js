@@ -564,6 +564,8 @@ function registerIpcHandlers() {
   );
   handle('profiles:update-from-current', 'settings', (id) => profiles.updateFromCurrent(String(id)));
   handle('profiles:delete', 'settings', (id) => profiles.deleteProfile(String(id)));
+  handle('profiles:starters-changed', 'settings', () => profiles.startersChanged());
+  handle('profiles:restore-starters', 'settings', () => profiles.restoreStarters());
 
   handle('diagnostics:build', 'settings', () =>
     diagnostics.buildReport({

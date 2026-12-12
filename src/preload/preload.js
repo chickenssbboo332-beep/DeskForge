@@ -347,6 +347,8 @@ contextBridge.exposeInMainWorld('deskforge', {
     saveProfile: call('profiles:save-current'),
     updateProfile: call('profiles:update-from-current'),
     deleteProfile: call('profiles:delete'),
+    startersChanged: call('profiles:starters-changed'),
+    restoreStarters: call('profiles:restore-starters'),
     onChanged: (listener) => ipcRenderer.on('settings:changed', () => listener()),
     setLauncherShortcut: call('launcher:set-shortcut'),
     openLauncher: call('launcher:open'),

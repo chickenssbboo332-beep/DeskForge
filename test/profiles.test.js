@@ -103,3 +103,27 @@ test('settings from version 1 are upgraded to include profiles', () => {
   assert.equal(settings.profiles.length, 3);
   assert.equal(settings.activeThemeId, 'aurora');
 });
+
+test('starter profiles can be put back after "Update" made them all the same', () => {
+  const { store, manager } = setup({ activeThemeId: 'aurora' });
+  assert.equal(manager.startersChanged(), false);
+  // Clicking "Update" on every card copies the current desktop into each one.
+  for (const id of ['focus', 'study', 'gaming']) manager.updateFromCurrent(id);
+  manager.saveCurrentAs('Coding', '💻');
+  assert.equal(manager.startersChanged(), true);
+  assert.equal(new Set(store.get().profiles.map((p) => p.themeId)).size, 1);
+
+  manager.restoreStarters();
+  const profiles = store.get().profiles;
+  assert.equal(manager.startersChanged(), false);
+  assert.deepEqual(profiles.map((p) => p.themeId), ['midnight', 'daybreak', 'aurora', 'aurora']);
+  assert.equal(profiles[3].name, 'Coding', 'your own profiles are kept');
+});
+
+test('a deleted starter profile counts as changed and comes back', () => {
+  const { manager } = setup();
+  manager.deleteProfile('study');
+  assert.equal(manager.startersChanged(), true);
+  manager.restoreStarters();
+  assert.deepEqual(manager.listProfiles().map((p) => p.id), ['focus', 'study', 'gaming']);
+});
