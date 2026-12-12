@@ -5,6 +5,13 @@
 - 🧩 **Widgets**: a clock, the weather, what's playing and live system stats, sitting right on your desktop. Every widget is a plain HTML/CSS page, so anyone can make one and share it.
 - 🎨 **Themes**: change your wallpaper, light/dark mode and accent colour together with one click, and switch automatically at sunrise and sunset.
 - 🚀 **A dock**: a macOS-style dock (icons grow as your mouse passes over them) or a slim floating bar, for your favourite apps, folders and links.
+- 🌌 **Live wallpapers**: animated scenes that sit behind your desktop icons and can move with your music, or your own pictures, GIFs and videos.
+- 📦 **Theme packs**: one click changes the whole desktop at once, and you can share your own pack as a file.
+- 🪟 **Windows-wide extras**: snap zones, hot corners, focus dimming, startup scenes, taskbar styles, and Windows accent colour and cursor themes (always undoable).
+
+## Download
+
+**[Download the latest DeskForge installer](https://github.com/chickenssbboo332-beep/deskforge/releases/latest)** (Windows 10 and 11, 64-bit). Get `DeskForge-Setup-x.y.z.exe` under *Assets*. The installer isn't code-signed, so Windows SmartScreen may say *"Windows protected your PC"*: click **More info**, then **Run anyway**.
 
 ![DeskForge on a dark theme](docs/desktop-dark.jpg)
 
@@ -14,7 +21,15 @@
 
 ![The Settings window](docs/settings.jpg)
 
-> **Status: early version (0.2).** It works, but expect rough edges. Windows 10 and 11 are the main target. The automated checks run on Windows (GitHub Actions) and Linux; it hasn't yet been tried on many real Windows PCs, so please report problems. It also starts on macOS and Linux for development, but there it can't change your wallpaper or dark mode, and Now Playing only works on Windows.
+| Live wallpapers | Theme packs |
+| --- | --- |
+| ![Live wallpaper scenes](docs/live-wallpapers.jpg) | ![Theme packs](docs/theme-packs.jpg) |
+
+| Profiles on a big screen | Snap zones |
+| --- | --- |
+| ![Profiles with live preview](docs/fullscreen-profiles-before-after.jpg) | ![Snap zones](docs/snap-zones.jpg) |
+
+> **Status: version 1.0, first public release.** Windows 10 and 11 are the main target. The automated checks run on Windows (GitHub Actions) and Linux, but DeskForge hasn't yet been tried on many real Windows PCs, so expect some rough edges and please [report problems](https://github.com/chickenssbboo332-beep/deskforge/issues). It also starts on macOS and Linux for development, but there it can't change your wallpaper or dark mode, and Now Playing only works on Windows.
 
 ---
 
@@ -37,7 +52,7 @@ npm run dist
 
 This makes `dist/DeskForge-Setup-<version>.exe`. Run it to install DeskForge like any other app: it asks where to install, adds Start menu and desktop shortcuts, and appears in *Settings > Apps* so you can uninstall it. Uninstalling keeps your settings and custom themes.
 
-You can also download a ready-made installer without building anything: open the latest green run of the **CI** workflow on the repository's *Actions* tab and download **DeskForge-Windows-installer** under *Artifacts* (you need to be signed in to GitHub).
+You can also download a ready-made installer without building anything from the [Releases page](https://github.com/chickenssbboo332-beep/deskforge/releases/latest). Every green run of the **CI** workflow also has one under *Artifacts* (you need to be signed in to GitHub).
 
 The installer isn't code-signed (a signing certificate costs money), so Windows SmartScreen will say *"Windows protected your PC"*. Click **More info** then **Run anyway**. Only do this for an installer you built yourself or downloaded from this repository.
 
