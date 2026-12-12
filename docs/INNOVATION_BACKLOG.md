@@ -21,5 +21,6 @@ Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **De
 | 14 | Dock on every monitor / chosen monitor | Multi-monitor users | M | Medium | Deferred: needs hardware to test |
 | 15 | Running-app indicators in the dock | Know what's open | L | High: needs native window enumeration | Deferred |
 | 16 | Online widget gallery | Share widgets easily | L | High: downloading untrusted code needs signing/permissions | Deferred until local install flow is solid |
+| 19 | First-run welcome tour (profile, theme, city, tips) | New users get a nice desktop in under a minute and learn the hidden features | S | Low | In progress (PR 7) |
 | 17 | Diagnostics export (redacted) | Easier bug reports | S | Low | Accepted (later) |
 | 18 | Telemetry / usage tracking | – | – | Privacy | Rejected: not wanted, against product guardrails |

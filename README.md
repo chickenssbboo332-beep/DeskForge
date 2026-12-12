@@ -29,7 +29,7 @@ npm install
 npm start
 ```
 
-The first time, the Settings window opens. After that DeskForge lives in the **tray** (the little icons by the clock, bottom-right of the taskbar). Click its icon to open Settings, or right-click it to change theme, hide the dock or quit.
+The first time, a short **welcome tour** helps you pick how you'll use your desktop, a theme and your city (all optional; *Skip setup* is always there). After that DeskForge lives in the **tray** (the little icons by the clock, bottom-right of the taskbar). Click its icon to open Settings, or right-click it to change theme, hide the dock or quit.
 
 ## Using DeskForge
 

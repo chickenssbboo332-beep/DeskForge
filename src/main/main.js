@@ -399,6 +399,9 @@ function registerIpcHandlers() {
     themes.startAutoSwitch();
   });
 
+  handle('settings:finish-tour', 'settings', () => {
+    store.update({ onboarded: true });
+  });
   handle('settings:set-location', 'settings', async (cityName) => {
     const location = await data.findCity(cityName);
     store.update({ location });

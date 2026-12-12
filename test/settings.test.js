@@ -150,3 +150,9 @@ test('the launcher shortcut must be one of the known choices', () => {
   assert.equal(normalizeSettings({ launcherShortcut: '' }).launcherShortcut, '', 'off is allowed');
   assert.equal(normalizeSettings({ launcherShortcut: 'Ctrl+Alt+Delete' }).launcherShortcut, 'CommandOrControl+Alt+Space');
 });
+
+test('the welcome tour only shows for brand-new settings', () => {
+  assert.equal(normalizeSettings({}).onboarded, false, 'first run');
+  assert.equal(normalizeSettings({ schemaVersion: 2, activeThemeId: 'aurora' }).onboarded, true, 'upgrading users skip it');
+  assert.equal(normalizeSettings({ onboarded: false, activeThemeId: 'aurora' }).onboarded, false, 'an explicit value wins');
+});

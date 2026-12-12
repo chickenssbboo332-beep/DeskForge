@@ -226,6 +226,21 @@ async function waitFor(fn, timeoutMs = 15000) {
     );
     check('unsafe dock links are refused', /not allowed/.test(badLink), badLink);
 
+    // ---- Welcome tour ----
+    // It has been open over Settings since the first run; now click through it.
+    check('the welcome tour shows on first run', await settings.isVisible('#tour'));
+    await settings.click('#tourProfiles .tour-choice >> nth=1'); // Study
+    await settings.click('#tourNext');
+    await settings.waitForSelector('#tourThemes .tour-choice');
+    await settings.click('#tourThemes .tour-choice >> nth=0');
+    await settings.click('#tourNext');
+    await settings.click('#tourNext');
+    await settings.click('#tourNext'); // "Start using DeskForge"
+    await settings.waitForSelector('#tour', { state: 'hidden', timeout: 5000 });
+    const afterTour = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
+    check('finishing the tour is remembered', afterTour.onboarded === true);
+    check('the tour applied the chosen profile', afterTour.activeProfileId === 'study', afterTour.activeProfileId);
+
     check('no other console errors in any window', consoleErrors.length === 0, consoleErrors.join(' | '));
   } catch (err) {
     check('smoke test ran to the end', false, err.stack);

@@ -59,6 +59,9 @@ const LAUNCHER_SHORTCUTS = [
 const DEFAULTS = Object.freeze({
   schemaVersion: SCHEMA_VERSION,
 
+  // Has the user finished (or skipped) the welcome tour?
+  onboarded: false,
+
   // Which theme is active right now (the id of a theme file or custom theme).
   activeThemeId: 'ember',
 
@@ -262,6 +265,9 @@ function normalizeSettings(input) {
 
   return {
     schemaVersion: SCHEMA_VERSION,
+    // People upgrading from a version without the tour have clearly set
+    // DeskForge up already, so only brand-new settings show the tour.
+    onboarded: isBoolean(raw.onboarded) ? raw.onboarded : Object.keys(raw).length > 1,
     activeThemeId: pick(raw.activeThemeId, isString, d.activeThemeId),
     customThemes: Array.isArray(raw.customThemes)
       ? raw.customThemes.map(normalizeCustomTheme).filter(Boolean)

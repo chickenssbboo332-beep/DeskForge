@@ -539,6 +539,115 @@ for (const link of document.querySelectorAll('a[data-external]')) {
 }
 
 // ---------------------------------------------------------------------------
+// Welcome tour (shown once, on first run)
+// ---------------------------------------------------------------------------
+
+let tourStep = 1;
+const TOUR_STEPS = 4;
+
+function showTourStep(step) {
+  tourStep = step;
+  document.querySelectorAll('.tour-step').forEach((section) => {
+    section.hidden = Number(section.dataset.step) !== step;
+  });
+  document.querySelectorAll('.tour-progress span').forEach((dot, i) => dot.classList.toggle('done', i < step));
+  $('tourBack').hidden = step === 1;
+  $('tourNext').textContent = step === TOUR_STEPS ? 'Start using DeskForge' : 'Next';
+  // Move keyboard focus into the new step, for keyboard and screen reader users.
+  document.querySelector(`.tour-step[data-step="${step}"] h1`).focus();
+}
+
+// A row of big choice buttons; only one can be picked.
+function choiceButton(container, { label, detail, icon, background }, onPick) {
+  const button = el('button', 'tour-choice');
+  button.type = 'button';
+  if (background) {
+    const preview = el('span', 'tour-choice-preview');
+    preview.style.backgroundImage = background;
+    button.append(preview);
+  }
+  const text = el('span', 'tour-choice-text');
+  text.append(el('strong', '', `${icon ? icon + ' ' : ''}${label}`));
+  if (detail) text.append(el('small', '', detail));
+  button.append(text);
+  button.addEventListener('click', async () => {
+    container.querySelectorAll('.tour-choice').forEach((b) => b.classList.toggle('picked', b === button));
+    await onPick();
+  });
+  container.append(button);
+  return button;
+}
+
+// Draw the theme choices (again when step 2 opens, since a profile may
+// have changed the theme in step 1).
+async function renderTourThemes() {
+  const [themes, settings] = await Promise.all([api.listThemes(), api.get()]);
+  const themeBox = $('tourThemes');
+  themeBox.replaceChildren();
+  for (const theme of themes.filter((t) => t.builtIn)) {
+    const button = choiceButton(
+      themeBox,
+      { label: theme.name, detail: theme.mode === 'dark' ? 'Dark' : 'Light', background: theme.wallpaper ? `url("${fileUrl(theme.wallpaper)}")` : '' },
+      () => api.applyTheme(theme.id)
+    );
+    button.classList.toggle('picked', theme.id === settings.activeThemeId);
+  }
+}
+
+async function openTour() {
+  const settings = await api.get();
+  const profileBox = $('tourProfiles');
+  profileBox.replaceChildren();
+  for (const profile of settings.profiles) {
+    choiceButton(
+      profileBox,
+      { label: profile.name, icon: profile.icon, detail: `${profile.widgetsEnabled.length} widgets, ${profile.dock.enabled ? (profile.dock.style === 'bar' ? 'floating bar' : 'dock') : 'no dock'}` },
+      async () => {
+        await api.applyProfile(profile.id);
+      }
+    );
+  }
+  choiceButton(profileBox, { label: 'Just the basics', icon: '🧩', detail: 'Clock, weather, music and system stats' }, () =>
+    api.undoProfile()
+  ).classList.add('picked');
+
+  $('tourCity').value = settings.location.city;
+  $('tourAutoSwitch').checked = settings.autoSwitch.enabled;
+  $('tour').hidden = false;
+  showTourStep(1);
+}
+
+async function closeTour() {
+  $('tour').hidden = true;
+  await api.finishTour();
+  renderAll();
+}
+
+$('tourNext').addEventListener('click', async () => {
+  if (tourStep === TOUR_STEPS) return closeTour();
+  if (tourStep === 1) await renderTourThemes();
+  showTourStep(tourStep + 1);
+});
+$('tourBack').addEventListener('click', () => showTourStep(Math.max(1, tourStep - 1)));
+$('tourSkip').addEventListener('click', closeTour);
+$('tour').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeTour();
+});
+
+$('tourCityForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  try {
+    const location = await api.setLocation($('tourCity').value.trim());
+    $('tourCityResult').textContent = `✓ ${location.city}`;
+  } catch (err) {
+    $('tourCityResult').textContent = friendlyError(err);
+  }
+});
+$('tourAutoSwitch').addEventListener('change', (e) =>
+  api.setAutoSwitch({ enabled: e.target.checked, dayThemeId: 'daybreak', nightThemeId: 'midnight' })
+);
+
+// ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
 
@@ -555,3 +664,6 @@ api.onChanged(renderAll);
 
 renderAll();
 renderSunTimes();
+api.get().then((settings) => {
+  if (!settings.onboarded) openTour();
+});

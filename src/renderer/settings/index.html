@@ -308,6 +308,58 @@
       </section>
     </main>
 
+    <!-- ===================== WELCOME TOUR (first run) ===================== -->
+    <div class="tour-backdrop" id="tour" hidden>
+      <div class="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+        <div class="tour-progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+        <section class="tour-step" data-step="1">
+          <h1 id="tourTitle" tabindex="-1">Welcome to DeskForge 👋</h1>
+          <p class="hint">Let's set up your desktop in four quick steps. First: how will you use it? This picks your widgets and dock. Each choice is a profile you can switch to later.</p>
+          <div class="tour-choices" id="tourProfiles"></div>
+        </section>
+
+        <section class="tour-step" data-step="2" hidden>
+          <h1 tabindex="-1">Pick a look</h1>
+          <p class="hint">A theme changes your wallpaper, light or dark mode and accent colour together. You can change it any time.</p>
+          <div class="tour-themes" id="tourThemes"></div>
+        </section>
+
+        <section class="tour-step" data-step="3" hidden>
+          <h1 tabindex="-1">Where are you?</h1>
+          <p class="hint">Your city is used for the weather widget and for switching themes at sunset. It's only sent to the free Open-Meteo weather service.</p>
+          <form class="tour-city" id="tourCityForm">
+            <input type="text" id="tourCity" placeholder="e.g. London" aria-label="Your city" />
+            <button type="submit" class="button">Set city</button>
+          </form>
+          <p class="tour-note" id="tourCityResult"></p>
+          <label class="tour-check">
+            <input type="checkbox" class="switch" id="tourAutoSwitch" />
+            Switch to a dark theme at sunset and back at sunrise
+          </label>
+        </section>
+
+        <section class="tour-step" data-step="4" hidden>
+          <h1 tabindex="-1">You're all set 🎉</h1>
+          <p class="hint">A few things worth knowing:</p>
+          <ul class="tour-tips">
+            <li><strong>Right-click a widget</strong> to resize it, make it see-through, or lock it in place.</li>
+            <li>Press <strong>Ctrl + Alt + Space</strong> anywhere to open the quick launcher.</li>
+            <li><strong>Focus mode</strong> and profiles are in the tray menu (by the clock).</li>
+            <li>Make your own widgets with plain HTML: see the README on GitHub.</li>
+          </ul>
+        </section>
+
+        <footer class="tour-footer">
+          <button class="link" id="tourSkip">Skip setup</button>
+          <span class="inline">
+            <button class="button" id="tourBack">Back</button>
+            <button class="button primary" id="tourNext">Next</button>
+          </span>
+        </footer>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status"></div>
     <script src="settings.js"></script>
   </body>

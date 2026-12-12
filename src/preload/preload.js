@@ -184,6 +184,7 @@ contextBridge.exposeInMainWorld('deskforge', {
     suggestColours: call('themes:suggest-colours'),
     setAutoSwitch: call('themes:set-auto-switch'),
     setLocation: call('settings:set-location'),
+    finishTour: call('settings:finish-tour'),
     setTemperatureUnit: call('settings:set-temperature-unit'),
     listWidgets: call('widgets:list'),
     setWidgetEnabled: call('widgets:set-enabled'),
