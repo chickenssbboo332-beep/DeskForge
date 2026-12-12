@@ -362,6 +362,32 @@ async function waitFor(fn, timeoutMs = 15000) {
     }
     await settings.evaluate(() => window.deskforge.settings.updateSnapZones({ enabled: false }));
 
+    // ---- Startup scenes (Settings > Desktop) ----
+    const notepad = 'C:\\Windows\\System32\\notepad.exe';
+    const savedScene = await settings.evaluate(
+      (target) => window.deskforge.settings.saveScene({ name: 'Smoke test', layout: 'halves', apps: [{ name: 'Notepad', target, zone: 1 }] }),
+      notepad
+    );
+    check('a scene can be saved', Boolean(savedScene?.id) && savedScene.apps[0].zone === 1, JSON.stringify(savedScene));
+    const sceneInList = (await settings.evaluate(() => window.deskforge.settings.get())).scenes.some((s) => s.id === savedScene.id);
+    check('the scene is listed', sceneInList);
+    if (process.platform === 'win32') {
+      const ran = await settings.evaluate((id) => window.deskforge.settings.runScene(id), savedScene.id);
+      check(
+        'Windows: a scene opens its app and puts it in its zone',
+        ran.opened.includes('Notepad') && ran.arranged.includes('Notepad'),
+        JSON.stringify(ran)
+      );
+      try {
+        execFileSync('taskkill', ['/IM', 'notepad.exe', '/F'], { stdio: 'ignore' });
+      } catch {
+        // already closed
+      }
+    }
+    await settings.evaluate((id) => window.deskforge.settings.deleteScene(id), savedScene.id);
+    const sceneGone = !(await settings.evaluate(() => window.deskforge.settings.get())).scenes.length;
+    check('a scene can be deleted', sceneGone);
+
     // ---- Focus dimming (Settings > Desktop) ----
     const dimOn = await settings.evaluate(() => window.deskforge.settings.updateFocusDim({ enabled: true, strength: 0.5 }));
     check('focus dimming can be switched on', dimOn.enabled === true && dimOn.strength === 0.5, JSON.stringify(dimOn));

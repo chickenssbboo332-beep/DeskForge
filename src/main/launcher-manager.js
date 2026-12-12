@@ -23,7 +23,7 @@ let registeredShortcut = null;
 // `deps` gives this module the other parts of the app it needs:
 //   { dockItems(), launchDockItem(i), themes(), applyTheme(id), profiles(),
 //     applyProfile(id), undoProfile(), setFocusMode(on), openSettings(page),
-//     reloadWidgets(), toggleDock(), setWidgetsMinimised(bool) }
+//     reloadWidgets(), toggleDock(), setWidgetsMinimised(bool), runScene(id) }
 let deps = null;
 
 // ---------------------------------------------------------------------------
@@ -67,6 +67,17 @@ async function buildItems() {
     });
   }
 
+  for (const scene of settings.scenes) {
+    items.push({
+      id: `scene:${scene.id}`,
+      title: `Scene: ${scene.name}`,
+      subtitle: `Open ${scene.apps.length} app${scene.apps.length === 1 ? '' : 's'} and lay them out`,
+      icon: '🪟',
+      glyph: 'scene',
+      keywords: 'scene startup layout apps open arrange',
+    });
+  }
+
   const focusOn = settings.activeProfileId === 'focus';
   const actions = [
     settings.profiles.some((p) => p.id === 'focus') && {
@@ -105,6 +116,8 @@ async function run(id) {
       return deps.applyTheme(value);
     case 'profile':
       return deps.applyProfile(value);
+    case 'scene':
+      return deps.runScene(value);
     case 'action':
       if (value === 'focus') return deps.setFocusMode(store.get().activeProfileId !== 'focus');
       if (value === 'undo') return deps.undoProfile();

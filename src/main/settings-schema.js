@@ -11,6 +11,7 @@
 // This file has no Electron code in it, so the tests in /test can load it.
 
 const { LAYOUT_IDS } = require('./snap-layouts');
+const { normalizeScenes } = require('./scenes');
 const { ACTION_IDS: CORNER_ACTION_IDS, DELAYS: CORNER_DELAYS } = require('./hot-corners');
 const { STYLE_IDS: TASKBAR_STYLE_IDS, ALIGNMENTS: TASKBAR_ALIGNMENTS } = require('./taskbar-style');
 
@@ -140,6 +141,9 @@ const DEFAULTS = Object.freeze({
     // How dark the rest gets, 0.2 (a little) to 0.7 (a lot).
     strength: 0.45,
   },
+
+  // Startup scenes: [{ id, name, layout, apps: [{ name, target, zone }] }]
+  scenes: [],
 
   // Turn off DeskForge's animations. DeskForge also follows the Windows
   // "Animation effects" setting automatically.
@@ -373,6 +377,7 @@ function normalizeSettings(input) {
         ? Math.round(focusDim.strength * 100) / 100
         : d.focusDim.strength,
     },
+    scenes: normalizeScenes(raw.scenes, LAYOUT_IDS),
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),
     widgets: {

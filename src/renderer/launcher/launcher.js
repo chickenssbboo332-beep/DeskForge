@@ -20,6 +20,7 @@ const GLYPHS = {
   minimise: '<path d="M5 12h14"/>',
   restore: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   dock: '<rect x="3" y="14" width="18" height="6.5" rx="3"/><path d="M7.5 17.25h.01M12 17.25h.01M16.5 17.25h.01"/>',
+  scene: '<rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M12 4v14M12 11h9"/>',
 };
 
 let results = [];

@@ -124,6 +124,10 @@ Tip: if you want the DeskForge dock to replace the taskbar, set the Windows task
 
 ![Snap zones in Settings](docs/snap-zones.jpg)
 
+**Startup scenes.** Make a scene like *Study* (browser on the left, notes and music on the right) or *Gaming* (Steam and Discord side by side): pick a layout, add apps, and choose each app's zone. *Open* starts the apps and moves each window into its zone as it appears; apps that are already open are just moved into place, not opened twice. Scenes are also in the tray menu and the quick launcher (type *scene*). Web links open in your browser but stay where the browser puts them, because DeskForge can't tell which browser window is theirs.
+
+![Startup scenes](docs/startup-scenes.jpg)
+
 **Focus dimming.** Everything except the window you're using fades back, like a spotlight, and the spotlight glides to whichever window you click. Dimmed windows still work normally (clicks go straight through). The taskbar is never dimmed, and nothing is dimmed while the desktop, Start or Alt+Tab is in front, or while a full-screen game fills the screen. Pick how dark in Settings, or switch it from the tray menu or a hot corner.
 
 ![Focus dimming (illustration)](docs/focus-dim.jpg)
@@ -325,6 +329,8 @@ src/
     overlay-manager.js   the see-through layer over each screen (snap zones)
     snap-layouts.js      snap zone layouts and maths
     snap-manager.js      Shift-drag a window into a zone
+    scenes.js            checks saved scenes and matches windows to apps
+    scene-manager.js     opens a scene's apps and moves them into their zones
     focus-dim.js         which windows count for focus dimming, and where the spotlight goes
     focus-dim-manager.js moves the focus dimming spotlight to the active window
     hot-corners.js       which corner the mouse is in, and when to fire

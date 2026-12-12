@@ -300,6 +300,35 @@
           </div>
         </div>
 
+        <h2>Startup scenes</h2>
+        <div class="panel">
+          <p class="row hint">
+            One click opens a set of apps and puts each one in its zone, like "Study": browser on the left, notes on the right. Apps that are already open are just moved into place.
+          </p>
+          <div id="sceneList" class="scene-list"></div>
+          <form id="sceneEditor" class="scene-editor" hidden>
+            <label class="row">
+              <span>Name</span>
+              <input type="text" id="sceneName" maxlength="40" placeholder="e.g. Study" required />
+            </label>
+            <label class="row">
+              <span>Layout</span>
+              <select id="sceneLayout"></select>
+            </label>
+            <div id="sceneApps" class="scene-apps"></div>
+            <div class="row end">
+              <button type="button" class="button" id="sceneAddApps">Add apps…</button>
+              <span class="inline">
+                <button type="button" class="button" id="sceneCancel">Cancel</button>
+                <button type="submit" class="button primary">Save scene</button>
+              </span>
+            </div>
+          </form>
+          <div class="row end" id="sceneNewRow">
+            <button type="button" class="button" id="sceneNew">New scene</button>
+          </div>
+        </div>
+
         <h2>Focus dimming</h2>
         <div class="panel">
           <label class="row">

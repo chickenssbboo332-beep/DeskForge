@@ -800,6 +800,7 @@ async function renderDesktop() {
   if (!snapLayouts.length) snapLayouts = await api.listSnapLayouts();
   if (!taskbarStyles.length) taskbarStyles = await api.listTaskbarStyles();
   if (!cornerActions.length) cornerActions = await api.listCornerActions();
+  renderScenes(settings);
   renderFocusDim(settings);
   renderCorners(settings);
   renderTaskbar(settings);
@@ -831,6 +832,153 @@ async function renderDesktop() {
     })
   );
 }
+
+// Startup scenes
+let sceneDraft = null; // the scene being edited, or null
+
+// A little picture of the layout with each app's name in its zone.
+function scenePicture(scene) {
+  const layout = snapLayouts.find((l) => l.id === scene.layout) || snapLayouts[0];
+  const picture = layoutPicture(layout);
+  picture.classList.add('scene-picture');
+  [...picture.children].forEach((zone, index) => {
+    const names = scene.apps.filter((app) => app.zone === index).map((app) => app.name);
+    zone.append(el('span', 'scene-zone-label', names.join(', ')));
+  });
+  return picture;
+}
+
+function renderScenes(settings) {
+  const list = $('sceneList');
+  list.replaceChildren(
+    ...settings.scenes.map((scene) => {
+      const card = el('div', 'scene-card');
+      const text = el('div', 'scene-text');
+      text.append(
+        el('strong', '', scene.name),
+        el('small', '', scene.apps.length ? scene.apps.map((a) => a.name).join(' · ') : 'No apps yet')
+      );
+      const run = el('button', 'button primary', 'Open');
+      run.type = 'button';
+      run.addEventListener('click', async () => {
+        run.disabled = true;
+        toast(`Opening ${scene.name}…`);
+        try {
+          const result = await api.runScene(scene.id);
+          const notes = [];
+          if (result.notFound.length) notes.push(`couldn't find the window for ${result.notFound.join(', ')}`);
+          if (result.problems.length) notes.push(result.problems.join('; '));
+          toast(notes.length ? `${scene.name} is open, but ${notes.join('; ')}` : `${scene.name} is ready`);
+        } catch (err) {
+          toast(`Couldn't open the scene: ${friendlyError(err)}`);
+        }
+        run.disabled = false;
+      });
+      const edit = el('button', 'button', 'Edit');
+      edit.type = 'button';
+      edit.addEventListener('click', () => openSceneEditor(structuredClone(scene)));
+      const remove = confirmDelete(scene);
+      const buttons = el('div', 'inline');
+      buttons.append(run, edit, remove);
+      card.append(scenePicture(scene), text, buttons);
+      return card;
+    })
+  );
+  if (!settings.scenes.length && !sceneDraft) list.append(el('p', 'scene-empty', 'No scenes yet.'));
+}
+
+// Delete needs a second click, so a slip of the mouse can't lose a scene.
+function confirmDelete(scene) {
+  const button = el('button', 'button', 'Delete');
+  button.type = 'button';
+  let armed = false;
+  button.addEventListener('click', async () => {
+    if (!armed) {
+      armed = true;
+      button.textContent = 'Sure?';
+      setTimeout(() => {
+        armed = false;
+        button.textContent = 'Delete';
+      }, 3000);
+      return;
+    }
+    await api.deleteScene(scene.id);
+    toast(`Deleted ${scene.name}`);
+    renderDesktop();
+  });
+  return button;
+}
+
+function openSceneEditor(scene) {
+  sceneDraft = scene;
+  $('sceneEditor').hidden = false;
+  $('sceneNewRow').hidden = true;
+  $('sceneName').value = scene.name || '';
+  $('sceneLayout').replaceChildren(...snapLayouts.map((l) => new Option(l.name, l.id)));
+  $('sceneLayout').value = scene.layout;
+  renderSceneApps();
+  $('sceneName').focus();
+}
+
+function closeSceneEditor() {
+  sceneDraft = null;
+  $('sceneEditor').hidden = true;
+  $('sceneNewRow').hidden = false;
+}
+
+function renderSceneApps() {
+  const layout = snapLayouts.find((l) => l.id === sceneDraft.layout) || snapLayouts[0];
+  const rows = sceneDraft.apps.map((app, index) => {
+    const row = el('div', 'row');
+    const zone = el('select');
+    zone.setAttribute('aria-label', `Where ${app.name} goes`);
+    zone.append(new Option("Don't move it", '-1'), ...layout.zones.map((_z, i) => new Option(`Zone ${i + 1}`, String(i))));
+    zone.value = String(app.zone < layout.zones.length ? app.zone : -1);
+    zone.addEventListener('change', () => (app.zone = Number(zone.value)));
+    const remove = el('button', 'button', 'Remove');
+    remove.type = 'button';
+    remove.addEventListener('click', () => {
+      sceneDraft.apps.splice(index, 1);
+      renderSceneApps();
+    });
+    const controls = el('span', 'inline');
+    controls.append(zone, remove);
+    row.append(el('span', '', app.name), controls);
+    return row;
+  });
+  if (!rows.length) rows.push(el('p', 'scene-empty', 'Add the apps this scene should open.'));
+  $('sceneApps').replaceChildren(...rows);
+}
+
+$('sceneNew').addEventListener('click', () =>
+  openSceneEditor({ name: '', layout: snapLayouts[0]?.id || 'halves', apps: [] })
+);
+$('sceneCancel').addEventListener('click', closeSceneEditor);
+$('sceneLayout').addEventListener('change', (e) => {
+  sceneDraft.layout = e.target.value;
+  renderSceneApps();
+});
+$('sceneAddApps').addEventListener('click', async () => {
+  const picked = await api.chooseSceneApps();
+  // Fill the zones in order: first app in zone 1, and so on.
+  for (const app of picked) {
+    if (sceneDraft.apps.length >= 8) break;
+    sceneDraft.apps.push({ ...app, zone: sceneDraft.apps.length });
+  }
+  renderSceneApps();
+});
+$('sceneEditor').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  sceneDraft.name = $('sceneName').value.trim() || 'My scene';
+  try {
+    await api.saveScene(sceneDraft);
+    toast(`Saved ${sceneDraft.name}`);
+    closeSceneEditor();
+    renderDesktop();
+  } catch (err) {
+    toast(`Couldn't save the scene: ${friendlyError(err)}`);
+  }
+});
 
 // Focus dimming
 const dimLabel = (strength) => (strength < 0.35 ? 'A little' : strength < 0.55 ? 'Medium' : 'A lot');

@@ -42,6 +42,7 @@ const { LAYOUTS } = require('./snap-layouts');
 const taskbar = require('./taskbar-manager');
 const hotCorners = require('./hot-corner-manager');
 const focusDim = require('./focus-dim-manager');
+const scenes = require('./scene-manager');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
 
@@ -126,6 +127,7 @@ function start() {
     openSettings: (page) => openSettings(page),
     reloadWidgets: () => widgets.reloadWidgets(),
     setWidgetsMinimised: (minimised) => widgets.setAllMinimised(minimised),
+    runScene: (id) => runSceneFromMenu(id),
     toggleDock: () => {
       store.update({ dock: { enabled: !store.get().dock.enabled } });
       dock.refreshDock();
@@ -300,6 +302,17 @@ function updateTrayMenu() {
             },
           ]
         : []),
+      ...(settings.scenes.length
+        ? [
+            {
+              label: 'Scenes',
+              submenu: settings.scenes.map((scene) => ({
+                label: scene.name,
+                click: () => runSceneFromMenu(scene.id),
+              })),
+            },
+          ]
+        : []),
       { label: 'Profile', submenu: profileItems.length ? profileItems : [{ label: 'No profiles', enabled: false }] },
       { label: 'Theme', submenu: themeItems },
       {
@@ -397,6 +410,17 @@ function handle(channel, allowed, handler) {
     if (!ok) throw new Error(`DeskForge: "${channel}" is not allowed from this window`);
     return allowed === 'widget' ? handler(event, ...args) : handler(...args);
   });
+}
+
+// Run a scene from the tray or launcher, and say if something went wrong.
+function runSceneFromMenu(id) {
+  return scenes
+    .runScene(id)
+    .then((result) => {
+      if (result.problems.length) console.warn('[DeskForge] Scene:', result.problems.join('; '));
+      return result;
+    })
+    .catch((err) => console.warn('[DeskForge] Scene:', err.message));
 }
 
 // Copy just the listed keys that are really there, so a change to one
@@ -500,6 +524,26 @@ function registerIpcHandlers() {
     focusDim.refresh();
     updateTrayMenu();
     return store.get().focusDim;
+  });
+
+  // Startup scenes (Settings > Desktop)
+  handle('scenes:save', 'settings', (scene) => {
+    const saved = scenes.saveScene(scene || {});
+    updateTrayMenu();
+    return saved;
+  });
+  handle('scenes:delete', 'settings', (id) => {
+    scenes.deleteScene(String(id));
+    updateTrayMenu();
+  });
+  handle('scenes:run', 'settings', (id) => scenes.runScene(String(id)));
+  handle('scenes:choose-apps', 'settings', async () => {
+    const result = await dialog.showOpenDialog(settingsWindow, {
+      title: 'Add apps to the scene',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Apps and shortcuts', extensions: ['exe', 'lnk', 'bat', 'cmd', '*'] }],
+    });
+    return result.canceled ? [] : result.filePaths.map((file) => ({ name: scenes.nameFor(file), target: file }));
   });
 
   // Is the window helper working? Settings shows a note if it isn't.
