@@ -47,12 +47,15 @@ async function waitFor(fn, timeoutMs = 15000) {
 
 (async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'deskforge-e2e-'));
-  const args = [ROOT];
+  // DESKFORGE_APP_EXE lets CI run this same test against the packaged app
+  // (the one the installer puts on your PC) instead of the source folder.
+  const packagedExe = process.env.DESKFORGE_APP_EXE;
+  const args = packagedExe ? [] : [ROOT];
   // Chromium refuses to run as root on Linux without this flag (CI containers).
   if (process.platform === 'linux' && process.getuid?.() === 0) args.unshift('--no-sandbox');
 
   const app = await electron.launch({
-    executablePath: require('electron'),
+    executablePath: packagedExe || require('electron'),
     args,
     env: { ...process.env, DESKFORGE_USER_DATA: userData },
   });

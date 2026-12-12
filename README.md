@@ -29,6 +29,18 @@ npm install
 npm start
 ```
 
+### Or build the Windows installer
+
+```bash
+npm run dist
+```
+
+This makes `dist/DeskForge-Setup-<version>.exe`. Run it to install DeskForge like any other app: it asks where to install, adds Start menu and desktop shortcuts, and appears in *Settings > Apps* so you can uninstall it. Uninstalling keeps your settings and custom themes.
+
+You can also download a ready-made installer without building anything: open the latest green run of the **CI** workflow on the repository's *Actions* tab and download **DeskForge-Windows-installer** under *Artifacts* (you need to be signed in to GitHub).
+
+The installer isn't code-signed (a signing certificate costs money), so Windows SmartScreen will say *"Windows protected your PC"*. Click **More info** then **Run anyway**. Only do this for an installer you built yourself or downloaded from this repository.
+
 The first time, a short **welcome tour** helps you pick how you'll use your desktop, a theme and your city (all optional; *Skip setup* is always there). After that DeskForge lives in the **tray** (the little icons by the clock, bottom-right of the taskbar). Click its icon to open Settings, or right-click it to change theme, hide the dock or quit.
 
 ## Using DeskForge
@@ -306,12 +318,13 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 - Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
 - The dock only appears on your **main screen**.
 - **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.
-- There's no installer yet: you run it with `npm start`.
+- The installer isn't code-signed yet, so SmartScreen warns about it, and there are no automatic updates.
 - Each widget runs in its own Chromium process (that's what keeps them apart), so many widgets use a fair amount of memory. Switch off the ones you don't use.
 
 ## Roadmap ideas
 
-- [ ] Installer and auto-updates (electron-builder)
+- [x] Windows installer (electron-builder)
+- [ ] Code signing and automatic updates
 - [ ] Apply the accent colour to Windows too
 - [ ] Widget gallery to browse and install widgets other people made
 - [ ] Resizable widgets and per-widget settings

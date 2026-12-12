@@ -37,7 +37,7 @@ Test environments used so far:
 | Settings safety (schema, atomic save, broken-file backup, migration) | Verified | `test/settings.test.js` |
 | Backup and restore | Verified (file format); dialogs not automated | `test/backup.test.js` |
 | 12/24h clock, reduce motion | Verified | smoke test |
-| Installer / packaging | Missing | backlog |
+| Installer / packaging | NSIS .exe built by `npm run dist` and in Windows CI; packaged app passes the smoke test on Linux; not yet installed on a real PC | claude/windows-installer |
 
 ## Work log
 

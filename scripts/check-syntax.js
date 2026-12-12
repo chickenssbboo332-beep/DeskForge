@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..');
-const skip = new Set(['node_modules', '.git']);
+const skip = new Set(['node_modules', '.git', 'dist']);
 let failed = 0;
 
 function walk(dir) {

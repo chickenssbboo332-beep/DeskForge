@@ -35,3 +35,30 @@ jobs:
       - name: Smoke test (Linux, virtual screen)
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run test:e2e
+
+  # Builds the Windows installer (DeskForge-Setup-x.y.z.exe), checks that the
+  # packaged app really starts and passes the smoke test, and keeps the
+  # installer as a download on the workflow run page ("Artifacts").
+  # Nothing is published or released from here.
+  installer:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist
+      - name: Smoke test the packaged app
+        run: npm run test:e2e
+        env:
+          DESKFORGE_APP_EXE: ${{ github.workspace }}\dist\win-unpacked\DeskForge.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskForge-Windows-installer
+          path: dist/DeskForge-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30
