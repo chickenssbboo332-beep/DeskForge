@@ -201,17 +201,56 @@ function openWidget(widget, top) {
 }
 
 // Close every widget window and open the enabled ones again.
+// Used at start-up, by "Reload widgets" and after restoring a backup.
 function reloadWidgets() {
   for (const win of openWindows.values()) win.destroy();
   openWindows.clear();
+  syncWidgets();
+}
 
-  const enabled = store.get().widgets.enabled;
+// Make the open widget windows match the settings, touching as little as
+// possible: close widgets that were switched off, open ones that were
+// switched on, and update size/opacity/locking on the rest in place. Widgets
+// that stay open keep running, so a focus timer doesn't reset just because
+// you switched on another widget.
+function syncWidgets() {
+  const settings = store.get();
+  const enabled = new Set(settings.widgets.enabled);
+  const available = listWidgets();
+
+  for (const [id, win] of openWindows) {
+    if (!enabled.has(id) || !available.some((w) => w.id === id)) {
+      win.destroy();
+      openWindows.delete(id);
+    }
+  }
+
   let top = 0;
-  for (const widget of listWidgets()) {
-    if (!enabled.includes(widget.id)) continue;
-    openWidget(widget, top);
+  for (const widget of available) {
+    if (!enabled.has(widget.id)) continue;
+    const win = openWindows.get(widget.id);
+    if (win && !win.isDestroyed()) applyLiveOptions(widget, win);
+    else openWidget(widget, top);
     top += Math.round(widget.height * widgetOptions(widget.id).scale);
   }
+}
+
+// Update an open widget window's size, zoom, opacity and locking.
+function applyLiveOptions(widget, win) {
+  const settings = store.get();
+  const { scale, opacity } = widgetOptions(widget.id);
+  const width = Math.round(widget.width * scale);
+  const height = Math.round(widget.height * scale);
+  const [currentWidth, currentHeight] = win.getSize();
+  if (currentWidth !== width || currentHeight !== height) {
+    win.setResizable(true); // Windows won't resize a non-resizable window by code otherwise
+    win.setSize(width, height);
+    win.setResizable(false);
+  }
+  win.webContents.setZoomFactor(scale);
+  win.setOpacity(opacity);
+  win.setMovable(!settings.widgets.locked);
+  win.setAlwaysOnTop(settings.widgets.alwaysOnTop);
 }
 
 function setWidgetEnabled(id, enabled) {
@@ -219,24 +258,55 @@ function setWidgetEnabled(id, enabled) {
   if (enabled) current.add(id);
   else current.delete(id);
   store.update({ widgets: { enabled: [...current] } });
-  reloadWidgets();
+  syncWidgets();
 }
 
 // Change one widget's size or see-through-ness: { scale, opacity }.
 function setWidgetOptions(id, changes) {
   const options = { ...store.get().widgets.options, [id]: { ...widgetOptions(id), ...changes } };
   store.update({ widgets: { options } });
-  reloadWidgets();
+  syncWidgets();
 }
 
 function setLocked(locked) {
   store.update({ widgets: { locked: Boolean(locked) } });
-  reloadWidgets();
+  syncWidgets();
 }
 
+function setAlwaysOnTop(onTop) {
+  store.update({ widgets: { alwaysOnTop: Boolean(onTop) } });
+  syncWidgets();
+}
+
+// Put every widget back in its starting place (without restarting them).
 function resetPositions() {
   store.update({ widgets: { positions: {} } });
-  reloadWidgets();
+  let top = 0;
+  for (const widget of listWidgets()) {
+    const win = openWindows.get(widget.id);
+    if (!win || win.isDestroyed()) continue;
+    const [width, height] = win.getSize();
+    const { x, y } = defaultPosition({ ...widget, width, height }, top);
+    win.setPosition(x, y);
+    top += height;
+  }
+}
+
+// After screens change, bring back any widget that is now off every screen.
+function rescueOffscreen() {
+  const areas = workAreas();
+  let top = 0;
+  for (const widget of listWidgets()) {
+    const win = openWindows.get(widget.id);
+    if (!win || win.isDestroyed()) continue;
+    const [x, y] = win.getPosition();
+    const [width, height] = win.getSize();
+    if (!isVisibleOnScreens({ x, y, width, height }, areas)) {
+      const spot = defaultPosition({ ...widget, width, height }, top);
+      win.setPosition(spot.x, spot.y);
+    }
+    top += height;
+  }
 }
 
 function openUserWidgetsFolder() {
@@ -293,6 +363,9 @@ module.exports = {
   registerProtocolHandler,
   listWidgets,
   reloadWidgets,
+  syncWidgets,
+  rescueOffscreen,
+  setAlwaysOnTop,
   setWidgetEnabled,
   setWidgetOptions,
   setLocked,

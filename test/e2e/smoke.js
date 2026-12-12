@@ -189,6 +189,20 @@ async function waitFor(fn, timeoutMs = 15000) {
     const saved = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8'));
     check('settings are saved to disk', saved.dock.style === 'bar' && saved.timeFormat === '24h');
 
+    // ---- Widgets change in place ----
+    await clock.evaluate(() => (window.__stillHere = true));
+    await settings.evaluate(() => window.deskforge.settings.setWidgetEnabled('calendar', true));
+    check('switching on a widget opens it', await waitFor(() => find('deskforge-widget://calendar'), 8000));
+    await settings.evaluate(() => window.deskforge.settings.setWidgetOptions('clock', { scale: 1.25 }));
+    await sleep(500);
+    check('other widgets keep running (not reloaded)', await clock.evaluate(() => window.__stillHere === true));
+    const clockWidth = await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('//clock/')).getSize()[0]
+    );
+    check('widget size changes in place', clockWidth === 375, `${clockWidth}px`);
+    await settings.evaluate(() => window.deskforge.settings.setWidgetEnabled('calendar', false));
+    check('switching off a widget closes it', await waitFor(() => !find('deskforge-widget://calendar'), 8000));
+
     // ---- Profiles ----
     await settings.evaluate(() => window.deskforge.settings.applyProfile('study'));
     const calendarOpened = await waitFor(() => find('deskforge-widget://calendar'), 8000);

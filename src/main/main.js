@@ -33,7 +33,7 @@ const launcher = require('./launcher-manager');
 // Desktop profiles change the theme, widgets and dock together.
 const profiles = createProfileManager(store, {
   theme: (id) => themes.applyTheme(id),
-  widgets: () => widgets.reloadWidgets(),
+  widgets: () => widgets.syncWidgets(),
   dock: () => dock.refreshDock(),
   changed: () => {
     updateTrayMenu();
@@ -123,7 +123,7 @@ function start() {
     clearTimeout(displayTimer);
     displayTimer = setTimeout(() => {
       dock.refreshDock();
-      widgets.reloadWidgets();
+      widgets.rescueOffscreen();
     }, 800);
   };
   screen.on('display-added', onDisplaysChanged);
@@ -442,10 +442,7 @@ function registerIpcHandlers() {
     widgets.setLocked(locked);
     broadcastPreferences();
   });
-  handle('widgets:set-on-top', 'settings', (onTop) => {
-    store.update({ widgets: { alwaysOnTop: Boolean(onTop) } });
-    widgets.reloadWidgets();
-  });
+  handle('widgets:set-on-top', 'settings', (onTop) => widgets.setAlwaysOnTop(onTop));
   handle('widgets:reset-positions', 'settings', () => widgets.resetPositions());
   handle('widgets:open-folder', 'settings', () => widgets.openUserWidgetsFolder());
 

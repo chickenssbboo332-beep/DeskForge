@@ -61,3 +61,19 @@ Test environments used so far:
 
 **Remaining risks:** nothing has been run on a real Windows 10/11 desktop PC yet; the dock's click-through and
 auto-hide depend on Windows mouse forwarding; Now Playing starts PowerShell every few seconds while that widget is on.
+
+### 2026-12-12 night shift, part 2: idea PRs (stacked, merge in order)
+
+| PR | Branch | What | Tests added |
+| --- | --- | --- | --- |
+| #1 | `claude/project-thread-xooq6s` | First version + QA hardening (above) | 36 unit, 25 smoke |
+| #2 | `claude/more-widgets` | Calendar, Sticky Notes, Focus Timer widgets; `new-widget` and `check-widgets` tools | 4 unit |
+| #3 | `claude/desktop-profiles` | Desktop profiles, Focus mode, undo; schema v2 | 7 unit, 2 smoke |
+| #4 | `claude/wallpaper-colours` | Accent colours from wallpaper, live theme preview | 8 unit, 3 smoke |
+| #5 | `claude/quick-launcher` | Quick launcher with global shortcut | 6 unit, 5 smoke |
+| #6 | `claude/now-playing-helper` | One long-running Now Playing helper (QA-015) | 6 unit, Windows smoke |
+| #7 | `claude/welcome-tour` | First-run welcome tour | 1 unit, 3 smoke |
+| #8 | `claude/final-qa` | Final QA pass: widgets update in place (QA-018), display changes don't restart widgets (QA-019), perf numbers | 4 smoke |
+
+Each PR's base is the one before it, so GitHub shows only that PR's changes. After #1 is merged into `main`,
+GitHub moves #2 onto `main` automatically when the old branch is deleted, and so on down the stack.
