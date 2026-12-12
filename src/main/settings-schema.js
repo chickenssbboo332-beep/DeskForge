@@ -110,7 +110,7 @@ const DEFAULTS = Object.freeze({
     enabled: ['clock', 'weather', 'system-stats', 'now-playing'],
     // Remembered window positions, keyed by widget id: { x, y }.
     positions: {},
-    // Per-widget look, keyed by widget id: { scale, opacity }.
+    // Per-widget look, keyed by widget id: { scale, opacity, minimised }.
     options: {},
     // Keep widgets above other windows? Off by default, like real desktop widgets.
     alwaysOnTop: false,
@@ -135,6 +135,8 @@ const DEFAULTS = Object.freeze({
     iconSize: 48,
     // Slide the dock out of the way until the mouse touches the screen edge.
     autoHide: false,
+    // Folded away into a small handle at the screen edge (click it to open).
+    minimised: false,
     // Apps and links in the dock. `target` is a file path or a URL.
     items: null, // null means "use the default items for this computer"
   },
@@ -205,6 +207,7 @@ function normalizeWidgetOptions(options) {
     clean[id] = {
       scale: Number.isFinite(opt.scale) ? clamp(opt.scale, 0.5, 2) : 1,
       opacity: Number.isFinite(opt.opacity) ? clamp(opt.opacity, 0.2, 1) : 1,
+      minimised: opt.minimised === true,
     };
   }
   return clean;
@@ -324,6 +327,7 @@ function normalizeSettings(input) {
       position: pick(dock.position, oneOf('bottom', 'top'), d.dock.position),
       iconSize: Number.isFinite(dock.iconSize) ? clamp(Math.round(dock.iconSize), 24, 96) : d.dock.iconSize,
       autoHide: pick(dock.autoHide, isBoolean, d.dock.autoHide),
+      minimised: pick(dock.minimised, isBoolean, d.dock.minimised),
       items: Array.isArray(dock.items) ? dock.items.map(normalizeDockItem).filter(Boolean) : null,
     },
   };

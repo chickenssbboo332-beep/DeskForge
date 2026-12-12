@@ -24,3 +24,4 @@ Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **De
 | 19 | First-run welcome tour (profile, theme, city, tips) | New users get a nice desktop in under a minute and learn the hidden features | S | Low | In progress (PR 7) |
 | 17 | Diagnostics export (redacted) | Easier bug reports | S | Low | In progress (PR 9) |
 | 18 | Telemetry / usage tracking | – | – | Privacy | Rejected: not wanted, against product guardrails |
+| 20 | Minimise widgets and the dock (Angad's request, 2026-12-12) | Clear the desktop for a moment without switching things off | S | Low | Built (PR 12) |

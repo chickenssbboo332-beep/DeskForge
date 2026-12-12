@@ -194,3 +194,43 @@ body.at-top {
 .style-bar .dock-item:hover::after {
   width: 40%;
 }
+
+/* ---- Minimising ---- */
+
+/* The small button at the end of the dock that folds it away. */
+.dock-item.minimise {
+  width: calc(var(--size) * 0.55 * var(--scale));
+}
+.dock-item.minimise .emoji {
+  font-size: calc(var(--size) * 0.32);
+  color: var(--df-text-muted);
+}
+
+.dock[hidden],
+.dock-handle[hidden] {
+  display: none;
+}
+
+/* While minimised only this little tab shows at the screen edge. */
+.dock-handle {
+  width: 76px;
+  height: 22px;
+  border-radius: 11px;
+  border: 1px solid var(--df-border);
+  background: var(--df-surface);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  color: var(--df-text-muted);
+  font: 600 12px/1 var(--df-font);
+  cursor: pointer;
+  animation: dock-appear 0.3s ease-out;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+.dock-handle:hover {
+  background: var(--df-accent);
+  color: #fff;
+  transform: translateY(-2px);
+}
+.at-top .dock-handle:hover {
+  transform: translateY(2px);
+}

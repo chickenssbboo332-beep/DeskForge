@@ -187,6 +187,12 @@ function refreshDock() {
   dockWindow.webContents.send('dock:refresh');
 }
 
+// Fold the dock into a small handle at the screen edge, or open it again.
+function setMinimised(minimised) {
+  store.update({ dock: { minimised: Boolean(minimised) } });
+  refreshDock();
+}
+
 function setMouseThrough(passThrough) {
   if (!dockWindow) return;
   if (passThrough) dockWindow.setIgnoreMouseEvents(true, { forward: true });
@@ -205,6 +211,7 @@ module.exports = {
   moveItem,
   launchItem,
   refreshDock,
+  setMinimised,
   setMouseThrough,
   getWindow,
 };

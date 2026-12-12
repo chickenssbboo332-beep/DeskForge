@@ -23,7 +23,7 @@ let registeredShortcut = null;
 // `deps` gives this module the other parts of the app it needs:
 //   { dockItems(), launchDockItem(i), themes(), applyTheme(id), profiles(),
 //     applyProfile(id), undoProfile(), setFocusMode(on), openSettings(page),
-//     reloadWidgets(), toggleDock() }
+//     reloadWidgets(), toggleDock(), setWidgetsMinimised(bool) }
 let deps = null;
 
 // ---------------------------------------------------------------------------
@@ -79,6 +79,8 @@ async function buildItems() {
     { id: 'action:settings', title: 'Open DeskForge Settings', icon: '🛠️', keywords: 'settings preferences options' },
     { id: 'action:settings-widgets', title: 'Manage widgets', icon: '🧩', keywords: 'widgets settings' },
     { id: 'action:reload-widgets', title: 'Reload widgets', icon: '🔄', keywords: 'refresh widgets' },
+    { id: 'action:minimise-widgets', title: 'Minimise all widgets', icon: '➖', keywords: 'minimise minimize hide collapse widgets' },
+    { id: 'action:restore-widgets', title: 'Restore all widgets', icon: '⤢', keywords: 'restore show expand widgets' },
     { id: 'action:toggle-dock', title: settings.dock.enabled ? 'Hide the dock' : 'Show the dock', icon: '🚀', keywords: 'dock taskbar' },
   ].filter(Boolean);
   for (const action of actions) items.push({ subtitle: 'DeskForge', ...action });
@@ -109,6 +111,8 @@ async function run(id) {
       if (value === 'settings-widgets') return deps.openSettings('widgets');
       if (value === 'reload-widgets') return deps.reloadWidgets();
       if (value === 'toggle-dock') return deps.toggleDock();
+      if (value === 'minimise-widgets') return deps.setWidgetsMinimised(true);
+      if (value === 'restore-widgets') return deps.setWidgetsMinimised(false);
   }
   return null;
 }

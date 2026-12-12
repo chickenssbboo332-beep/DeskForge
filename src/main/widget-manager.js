@@ -140,14 +140,29 @@ function defaultPosition(widget, top) {
 }
 
 function widgetOptions(id) {
-  return { scale: 1, opacity: 1, ...store.get().widgets.options[id] };
+  return { scale: 1, opacity: 1, minimised: false, ...store.get().widgets.options[id] };
+}
+
+// A minimised widget shrinks to a small tab showing its name (the preload
+// draws the tab, see src/preload/preload.js). The widget keeps running.
+const MINI_SIZE = { width: 168, height: 44 };
+
+// How big a widget's window should be right now, and its zoom.
+function windowSize(widget) {
+  const { scale, minimised } = widgetOptions(widget.id);
+  if (minimised) return { ...MINI_SIZE, zoom: 1 };
+  return { width: Math.round(widget.width * scale), height: Math.round(widget.height * scale), zoom: scale };
+}
+
+// What the widget page needs to draw its minimise button and tab.
+function widgetState(widget) {
+  return { name: widget.name, minimised: widgetOptions(widget.id).minimised };
 }
 
 function openWidget(widget, top) {
   const settings = store.get();
-  const { scale, opacity } = widgetOptions(widget.id);
-  const width = Math.round(widget.width * scale);
-  const height = Math.round(widget.height * scale);
+  const { opacity } = widgetOptions(widget.id);
+  const { width, height, zoom } = windowSize(widget);
 
   // Use the saved position, unless that spot is no longer on any screen
   // (for example a second monitor was unplugged). Then start fresh.
@@ -172,7 +187,7 @@ function openWidget(widget, top) {
       preload: PRELOAD,
       contextIsolation: true, // widgets can't reach Node.js directly...
       sandbox: true, // ...only the small `window.deskforge` API
-      zoomFactor: scale,
+      zoomFactor: zoom,
     },
   });
   win.setOpacity(opacity);
@@ -231,23 +246,23 @@ function syncWidgets() {
     const win = openWindows.get(widget.id);
     if (win && !win.isDestroyed()) applyLiveOptions(widget, win);
     else openWidget(widget, top);
-    top += Math.round(widget.height * widgetOptions(widget.id).scale);
+    top += windowSize(widget).height;
   }
 }
 
 // Update an open widget window's size, zoom, opacity and locking.
 function applyLiveOptions(widget, win) {
   const settings = store.get();
-  const { scale, opacity } = widgetOptions(widget.id);
-  const width = Math.round(widget.width * scale);
-  const height = Math.round(widget.height * scale);
+  const { opacity } = widgetOptions(widget.id);
+  const { width, height, zoom } = windowSize(widget);
   const [currentWidth, currentHeight] = win.getSize();
   if (currentWidth !== width || currentHeight !== height) {
     win.setResizable(true); // Windows won't resize a non-resizable window by code otherwise
     win.setSize(width, height);
     win.setResizable(false);
   }
-  win.webContents.setZoomFactor(scale);
+  win.webContents.setZoomFactor(zoom);
+  win.webContents.send('widget:state', widgetState(widget));
   win.setOpacity(opacity);
   win.setMovable(!settings.widgets.locked);
   win.setAlwaysOnTop(settings.widgets.alwaysOnTop);
@@ -266,6 +281,29 @@ function setWidgetOptions(id, changes) {
   const options = { ...store.get().widgets.options, [id]: { ...widgetOptions(id), ...changes } };
   store.update({ widgets: { options } });
   syncWidgets();
+}
+
+// Minimise (true) or restore (false) the widget that owns `webContents`.
+// The id comes from our own records, never from the widget itself.
+function setMinimised(webContents, minimised) {
+  const id = widgetIdFor(webContents);
+  if (id) setWidgetOptions(id, { minimised: Boolean(minimised) });
+}
+
+// Minimise or restore every widget at once (tray menu and quick launcher).
+function setAllMinimised(minimised) {
+  const options = { ...store.get().widgets.options };
+  for (const id of store.get().widgets.enabled) {
+    options[id] = { ...widgetOptions(id), minimised: Boolean(minimised) };
+  }
+  store.update({ widgets: { options } });
+  syncWidgets();
+}
+
+function getState(webContents) {
+  const id = widgetIdFor(webContents);
+  const widget = id && listWidgets().find((w) => w.id === id);
+  return widget ? widgetState(widget) : null;
 }
 
 function setLocked(locked) {
@@ -330,7 +368,7 @@ function widgetIdFor(webContents) {
 function showContextMenu(webContents, openSettings) {
   const id = widgetIdFor(webContents);
   if (!id) return;
-  const { scale, opacity } = widgetOptions(id);
+  const { scale, opacity, minimised } = widgetOptions(id);
   const { locked } = store.get().widgets;
 
   const sizeItems = [0.75, 1, 1.25, 1.5].map((value) => ({
@@ -347,6 +385,11 @@ function showContextMenu(webContents, openSettings) {
   }));
 
   Menu.buildFromTemplate([
+    {
+      label: minimised ? 'Restore this widget' : 'Minimise this widget',
+      click: () => setWidgetOptions(id, { minimised: !minimised }),
+    },
+    { type: 'separator' },
     { label: 'Size', submenu: sizeItems },
     { label: 'Opacity', submenu: opacityItems },
     { label: 'Lock all widgets in place', type: 'checkbox', checked: locked, click: () => setLocked(!locked) },
@@ -368,6 +411,9 @@ module.exports = {
   setAlwaysOnTop,
   setWidgetEnabled,
   setWidgetOptions,
+  setMinimised,
+  setAllMinimised,
+  getState,
   setLocked,
   resetPositions,
   openUserWidgetsFolder,

@@ -83,6 +83,10 @@ Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with
 
 **Right-click any widget** to change its size or opacity, lock all widgets in place (so clicks don't move them), reload it or hide it. Size and opacity are also in **Settings > Widgets**.
 
+**Minimise a widget** by hovering over it and clicking the small **–** button in its corner (or right-click > *Minimise this widget*). It folds into a little tab showing its name. Drag the tab by its ⋮⋮ grip and click it to bring the widget back. A minimised widget keeps running, so a focus timer carries on counting. The tray menu and the quick launcher also have **Minimise all widgets** and **Restore all widgets**.
+
+![Minimised widgets and the minimised dock](docs/minimise.jpg)
+
 | Widget | What it shows |
 | --- | --- |
 | Clock | Time, date and a greeting |
@@ -105,6 +109,8 @@ In **Settings > Dock** you can:
 - add links such as `https://youtube.com` or `ms-settings:` (Windows Settings)
 - reorder and remove items
 - turn on **Hide automatically**: the dock slides away and comes back when your mouse touches the screen edge
+
+To get the dock out of the way for a while, click the **▾** button at its end. It folds into a small handle at the screen edge, and clicking the handle brings it back. You can also use **Minimise dock** in the tray menu. DeskForge remembers minimised widgets and the minimised dock after a restart.
 
 Tip: if you want the DeskForge dock to replace the taskbar, set the Windows taskbar to hide automatically (right-click the taskbar > Taskbar settings > *Automatically hide the taskbar*).
 

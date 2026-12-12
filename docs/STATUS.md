@@ -73,6 +73,7 @@ auto-hide depend on Windows mouse forwarding; Now Playing starts PowerShell ever
 | #5 | `claude/quick-launcher` | Quick launcher with global shortcut | 6 unit, 5 smoke |
 | #6 | `claude/now-playing-helper` | One long-running Now Playing helper (QA-015) | 6 unit, Windows smoke |
 | #7 | `claude/welcome-tour` | First-run welcome tour | 1 unit, 3 smoke |
+| #12 | `claude/minimise-bars` | Minimise widgets to small tabs and the dock to a handle (Angad's request), remembered across restarts | 1 unit, 6 smoke |
 | #11 | `claude/windows-accent-cursor` | Opt-in Windows accent colour + DeskForge cursors (accent/dark/light) with backup and restore | 8 unit, 6 smoke (5 Windows-only) |
 | #10 | `claude/windows-installer` | Windows installer (.exe) via electron-builder, built and smoke-tested in Windows CI | 1 CI job |
 | #9 | `claude/diagnostics` | Privacy-safe diagnostics report for bug reports | 4 unit, 2 smoke |

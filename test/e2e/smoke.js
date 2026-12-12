@@ -249,6 +249,40 @@ async function waitFor(fn, timeoutMs = 15000) {
     await settings.evaluate(() => window.deskforge.settings.setWidgetEnabled('calendar', false));
     check('switching off a widget closes it', await waitFor(() => !find('deskforge-widget://calendar'), 8000));
 
+    // ---- Minimising ----
+    const clockSize = () =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('//clock/')).getSize()
+      );
+    check('widgets get DeskForge\'s minimise button', await clock.evaluate(() => !!document.querySelector('deskforge-frame')));
+    await settings.evaluate(() => window.deskforge.settings.setWidgetOptions('clock', { minimised: true }));
+    const mini = await waitFor(async () => {
+      const [w, h] = await clockSize();
+      return w === 168 && h === 44 ? [w, h] : null;
+    }, 5000);
+    check('a minimised widget shrinks to a small tab', mini, JSON.stringify(await clockSize()));
+    check(
+      "the widget's own page is hidden while minimised",
+      await clock.evaluate(() => getComputedStyle(document.body).visibility === 'hidden')
+    );
+    await settings.evaluate(() => window.deskforge.settings.setWidgetOptions('clock', { minimised: false }));
+    const back = await waitFor(async () => ((await clockSize())[0] === 375 ? true : null), 5000);
+    check(
+      'restoring brings the widget back without restarting it',
+      back &&
+        (await clock.evaluate(() => window.__stillHere === true && getComputedStyle(document.body).visibility !== 'hidden'))
+    );
+
+    await settings.evaluate(() => window.deskforge.dock.setMinimised(true));
+    const dockMini = await waitFor(
+      () => dock.evaluate(() => document.getElementById('dock').hidden && !document.getElementById('dockHandle').hidden),
+      5000
+    );
+    check('the dock minimises to a small handle', dockMini);
+    await settings.evaluate(() => window.deskforge.dock.setMinimised(false));
+    const dockBack = await waitFor(() => dock.evaluate(() => !document.getElementById('dock').hidden), 5000);
+    check('the dock comes back from its handle', dockBack);
+
     // ---- Profiles ----
     await settings.evaluate(() => window.deskforge.settings.applyProfile('study'));
     const calendarOpened = await waitFor(() => find('deskforge-widget://calendar'), 8000);

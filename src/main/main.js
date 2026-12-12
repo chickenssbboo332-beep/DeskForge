@@ -106,6 +106,7 @@ function start() {
     setFocusMode: (on) => profiles.setFocusMode(on),
     openSettings: (page) => openSettings(page),
     reloadWidgets: () => widgets.reloadWidgets(),
+    setWidgetsMinimised: (minimised) => widgets.setAllMinimised(minimised),
     toggleDock: () => {
       store.update({ dock: { enabled: !store.get().dock.enabled } });
       dock.refreshDock();
@@ -242,6 +243,21 @@ function updateTrayMenu() {
           dock.refreshDock();
         },
       },
+      {
+        label: 'Minimise dock',
+        type: 'checkbox',
+        enabled: settings.dock.enabled,
+        checked: settings.dock.minimised,
+        click: (item) => dock.setMinimised(item.checked),
+      },
+      {
+        label: 'Minimise all widgets',
+        click: () => widgets.setAllMinimised(true),
+      },
+      {
+        label: 'Restore all widgets',
+        click: () => widgets.setAllMinimised(false),
+      },
       { label: 'Reload widgets', click: () => widgets.reloadWidgets() },
       { type: 'separator' },
       { label: 'Quit DeskForge', click: () => app.quit() },
@@ -337,6 +353,8 @@ function registerIpcHandlers() {
   });
   handle('preferences:get', 'any', () => getPreferences());
   handle('widget:context-menu', 'widget', (event) => widgets.showContextMenu(event.sender, openSettings));
+  handle('widget:get-state', 'widget', (event) => widgets.getState(event.sender));
+  handle('widget:set-minimised', 'widget', (event, minimised) => widgets.setMinimised(event.sender, minimised));
   handle('data:weather', 'any', () => {
     const { location, temperatureUnit } = store.get();
     return data.getWeather(location, temperatureUnit);
@@ -354,6 +372,10 @@ function registerIpcHandlers() {
   handle('dock:set-mouse-through', 'dock', (passThrough) => dock.setMouseThrough(passThrough));
   handle('dock:add-files', 'dock', (paths) => dock.addItems(paths));
   handle('app:open-settings', 'dock', () => openSettings());
+  handle('dock:set-minimised', 'dock', (minimised) => {
+    dock.setMinimised(minimised);
+    updateTrayMenu();
+  });
 
   // --- Settings window only ---
   handle('settings:get', 'settings', () => ({
@@ -481,10 +503,11 @@ function registerIpcHandlers() {
   });
   handle('widgets:set-options', 'settings', (id, options) => {
     if (typeof id !== 'string' || !options) return;
-    const { scale, opacity } = options;
+    const { scale, opacity, minimised } = options;
     widgets.setWidgetOptions(id, {
       ...(Number.isFinite(scale) && { scale }),
       ...(Number.isFinite(opacity) && { opacity }),
+      ...(typeof minimised === 'boolean' && { minimised }),
     });
   });
   handle('widgets:set-locked', 'settings', (locked) => {

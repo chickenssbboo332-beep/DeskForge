@@ -66,7 +66,7 @@ test('numbers are kept within sensible limits', () => {
     widgets: { options: { clock: { scale: 99, opacity: -1 }, bad: 'x' } },
   });
   assert.equal(settings.dock.iconSize, 96);
-  assert.deepEqual(settings.widgets.options, { clock: { scale: 2, opacity: 0.2 } });
+  assert.deepEqual(settings.widgets.options, { clock: { scale: 2, opacity: 0.2, minimised: false } });
 });
 
 test('a location is only kept when latitude and longitude are both valid', () => {
@@ -167,4 +167,15 @@ test('Windows accent and cursor options start off and are checked', () => {
     accent: false,
     cursor: 'off',
   });
+});
+
+test('minimised widgets and dock are remembered, anything else counts as open', () => {
+  const settings = normalizeSettings({
+    widgets: { options: { clock: { minimised: true }, weather: { minimised: 'yes' } } },
+    dock: { minimised: true },
+  });
+  assert.equal(settings.widgets.options.clock.minimised, true);
+  assert.equal(settings.widgets.options.weather.minimised, false);
+  assert.equal(settings.dock.minimised, true);
+  assert.equal(normalizeSettings({}).dock.minimised, false);
 });

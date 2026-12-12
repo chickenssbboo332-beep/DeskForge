@@ -128,6 +128,123 @@ if (isWidget) {
 }
 
 // ---------------------------------------------------------------------------
+// Minimising widgets
+// ---------------------------------------------------------------------------
+//
+// Every widget gets a small "–" button in its top-right corner (it appears
+// when the mouse is over the widget). Clicking it shrinks the widget to a
+// little tab with its name; clicking the tab brings it back. The widget's
+// page keeps running underneath, so a focus timer doesn't stop.
+//
+// DeskForge draws the button and tab itself, inside a "shadow root" so the
+// widget's own CSS can't break them (and they can't break the widget).
+
+const FRAME_CSS = `
+  :host { all: initial; }
+  .min {
+    position: fixed; top: 6px; right: 6px; z-index: 2147483647;
+    width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--df-border, rgba(255,255,255,.15));
+    background: var(--df-surface, rgba(20,22,28,.7)); color: var(--df-text, #fff);
+    font: 600 15px/1 var(--df-font, system-ui); cursor: pointer; padding: 0;
+    display: grid; place-items: center;
+    opacity: 0; transform: scale(.85); transition: opacity .15s, transform .15s;
+    -webkit-app-region: no-drag;
+  }
+  .hover .min, .min:focus-visible { opacity: 1; transform: none; }
+  .min:hover { background: var(--df-accent, #4f8cff); color: #fff; }
+  .tab {
+    position: fixed; inset: 4px; z-index: 2147483647; box-sizing: border-box;
+    display: flex; align-items: center; gap: 8px; padding: 0 6px 0 4px;
+    border-radius: 12px; border: 1px solid var(--df-border, rgba(255,255,255,.15));
+    background: var(--df-surface, rgba(20,22,28,.75)); color: var(--df-text, #fff);
+    backdrop-filter: blur(14px); font: 600 13px/1 var(--df-font, system-ui);
+    box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    animation: pop .18s ease-out;
+  }
+  .grip {
+    align-self: stretch; width: 14px; display: grid; place-items: center;
+    color: var(--df-text-muted, rgba(255,255,255,.6)); font-size: 11px; letter-spacing: -2px;
+    -webkit-app-region: drag; cursor: grab;
+  }
+  .open {
+    flex: 1; min-width: 0; height: 30px; display: flex; align-items: center; gap: 8px;
+    border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0 4px;
+    border-radius: 8px; -webkit-app-region: no-drag;
+  }
+  .open:hover { background: var(--df-accent-soft, rgba(79,140,255,.22)); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--df-accent, #4f8cff); flex: none; }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: left; }
+  .up { color: var(--df-text-muted, rgba(255,255,255,.6)); font-size: 12px; }
+  @keyframes pop { from { opacity: 0; transform: scale(.92); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+`;
+
+function setUpWidgetFrame() {
+  const host = document.createElement('deskforge-frame');
+  // Put it on <html>, outside <body>, so hiding the body leaves it visible.
+  document.documentElement.append(host);
+  const root = host.attachShadow({ mode: 'closed' });
+  const style = document.createElement('style');
+  style.textContent = FRAME_CSS;
+  const wrap = document.createElement('div');
+  root.append(style, wrap);
+
+  // While minimised, hide the widget's own page (it keeps running).
+  const hidePage = document.createElement('style');
+  hidePage.textContent =
+    'html, body { background: transparent !important; } body { visibility: hidden !important; }';
+
+  const minimise = (value) => ipcRenderer.invoke('widget:set-minimised', value);
+
+  function draw({ name, minimised }) {
+    wrap.replaceChildren();
+    if (minimised) {
+      document.head.append(hidePage);
+      const tab = document.createElement('div');
+      tab.className = 'tab';
+      const grip = document.createElement('span');
+      grip.className = 'grip';
+      grip.textContent = '⋮⋮';
+      grip.title = 'Drag to move';
+      const open = document.createElement('button');
+      open.className = 'open';
+      open.title = `Show ${name}`;
+      open.setAttribute('aria-label', `Show the ${name} widget`);
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      const label = document.createElement('span');
+      label.className = 'name';
+      label.textContent = name; // textContent, so a widget name can't inject HTML
+      const up = document.createElement('span');
+      up.className = 'up';
+      up.textContent = '⤢';
+      open.append(dot, label, up);
+      open.addEventListener('click', () => minimise(false));
+      tab.append(grip, open);
+      wrap.append(tab);
+    } else {
+      hidePage.remove();
+      const button = document.createElement('button');
+      button.className = 'min';
+      button.textContent = '–';
+      button.title = 'Minimise';
+      button.setAttribute('aria-label', `Minimise the ${name} widget`);
+      button.addEventListener('click', () => minimise(true));
+      wrap.append(button);
+    }
+  }
+
+  // Show the "–" button only while the mouse is over the widget.
+  document.documentElement.addEventListener('mouseenter', () => wrap.classList.add('hover'));
+  document.documentElement.addEventListener('mouseleave', () => wrap.classList.remove('hover'));
+
+  ipcRenderer.on('widget:state', (_event, state) => draw(state));
+  ipcRenderer.invoke('widget:get-state').then((state) => state && draw(state));
+}
+
+if (isWidget) window.addEventListener('DOMContentLoaded', setUpWidgetFrame);
+
+// ---------------------------------------------------------------------------
 // The window.deskforge API
 // ---------------------------------------------------------------------------
 
@@ -159,6 +276,7 @@ contextBridge.exposeInMainWorld('deskforge', {
     setMouseThrough: call('dock:set-mouse-through'),
     addFiles: call('dock:add-files'),
     openSettings: call('app:open-settings'),
+    setMinimised: call('dock:set-minimised'),
     onRefresh: (listener) => ipcRenderer.on('dock:refresh', () => listener()),
     // Turn a dropped File into its path on disk.
     pathForFile: (file) => webUtils.getPathForFile(file),

@@ -7,6 +7,7 @@
 //   - drag files or programs onto the dock to pin them
 
 const dockElement = document.getElementById('dock');
+const handleElement = document.getElementById('dockHandle');
 
 // How much the icon under the mouse grows (1.6 = 60% bigger), and how far
 // away (in pixels) neighbouring icons still grow a little.
@@ -15,6 +16,7 @@ const MAGNIFY_RANGE = 140;
 
 let dockStyle = 'dock';
 let autoHide = false;
+let minimised = false;
 let hideTimer = null;
 
 // ---------------------------------------------------------------------------
@@ -55,8 +57,14 @@ async function render() {
 
   dockStyle = settings.style;
   autoHide = settings.autoHide;
+  minimised = settings.minimised;
   dockElement.className = `dock style-${settings.style}`;
   dockElement.classList.toggle('tucked', autoHide);
+  // Minimised: hide the dock and show the small handle instead.
+  dockElement.hidden = minimised;
+  handleElement.hidden = !minimised;
+  const atTop = settings.position === 'top';
+  handleElement.textContent = atTop ? '▾' : '▴';
   dockElement.style.setProperty('--size', `${settings.iconSize}px`);
   document.body.classList.toggle('at-top', settings.position === 'top');
 
@@ -78,7 +86,26 @@ async function render() {
       window.deskforge.dock.openSettings()
     )
   );
+
+  const minimiseButton = createButton(
+    { name: 'Minimise the dock', icon: settings.position === 'top' ? '▴' : '▾' },
+    () => setMinimised(true)
+  );
+  minimiseButton.classList.add('minimise');
+  dockElement.append(minimiseButton);
 }
+
+function setMinimised(value) {
+  // The mouse is about to leave the old element, so let clicks through again.
+  window.deskforge.dock.setMouseThrough(true);
+  resetMagnify();
+  window.deskforge.dock.setMinimised(value);
+}
+
+// The handle catches clicks while the mouse is over it, just like the dock.
+handleElement.addEventListener('mouseenter', () => window.deskforge.dock.setMouseThrough(false));
+handleElement.addEventListener('mouseleave', () => window.deskforge.dock.setMouseThrough(true));
+handleElement.addEventListener('click', () => setMinimised(false));
 
 function bounce(button) {
   button.classList.remove('launching');
@@ -133,7 +160,7 @@ dockElement.addEventListener('mouseleave', () => {
 // Even while clicks pass through, Windows still tells the page where the
 // mouse is (that's the `forward: true` option in dock-manager.js).
 document.addEventListener('mousemove', (event) => {
-  if (!autoHide || !dockElement.classList.contains('tucked')) return;
+  if (!autoHide || minimised || !dockElement.classList.contains('tucked')) return;
   const atTop = document.body.classList.contains('at-top');
   const nearEdge = atTop ? event.clientY <= 4 : event.clientY >= window.innerHeight - 4;
   if (nearEdge) dockElement.classList.remove('tucked');
