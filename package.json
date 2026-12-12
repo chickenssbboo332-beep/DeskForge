@@ -1,5 +1,6 @@
 {
   "name": "deskforge",
+  "productName": "DeskForge",
   "version": "0.2.0",
   "description": "Forge Your Own Desktop: widgets, themes and a dock for Windows, built with Electron.",
   "main": "src/main/main.js",
@@ -7,7 +8,9 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
     "test:e2e": "node test/e2e/smoke.js",
-    "lint": "node scripts/check-syntax.js"
+    "lint": "node scripts/check-syntax.js",
+    "new-widget": "node scripts/new-widget.js",
+    "check-widgets": "node scripts/check-widgets.js"
   },
   "keywords": [
     "electron",

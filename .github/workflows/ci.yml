@@ -28,6 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: npm run check-widgets
       - name: Smoke test (Windows)
         if: runner.os == 'Windows'
         run: npm run test:e2e

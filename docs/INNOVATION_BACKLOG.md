@@ -9,8 +9,8 @@ Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **De
 | 2 | Dock auto-hide | More screen space; dock appears at the edge | S | Low (needs Windows mouse test) | Implemented (PR 1) |
 | 3 | 12/24h clock and reduce motion | Personal preference and accessibility | S | Low | Implemented (PR 1) |
 | 4 | Backup and restore | Safe experimenting, moving to a new PC | S | Low | Implemented (PR 1) |
-| 5 | More widgets: calendar, sticky notes, focus timer | Daily usefulness; shows off per-widget storage | M | Low | Accepted |
-| 6 | Widget starter template + validator (`npm run new-widget`, `npm run check-widgets`) | Makes "anyone can make a widget" real | S | Low | Accepted |
+| 5 | More widgets: calendar, sticky notes, focus timer | Daily usefulness; shows off per-widget storage | M | Low | In progress (PR 2) |
+| 6 | Widget starter template + validator (`npm run new-widget`, `npm run check-widgets`) | Makes "anyone can make a widget" real | S | Low | In progress (PR 2) |
 | 7 | Desktop profiles ("Study", "Gaming", "Focus") saving theme + widgets + dock | One click to change the whole desktop for what you're doing | M | Low | Accepted |
 | 8 | Accent colour suggested from the wallpaper | Custom themes look good with no colour skills | S | Low | Accepted |
 | 9 | Quick launcher / command palette (global shortcut) | Keyboard users open apps, themes, profiles and settings fast | M | Medium (shortcut conflicts) | Accepted |

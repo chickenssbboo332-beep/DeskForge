@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<!--
+  Calendar widget
+  A month grid built with a CSS grid and a little JavaScript.
+  The arrows move between months; clicking the title goes back to today.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Calendar</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        padding: 14px 16px;
+        border-radius: 20px;
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: blur(20px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .month {
+        font-size: 15px;
+        font-weight: 600;
+        background: none;
+        border: none;
+        color: var(--df-text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      button {
+        -webkit-app-region: no-drag;
+      }
+
+      .nav {
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 50%;
+        background: var(--df-accent-soft);
+        color: var(--df-text);
+        cursor: pointer;
+      }
+      .nav:hover {
+        background: var(--df-accent);
+      }
+
+      .grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 2px;
+        text-align: center;
+        font-size: 13px;
+      }
+
+      .weekday {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--df-accent);
+        align-self: center;
+      }
+
+      .day {
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        font-variant-numeric: tabular-nums;
+      }
+      .day.other {
+        color: var(--df-text-muted);
+        opacity: 0.45;
+      }
+      .day.today {
+        background: var(--df-accent);
+        color: #fff;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <header>
+        <button class="nav" id="prev" aria-label="Previous month">‹</button>
+        <button class="month" id="title" title="Back to today"></button>
+        <button class="nav" id="next" aria-label="Next month">›</button>
+      </header>
+      <div class="grid" id="grid" role="grid"></div>
+    </div>
+
+    <script>
+      // Which month we are showing: a Date set to the 1st of that month.
+      let shown = firstOfMonth(new Date());
+
+      function firstOfMonth(date) {
+        return new Date(date.getFullYear(), date.getMonth(), 1);
+      }
+
+      // Monday-first week, the way most of the world (and Windows in the UK) shows it.
+      // Change this to 0 for Sunday-first.
+      const WEEK_STARTS_ON = 1;
+
+      function render() {
+        const grid = document.getElementById('grid');
+        grid.replaceChildren();
+
+        document.getElementById('title').textContent = shown.toLocaleDateString([], {
+          month: 'long',
+          year: 'numeric',
+        });
+
+        // Weekday names (Mon, Tue, ...) in the user's language.
+        for (let i = 0; i < 7; i++) {
+          const day = new Date(2024, 0, 1 + ((i + WEEK_STARTS_ON + 6) % 7)); // 1 Jan 2024 was a Monday
+          const cell = document.createElement('div');
+          cell.className = 'weekday';
+          cell.textContent = day.toLocaleDateString([], { weekday: 'narrow' });
+          grid.append(cell);
+        }
+
+        // Start on the first day of the week that contains the 1st.
+        const offset = (shown.getDay() - WEEK_STARTS_ON + 7) % 7;
+        const start = new Date(shown.getFullYear(), shown.getMonth(), 1 - offset);
+        const today = new Date().toDateString();
+
+        // Always draw 6 weeks so the widget doesn't change height.
+        for (let i = 0; i < 42; i++) {
+          const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+          const cell = document.createElement('div');
+          cell.className = 'day';
+          if (date.getMonth() !== shown.getMonth()) cell.classList.add('other');
+          if (date.toDateString() === today) {
+            cell.classList.add('today');
+            cell.setAttribute('aria-current', 'date');
+          }
+          cell.textContent = date.getDate();
+          grid.append(cell);
+        }
+      }
+
+      document.getElementById('prev').addEventListener('click', () => {
+        shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1);
+        render();
+      });
+      document.getElementById('next').addEventListener('click', () => {
+        shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1);
+        render();
+      });
+      document.getElementById('title').addEventListener('click', () => {
+        shown = firstOfMonth(new Date());
+        render();
+      });
+
+      render();
+      // Redraw just after midnight so "today" moves on.
+      setInterval(() => {
+        if (document.querySelector('.today')?.textContent !== String(new Date().getDate())) render();
+      }, 60 * 1000);
+    </script>
+  </body>
+</html>

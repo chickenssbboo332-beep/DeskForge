@@ -52,6 +52,11 @@ Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with
 | Weather | Temperature, sky, today's high/low, sunrise and sunset ([Open-Meteo](https://open-meteo.com), no account needed) |
 | Now Playing | The song in Spotify, your browser or any app with Windows media controls, with play/pause and skip |
 | System Stats | CPU, memory and disk usage |
+| Calendar | This month, with today highlighted |
+| Sticky Notes | A note that saves itself as you type |
+| Focus Timer | A Pomodoro timer: 25 minutes focus, 5 minutes break, with a soft chime |
+
+![Calendar, focus timer and sticky notes widgets](docs/new-widgets.jpg)
 
 ### Dock
 
@@ -79,6 +84,21 @@ If your `settings.json` ever gets damaged, DeskForge starts fresh but keeps the 
 ---
 
 ## Make your own widget
+
+The quickest start:
+
+```bash
+npm run new-widget -- "My Widget"
+```
+
+That makes a ready-to-edit widget in your DeskForge widgets folder. Switch it on in **Settings > Widgets**, edit its `index.html`, then right-click the widget and choose **Reload** to see your change. (Add `--repo` to put it in this project's `widgets/` folder instead, if you want to contribute it.)
+
+Before sharing a widget, check it for common mistakes:
+
+```bash
+npm run check-widgets                       # all widgets in this project
+npm run check-widgets -- path/to/my-widget  # one widget
+```
 
 A widget is just a folder with two files:
 

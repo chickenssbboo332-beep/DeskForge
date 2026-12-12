@@ -1,0 +1,8 @@
+{
+  "name": "Sticky Notes",
+  "description": "A note on your desktop that saves itself as you type.",
+  "author": "DeskForge",
+  "version": "1.0.0",
+  "width": 280,
+  "height": 240
+}
