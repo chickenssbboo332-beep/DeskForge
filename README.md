@@ -41,7 +41,7 @@ You can also download a ready-made installer without building anything: open the
 
 The installer isn't code-signed (a signing certificate costs money), so Windows SmartScreen will say *"Windows protected your PC"*. Click **More info** then **Run anyway**. Only do this for an installer you built yourself or downloaded from this repository.
 
-The first time, a short **welcome tour** helps you pick how you'll use your desktop, a theme and your city (all optional; *Skip setup* is always there). After that DeskForge lives in the **tray** (the little icons by the clock, bottom-right of the taskbar). Click its icon to open Settings, or right-click it to change theme, hide the dock or quit.
+The first time, a short **welcome tour** helps you pick how you'll use your desktop, a theme and your city (all optional; *Skip setup* is always there). After that, starting DeskForge opens its main window, so it shows on your **taskbar** like any other app. Close the window and DeskForge keeps running in the **tray** (the little icons by the clock, bottom-right of the taskbar): click its icon to open the window again, or right-click it to change theme, hide the dock or quit. If you turn on *Start with Windows*, DeskForge starts quietly in the tray instead of opening the window every time you sign in.
 
 ## Using DeskForge
 

@@ -73,6 +73,7 @@ auto-hide depend on Windows mouse forwarding; Now Playing starts PowerShell ever
 | #5 | `claude/quick-launcher` | Quick launcher with global shortcut | 6 unit, 5 smoke |
 | #6 | `claude/now-playing-helper` | One long-running Now Playing helper (QA-015) | 6 unit, Windows smoke |
 | #7 | `claude/welcome-tour` | First-run welcome tour | 1 unit, 3 smoke |
+| #14 | `claude/open-on-start` | Starting DeskForge opens its main window so it shows on the taskbar; start at sign-in stays in the tray (Angad's request) | 2 smoke |
 | #13 | `claude/ui-refresh` | Visual redesign (Angad's request): glass panels over a blurred wallpaper, calm monochrome palette, SVG icons instead of emoji, smooth dock magnify; animations use only transform/opacity | 1 unit |
 | #12 | `claude/minimise-bars` | Minimise widgets to small tabs and the dock to a handle (Angad's request), remembered across restarts | 1 unit, 6 smoke |
 | #11 | `claude/windows-accent-cursor` | Opt-in Windows accent colour + DeskForge cursors (accent/dark/light) with backup and restore | 8 unit, 6 smoke (5 Windows-only) |

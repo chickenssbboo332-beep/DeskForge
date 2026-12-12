@@ -137,7 +137,18 @@ function start() {
   screen.on('display-removed', onDisplaysChanged);
   screen.on('display-metrics-changed', onDisplaysChanged);
 
-  if (isFirstRun || store.getRecoveredBackup()) openSettings();
+  // Open the main window so DeskForge shows on the taskbar, like any app.
+  // The one exception: when Windows starts DeskForge at sign-in, it stays
+  // quietly in the tray (the tray icon or the dock opens it later).
+  if (!startedAtLogin() || isFirstRun || store.getRecoveredBackup()) openSettings();
+}
+
+// The extra word Windows passes when it starts DeskForge at sign-in.
+const LOGIN_ARGS = ['--hidden'];
+
+// True when Windows (or macOS) started DeskForge at sign-in.
+function startedAtLogin() {
+  return process.argv.includes('--hidden') || Boolean(app.getLoginItemSettings().wasOpenedAtLogin);
 }
 
 // ---------------------------------------------------------------------------
@@ -382,7 +393,7 @@ function registerIpcHandlers() {
     ...store.get(),
     recoveredBackup: Boolean(store.getRecoveredBackup()),
     launcherStatus,
-    startAtLogin: app.getLoginItemSettings().openAtLogin,
+    startAtLogin: app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin,
     platform: process.platform,
     version: app.getVersion(),
     canRestoreLook: systemLook.hasBackup(),
@@ -492,7 +503,7 @@ function registerIpcHandlers() {
     broadcastPreferences();
   });
   handle('app:set-start-at-login', 'settings', (enabled) => {
-    app.setLoginItemSettings({ openAtLogin: Boolean(enabled) });
+    app.setLoginItemSettings({ openAtLogin: Boolean(enabled), args: LOGIN_ARGS });
   });
 
   handle('widgets:list', 'settings', () =>

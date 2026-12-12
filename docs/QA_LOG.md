@@ -25,6 +25,7 @@ Severity follows the Bug Hunter & QA guide: Blocker, Critical, High, Medium, Low
 | QA-020 | Hidden settings rows still showed ("Colours from your wallpaper" with no image chosen) because `.row` used `display:flex` | Low | Fixed (PR 11) | `.row[hidden]{display:none}`; screenshot `docs/windows-look.jpg` |
 | QA-021 | UI felt "AI generated": emoji icons, many competing accent colours, heavy borders, uneven spacing | Medium (look and feel) | Fixed (PR 13) | One design system in `preload.js` variables; SVG icons; accent used only for highlights; before/after in `docs/redesign-*-before-after.jpg` |
 | QA-022 | Choppy motion: dock magnify animated width/height (layout every frame), stats bars animated width | Medium (performance) | Fixed (PR 13) | Dock magnify eased in one requestAnimationFrame loop with `transform: scale`; bars use `scaleX`; all transitions limited to transform/opacity; reduced-motion respected |
+| QA-023 | Starting DeskForge again showed no window, only widgets: nothing on the taskbar, and the main UI was only reachable through the hidden tray icon (Angad, real Windows PC) | Medium (usability) | Fixed (PR 14) | Every normal start opens the main window; a start at sign-in (`--hidden`) stays in the tray; 2 smoke checks |
 | QA-016 | Win+D (show desktop) hides widgets | Low | Open (Windows behaviour) | Documented in README |
 | QA-017 | Dock click-through relies on mouse forwarding that Linux doesn't support | Low | Open (platform limit) | Windows is the target; documented |
 

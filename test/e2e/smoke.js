@@ -345,6 +345,31 @@ async function waitFor(fn, timeoutMs = 15000) {
     check('smoke test ran to the end', false, err.stack);
   } finally {
     await app.close().catch(() => {});
+  }
+
+  // ---- Starting again (not the first run any more) ----
+  // A normal start opens the main window, so DeskForge shows on the taskbar.
+  // A start at sign-in (--hidden) stays quietly in the tray.
+  const settingsOpenAfterStart = async (extraArgs) => {
+    const again = await electron.launch({
+      executablePath: packagedExe || require('electron'),
+      args: [...args, ...extraArgs],
+      env: { ...process.env, DESKFORGE_USER_DATA: userData },
+    });
+    try {
+      // Give every window time to appear (the dock and widgets open too).
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      return again.windows().some((w) => w.url().includes('settings'));
+    } finally {
+      await again.close().catch(() => {});
+    }
+  };
+  try {
+    check('a normal start opens the main window', await settingsOpenAfterStart([]));
+    check('a start at sign-in stays in the tray', !(await settingsOpenAfterStart(['--hidden'])));
+  } catch (err) {
+    check('restart checks ran', false, err.stack);
+  } finally {
     fs.rmSync(userData, { recursive: true, force: true });
   }
 
