@@ -96,7 +96,7 @@ public static class DeskForgeWindows
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
     [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr child, IntPtr parent);
-    [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
     [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hwnd, ref POINT point);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr hwnd, int index, int value);
     [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint key, byte alpha, uint flags);
@@ -366,7 +366,7 @@ public static class DeskForgeWindows
             SetParent(hwnd, progman);
             PlaceInParent(hwnd, progman, screenRect, icons);
             SetWindowPos(innerWorker, hwnd, 0, 0, 0, 0, 0x1 | 0x2 | SWP_NOACTIVATE);
-            return GetParent(hwnd) == progman ? "progman" : "none: Windows refused (Progman)";
+            return ParentOf(hwnd) == progman ? "progman" : "none: Windows refused (Progman)";
         }
 
         // Windows 10 and Windows 11 before 24H2: the WorkerW is a top-level
@@ -380,7 +380,14 @@ public static class DeskForgeWindows
         }
         SetParent(hwnd, worker);
         PlaceInParent(hwnd, worker, screenRect, IntPtr.Zero);
-        return GetParent(hwnd) == worker ? "workerw" : "none: Windows refused (WorkerW)";
+        return ParentOf(hwnd) == worker ? "workerw" : "none: Windows refused (WorkerW)";
+    }
+
+    // The window's real parent. (GetParent() gives the "owner" for pop-up
+    // windows like Electron's, which isn't what we want here.)
+    static IntPtr ParentOf(IntPtr hwnd)
+    {
+        return GetAncestor(hwnd, 1); // 1 = GA_PARENT
     }
 
     // The top-level WorkerW just after the window that holds the icons.
