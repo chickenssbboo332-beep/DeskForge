@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'" />
+    <title>DeskForge</title>
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <!-- The active theme's wallpaper, blurred, behind the whole window. -->
+    <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+    <div class="veil" aria-hidden="true"></div>
+
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../../../assets/icon.png" alt="" />
+        <div>
+          <strong>DeskForge</strong>
+          <small>Forge your own desktop</small>
+        </div>
+      </div>
+      <nav role="tablist" aria-label="Settings sections">
+        <button class="tab active" role="tab" aria-selected="true" aria-controls="page-themes" data-page="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.7-.7 1.7-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6h1.9c2.8 0 5.1-2.3 5.1-5.1C21.5 6.6 17.3 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10.5" cy="7" r="1.1"/><circle cx="15.5" cy="7.5" r="1.1"/></svg> Themes</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-live" data-page="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="m3.5 15 4.5-4.5 3.5 3.5 2.5-2.5 6.5 6"/><path d="M16.5 7.5v.01"/><path d="M9 21h6"/></svg> Live</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-packs" data-page="packs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 7.5 12 3 3.5 7.5v9L12 21l8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></svg> Packs</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-profiles" data-page="profiles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg> Profiles</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-widgets" data-page="widgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg> Widgets</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-dock" data-page="dock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="14" width="18" height="6.5" rx="3"/><path d="M7.5 17.25h.01M12 17.25h.01M16.5 17.25h.01"/><path d="M6 10.5V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/></svg> Dock</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-desktop" data-page="desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 4v12.5M9 20.5h6"/></svg> Desktop</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="page-general" data-page="general"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/></svg> General</button>
+      </nav>
+    </aside>
+
+    <main>
+      <!-- The pages. On big screens a "live preview" panel sits to the right
+           (see .live below); in a small window it is hidden. -->
+      <div class="content">
+      <!-- Shown when settings.json couldn't be read and was backed up. -->
+      <div class="notice" id="recoveredNotice" hidden>
+        Your settings file couldn't be read, so DeskForge started fresh. A copy of the old file was kept
+        next to it as <code>settings.broken-….json</code>.
+      </div>
+
+      <!-- ===================== THEMES ===================== -->
+      <section class="page active" id="page-themes" role="tabpanel">
+        <h1>Themes</h1>
+        <p class="hint">A theme changes your wallpaper, light or dark mode and the accent colour all at once.</p>
+
+        <div class="theme-grid" id="themeGrid"></div>
+
+        <!-- .split puts these two side by side when there's room. -->
+        <div class="split">
+        <div>
+        <h2>Automatic day and night</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Switch themes at sunrise and sunset
+              <small id="sunTimes">Sun times for your city appear here.</small>
+            </span>
+            <input type="checkbox" class="switch" id="autoSwitchEnabled" />
+          </label>
+          <label class="row">
+            <span>Daytime theme</span>
+            <select id="dayTheme"></select>
+          </label>
+          <label class="row">
+            <span>Night-time theme</span>
+            <select id="nightTheme"></select>
+          </label>
+        </div>
+        </div>
+
+        <div>
+        <h2>Windows accent colour and cursors</h2>
+        <div class="panel" id="windowsLookPanel">
+          <p class="row hint" id="windowsLookNote">
+            These change Windows itself. DeskForge saves your current Windows look first, so you can always put it back.
+          </p>
+          <label class="row">
+            <span>
+              Use the theme's accent colour in Windows
+              <small>Taskbar, Start menu, title bars and highlights follow the theme. Some parts may only update after you sign out and in.</small>
+            </span>
+            <input type="checkbox" class="switch" id="windowsAccent" />
+          </label>
+          <div class="row">
+            <span>
+              Cursors
+              <small>DeskForge draws the pointer, link hand and text cursor. Move your mouse over the preview to try them.</small>
+            </span>
+            <span class="inline">
+              <span class="cursor-preview" id="cursorPreview" aria-hidden="true"></span>
+              <select id="cursorStyle" aria-label="Cursor style">
+                <option value="off">Windows' own cursors</option>
+                <option value="accent">Theme colour</option>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </span>
+          </div>
+          <div class="row" id="restoreLookRow" hidden>
+            <span>
+              Restore my Windows look
+              <small>Puts back the accent colour and cursors you had before DeskForge changed them.</small>
+            </span>
+            <button type="button" class="button" id="restoreLook">Restore</button>
+          </div>
+        </div>
+        </div>
+        </div>
+
+        <h2>Make your own theme</h2>
+        <div class="theme-maker">
+          <form class="panel" id="themeForm">
+            <div class="row">
+              <span>
+                Wallpaper
+                <small id="themeWallpaperName">No image chosen</small>
+              </span>
+              <button type="button" class="button" id="chooseWallpaper">Choose image…</button>
+            </div>
+            <div class="row" id="suggestionRow" hidden>
+              <span>
+                Colours from your wallpaper
+                <small>Click one to use it as the accent.</small>
+              </span>
+              <span class="swatches" id="swatches"></span>
+            </div>
+            <label class="row">
+              <span>Accent colour</span>
+              <input type="color" id="themeAccent" value="#4f8cff" />
+            </label>
+            <label class="row">
+              <span>Mode</span>
+              <select id="themeMode">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </label>
+            <label class="row">
+              <span>Name</span>
+              <input type="text" id="themeName" placeholder="My theme" maxlength="40" />
+            </label>
+            <div class="row end">
+              <button type="submit" class="button primary">Save theme</button>
+            </div>
+          </form>
+
+          <!-- A live preview of the theme you're making. -->
+          <div class="theme-preview" id="themePreview" aria-label="Preview of your theme" role="img">
+            <div class="preview-widget">
+              <div class="preview-label">Preview</div>
+              <div class="preview-time">12:30</div>
+              <div class="preview-bar"><span></span></div>
+            </div>
+            <div class="preview-dock"><i></i><i></i><i class="accent"></i><i></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== LIVE WALLPAPER ===================== -->
+      <section class="page" id="page-live" role="tabpanel">
+        <h1>Live wallpaper</h1>
+        <p class="hint">
+          An animated scene where your wallpaper is, behind your desktop icons. Some follow the real sky and weather
+          where you live, some dance to your music. Click a scene to put it on your desktop.
+        </p>
+
+        <div class="panel live-switch">
+          <label class="row">
+            <span>
+              Live wallpaper
+              <small id="liveStatus">Off. Your normal wallpaper is showing.</small>
+            </span>
+            <input type="checkbox" class="switch" id="liveEnabled" />
+          </label>
+        </div>
+
+        <div class="live-grid" id="liveGrid" role="radiogroup" aria-label="Live wallpaper scene"></div>
+
+        <div class="section-head">
+          <h2>Your own wallpapers</h2>
+          <button type="button" class="button primary" id="addCustomWallpaper">Add a picture or video…</button>
+        </div>
+        <p class="hint">
+          Use any picture (JPG, PNG, WebP), animated GIF or video (MP4, WebM). Pictures can stay still or drift slowly;
+          GIFs and videos play on a loop, with no sound.
+        </p>
+        <div class="live-grid custom-grid" id="customGrid"></div>
+        <p class="hint" id="customEmpty">You haven't added any yet. Videos from your phone or downloads work well.</p>
+
+        <h2>Options</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              React to music
+              <small id="liveMusicNote">Scenes move with whatever your PC is playing. The sound is only measured on your PC, never recorded or sent anywhere.</small>
+            </span>
+            <input type="checkbox" class="switch" id="liveMusic" />
+          </label>
+          <label class="row">
+            <span>Speed</span>
+            <select id="liveSpeed">
+              <option value="0.5">Slow and calm</option>
+              <option value="1">Normal</option>
+              <option value="1.5">Fast</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>
+              Smoothness
+              <small>60 frames a second is silkier but uses about twice the power.</small>
+            </span>
+            <select id="liveFps">
+              <option value="30">Smooth (30 fps)</option>
+              <option value="60">Extra smooth (60 fps)</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>
+              Rest while an app fills the screen
+              <small>When a maximised or full-screen app (like a game) hides the desktop, the animation stops to save power.</small>
+            </span>
+            <input type="checkbox" class="switch" id="livePauseCovered" />
+          </label>
+          <label class="row">
+            <span>
+              Rest on battery
+              <small>Laptops: shows a still picture until you plug in.</small>
+            </span>
+            <input type="checkbox" class="switch" id="livePauseBattery" />
+          </label>
+        </div>
+      </section>
+
+      <!-- ===================== THEME PACKS ===================== -->
+      <section class="page" id="page-packs" role="tabpanel">
+        <h1>Theme packs</h1>
+        <p class="hint">
+          A whole new desktop in one click: colours, live wallpaper, taskbar, cursors, widgets and dock, all together.
+          Undo puts your own look straight back.
+        </p>
+        <div class="pack-toolbar">
+          <button type="button" class="button" id="packUndo" hidden>Undo: back to my look</button>
+          <span class="spacer"></span>
+          <button type="button" class="button" id="packShare">Share my desktop as a pack…</button>
+          <button type="button" class="button" id="packImport">Import a pack…</button>
+        </div>
+        <form class="panel" id="packShareForm" hidden>
+          <p class="row hint">
+            Saves what you see now (colours, wallpaper picture, live scene, taskbar, cursors, widgets and dock) in one
+            .deskforge-pack file. Your apps, notes and other settings are not included.
+          </p>
+          <label class="row"><span>Pack name</span><input type="text" id="packShareName" maxlength="40" placeholder="My desktop" /></label>
+          <label class="row"><span>Made by</span><input type="text" id="packShareAuthor" maxlength="40" placeholder="Your name (optional)" /></label>
+          <label class="row"><span>Description</span><input type="text" id="packShareDescription" maxlength="200" placeholder="What makes it special (optional)" /></label>
+          <div class="row end"><button type="submit" class="button primary">Save pack file…</button></div>
+        </form>
+        <div class="pack-grid" id="packGrid"></div>
+      </section>
+
+      <!-- ===================== PROFILES ===================== -->
+      <section class="page" id="page-profiles" role="tabpanel">
+        <h1>Profiles</h1>
+        <p class="hint">
+          A profile changes your theme, widgets and dock together, so one click sets up your desktop for studying,
+          gaming or focusing. You can always undo and get your old desktop back. Focus mode is also in the tray menu.
+        </p>
+
+        <div class="notice" id="undoNotice" hidden>
+          <span id="undoText"></span>
+          <button class="button" id="undoProfile">Undo</button>
+        </div>
+
+        <div class="profile-grid" id="profileGrid"></div>
+
+        <!-- Shown when Focus, Study or Gaming were changed or deleted. -->
+        <div class="notice subtle" id="startersNotice" hidden>
+          <span>
+            Changed the starter profiles by accident? <strong>Update</strong> copies your current desktop into a profile.
+          </span>
+          <button class="button" id="restoreStarters">Put Focus, Study and Gaming back</button>
+        </div>
+
+        <h2>Save this desktop as a profile</h2>
+        <form class="panel" id="profileForm">
+          <div class="row">
+            <span>
+              Name and icon
+              <small>Saves your current theme, the widgets that are on, and the dock style.</small>
+            </span>
+            <span class="inline">
+              <select id="profileIcon" aria-label="Profile icon">
+                <option>✨</option><option>💼</option><option>📚</option><option>🎮</option><option>🎯</option>
+                <option>🎨</option><option>🌙</option><option>☕</option><option>🎬</option><option>💻</option>
+              </select>
+              <input type="text" id="profileName" placeholder="e.g. Coding" maxlength="30" />
+              <button type="submit" class="button primary">Save</button>
+            </span>
+          </div>
+        </form>
+      </section>
+
+      <!-- ===================== WIDGETS ===================== -->
+      <section class="page" id="page-widgets" role="tabpanel">
+        <h1>Widgets</h1>
+        <p class="hint">
+          Widgets are small HTML pages on your desktop. Drag them anywhere. Want to make your own? Copy a
+          widget folder into your widgets folder and change it. The README explains how.
+        </p>
+        <div class="panel" id="widgetList"></div>
+
+        <div class="panel">
+          <label class="row">
+            <span>
+              Lock widgets in place
+              <small>Stops widgets moving when you click them. You can also right-click any widget.</small>
+            </span>
+            <input type="checkbox" class="switch" id="widgetsLocked" />
+          </label>
+          <label class="row">
+            <span>Keep widgets above other windows</span>
+            <input type="checkbox" class="switch" id="widgetsOnTop" />
+          </label>
+          <div class="row">
+            <span>Put every widget back in its starting place</span>
+            <button class="button" id="resetWidgets">Reset positions</button>
+          </div>
+          <div class="row">
+            <span>Your own widgets live here</span>
+            <button class="button" id="openWidgetsFolder">Open my widgets folder</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== DOCK ===================== -->
+      <section class="page" id="page-dock" role="tabpanel">
+        <h1>Dock</h1>
+        <p class="hint">Your own launcher for apps, folders and links. You can also drag files straight onto the dock.</p>
+
+        <!-- A live copy of your dock: it follows the style and size below. -->
+        <div class="dock-stage" id="dockStage" aria-hidden="true">
+          <div class="dock-sample" id="dockSample"></div>
+        </div>
+
+        <div class="panel">
+          <label class="row">
+            <span>Show the dock</span>
+            <input type="checkbox" class="switch" id="dockEnabled" />
+          </label>
+          <label class="row">
+            <span>Style</span>
+            <select id="dockStyle">
+              <option value="dock">Dock (icons grow on hover)</option>
+              <option value="bar">Floating bar</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>Position</span>
+            <select id="dockPosition">
+              <option value="bottom">Bottom of the screen</option>
+              <option value="top">Top of the screen</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>Icon size <small id="iconSizeValue"></small></span>
+            <input type="range" id="dockIconSize" min="32" max="72" step="4" />
+          </label>
+          <label class="row">
+            <span>
+              Hide automatically
+              <small>The dock slides away and comes back when your mouse touches the screen edge.</small>
+            </span>
+            <input type="checkbox" class="switch" id="dockAutoHide" />
+          </label>
+        </div>
+
+        <h2>Apps in the dock</h2>
+        <div class="panel" id="dockItems"></div>
+        <div class="panel">
+          <div class="row">
+            <span>Add programs, shortcuts or files</span>
+            <button class="button" id="addDockApps">Add apps…</button>
+          </div>
+          <form class="row" id="dockLinkForm">
+            <input type="text" id="dockLinkName" placeholder="Name, e.g. YouTube" maxlength="40" />
+            <input type="text" id="dockLinkUrl" placeholder="https://…" />
+            <button type="submit" class="button">Add link</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ===================== DESKTOP ===================== -->
+      <section class="page" id="page-desktop" role="tabpanel">
+        <h1>Desktop</h1>
+        <p class="hint" id="desktopNote">Features that work on all of Windows, not just inside DeskForge. Each one is off until you switch it on.</p>
+
+        <h2>Snap zones</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Snap windows into zones
+              <small>Hold <kbd>Shift</kbd> while you drag any window. Zones appear; drop the window on one and it fills it. Let go of Shift to cancel.</small>
+            </span>
+            <input type="checkbox" class="switch" id="snapEnabled" />
+          </label>
+          <div class="row layout-row">
+            <span>Layout</span>
+            <div class="layout-picker" id="snapLayouts" role="radiogroup" aria-label="Snap layout"></div>
+          </div>
+          <label class="row">
+            <span>Space between windows</span>
+            <select id="snapGap">
+              <option value="0">None</option>
+              <option value="8">Small</option>
+              <option value="16">Roomy</option>
+            </select>
+          </label>
+          <div class="row">
+            <span>
+              See it work
+              <small>Moves this window into the next zone.</small>
+            </span>
+            <button type="button" class="button" id="snapTry">Try it on this window</button>
+          </div>
+        </div>
+
+        <h2>Startup scenes</h2>
+        <div class="panel">
+          <p class="row hint">
+            One click opens a set of apps and puts each one in its zone, like "Study": browser on the left, notes on the right. Apps that are already open are just moved into place.
+          </p>
+          <div id="sceneList" class="scene-list"></div>
+          <form id="sceneEditor" class="scene-editor" hidden>
+            <label class="row">
+              <span>Name</span>
+              <input type="text" id="sceneName" maxlength="40" placeholder="e.g. Study" required />
+            </label>
+            <label class="row">
+              <span>Layout</span>
+              <select id="sceneLayout"></select>
+            </label>
+            <div id="sceneApps" class="scene-apps"></div>
+            <div class="row end">
+              <button type="button" class="button" id="sceneAddApps">Add apps…</button>
+              <span class="inline">
+                <button type="button" class="button" id="sceneCancel">Cancel</button>
+                <button type="submit" class="button primary">Save scene</button>
+              </span>
+            </div>
+          </form>
+          <div class="row end" id="sceneNewRow">
+            <button type="button" class="button" id="sceneNew">New scene</button>
+          </div>
+        </div>
+
+        <h2>Focus dimming</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Dim everything except the window I'm using
+              <small>A soft spotlight follows the active window. Dimmed windows still work. The taskbar is never dimmed, and full-screen games are left alone.</small>
+            </span>
+            <input type="checkbox" class="switch" id="dimEnabled" />
+          </label>
+          <label class="row">
+            <span>How dark <small id="dimValue"></small></span>
+            <input type="range" id="dimStrength" min="0.2" max="0.7" step="0.05" />
+          </label>
+        </div>
+
+        <h2>Hot corners</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Hot corners
+              <small>Push the mouse into a corner of the screen and rest it there for a moment. Nothing happens while a mouse button is held.</small>
+            </span>
+            <input type="checkbox" class="switch" id="cornersEnabled" />
+          </label>
+          <div class="row corners-row">
+            <div class="corners-screen" id="cornersScreen">
+              <select class="corner" data-corner="topLeft" aria-label="Top left corner"></select>
+              <select class="corner" data-corner="topRight" aria-label="Top right corner"></select>
+              <span class="corners-label">Your screen</span>
+              <select class="corner" data-corner="bottomLeft" aria-label="Bottom left corner"></select>
+              <select class="corner" data-corner="bottomRight" aria-label="Bottom right corner"></select>
+            </div>
+          </div>
+          <label class="row">
+            <span>Wait before it happens</span>
+            <select id="cornersDelay">
+              <option value="150">A blink</option>
+              <option value="300">A moment</option>
+              <option value="600">Half a second</option>
+            </select>
+          </label>
+        </div>
+
+        <h2>Taskbar</h2>
+        <div class="panel">
+          <div class="row layout-row">
+            <span>
+              Taskbar style
+              <small>Restyles the real Windows taskbar. Nothing permanent changes: pick Windows' own, or quit DeskForge, and Windows draws it normally again.</small>
+            </span>
+            <div class="layout-picker taskbar-picker" id="taskbarStyles" role="radiogroup" aria-label="Taskbar style"></div>
+          </div>
+          <label class="row">
+            <span>
+              Taskbar icons
+              <small>Windows 11 only. DeskForge remembers where yours were, so "Leave as it is" puts them back.</small>
+            </span>
+            <select id="taskbarAlign">
+              <option value="unchanged">Leave as it is</option>
+              <option value="centre">In the centre</option>
+              <option value="left">On the left</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- ===================== GENERAL ===================== -->
+      <section class="page" id="page-general" role="tabpanel">
+        <h1>General</h1>
+        <div class="split">
+        <div>
+        <h2>Preferences</h2>
+        <div class="panel">
+          <form class="row" id="locationForm">
+            <span>
+              Your city
+              <small>Used for the weather widget and sunset times.</small>
+            </span>
+            <span class="inline">
+              <input type="text" id="city" placeholder="e.g. London" />
+              <button type="submit" class="button">Save</button>
+            </span>
+          </form>
+          <label class="row">
+            <span>Temperature unit</span>
+            <select id="temperatureUnit">
+              <option value="celsius">Celsius (°C)</option>
+              <option value="fahrenheit">Fahrenheit (°F)</option>
+            </select>
+          </label>
+          <div class="row">
+            <span>
+              Quick launcher shortcut
+              <small id="launcherStatus">Press it anywhere to search apps, themes, profiles and actions.</small>
+            </span>
+            <span class="inline">
+              <select id="launcherShortcut" aria-label="Quick launcher shortcut">
+                <option value="CommandOrControl+Alt+Space">Ctrl + Alt + Space</option>
+                <option value="CommandOrControl+Shift+Space">Ctrl + Shift + Space</option>
+                <option value="Alt+Shift+D">Alt + Shift + D</option>
+                <option value="CommandOrControl+Alt+K">Ctrl + Alt + K</option>
+                <option value="">Off</option>
+              </select>
+              <button class="button" id="tryLauncher">Try it</button>
+            </span>
+          </div>
+          <label class="row">
+            <span>Clock style</span>
+            <select id="timeFormat">
+              <option value="auto">Same as Windows</option>
+              <option value="12h">12-hour (3:30 PM)</option>
+              <option value="24h">24-hour (15:30)</option>
+            </select>
+          </label>
+          <label class="row">
+            <span>
+              Reduce motion
+              <small>Turns off DeskForge's animations. DeskForge also follows the Windows "Animation effects" setting.</small>
+            </span>
+            <input type="checkbox" class="switch" id="reduceMotion" />
+          </label>
+          <label class="row">
+            <span>Start DeskForge when I sign in</span>
+            <input type="checkbox" class="switch" id="startAtLogin" />
+          </label>
+        </div>
+        </div>
+
+        <div>
+        <h2>Backup</h2>
+        <div class="panel">
+          <div class="row">
+            <span>
+              Save all your settings to a file
+              <small>Themes you made, widget layout, dock apps and preferences.</small>
+            </span>
+            <button class="button" id="exportBackup">Save backup…</button>
+          </div>
+          <div class="row">
+            <span>
+              Restore from a backup file
+              <small>Your current settings are kept in DeskForge's backups folder first, just in case.</small>
+            </span>
+            <button class="button" id="importBackup">Restore…</button>
+          </div>
+        </div>
+
+        <h2>Help</h2>
+        <div class="panel">
+          <div class="row">
+            <span>
+              Something not working?
+              <small>Make a short report to paste into a GitHub issue. It leaves out your city, user name, folders and dock apps.</small>
+            </span>
+            <button class="button" id="showDiagnostics">Make a report</button>
+          </div>
+          <div class="diagnostics" id="diagnosticsBox" hidden>
+            <textarea id="diagnosticsText" readonly rows="12" aria-label="Diagnostics report"></textarea>
+            <div class="row end">
+              <button class="button" id="copyDiagnostics">Copy</button>
+              <button class="button primary" id="reportBug">Report a bug on GitHub</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel about">
+          <p><strong>DeskForge</strong> <span id="version"></span>, free and open source under the MIT licence.</p>
+          <p>Weather data by <a href="https://open-meteo.com" data-external>Open-Meteo</a>.</p>
+          <p><a href="https://github.com/chickenssbboo332-beep/deskforge" data-external>Source code on GitHub</a></p>
+        </div>
+        </div>
+        </div>
+      </section>
+      </div>
+
+      <!-- ===================== LIVE PREVIEW (big screens) ===================== -->
+      <aside class="live" id="live" aria-label="Your desktop right now">
+        <div class="live-clock">
+          <span class="live-dot" aria-hidden="true"></span>
+          <strong id="liveTime">--:--</strong>
+          <small id="liveDate"></small>
+        </div>
+        <div id="liveDesktop"></div>
+        <div class="live-facts">
+          <button class="fact" data-go="themes"><small>Theme</small><span id="liveTheme">–</span></button>
+          <button class="fact" data-go="profiles"><small>Profile</small><span id="liveProfile">–</span></button>
+          <button class="fact" data-go="widgets"><small>Widgets</small><span id="liveWidgets">–</span></button>
+          <button class="fact" data-go="dock"><small>Dock</small><span id="liveDock">–</span></button>
+        </div>
+        <div class="live-stats">
+          <div class="meter"><span>CPU</span><b id="liveCpu">–</b><i><em id="liveCpuBar"></em></i></div>
+          <div class="meter"><span>Memory</span><b id="liveMem">–</b><i><em id="liveMemBar"></em></i></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ===================== WELCOME TOUR (first run) ===================== -->
+    <div class="tour-backdrop" id="tour" hidden>
+      <div class="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+        <div class="tour-progress" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+        <section class="tour-step" data-step="1">
+          <h1 id="tourTitle" tabindex="-1">Welcome to DeskForge</h1>
+          <p class="hint">Let's set up your desktop in four quick steps. First: how will you use it? This picks your widgets and dock. Each choice is a profile you can switch to later.</p>
+          <div class="tour-choices" id="tourProfiles"></div>
+        </section>
+
+        <section class="tour-step" data-step="2" hidden>
+          <h1 tabindex="-1">Pick a look</h1>
+          <p class="hint">A theme changes your wallpaper, light or dark mode and accent colour together. You can change it any time.</p>
+          <div class="tour-themes" id="tourThemes"></div>
+        </section>
+
+        <section class="tour-step" data-step="3" hidden>
+          <h1 tabindex="-1">Where are you?</h1>
+          <p class="hint">Your city is used for the weather widget and for switching themes at sunset. It's only sent to the free Open-Meteo weather service.</p>
+          <form class="tour-city" id="tourCityForm">
+            <input type="text" id="tourCity" placeholder="e.g. London" aria-label="Your city" />
+            <button type="submit" class="button">Set city</button>
+          </form>
+          <p class="tour-note" id="tourCityResult"></p>
+          <label class="tour-check">
+            <input type="checkbox" class="switch" id="tourAutoSwitch" />
+            Switch to a dark theme at sunset and back at sunrise
+          </label>
+        </section>
+
+        <section class="tour-step" data-step="4" hidden>
+          <h1 tabindex="-1">You're all set 🎉</h1>
+          <p class="hint">A few things worth knowing:</p>
+          <ul class="tour-tips">
+            <li><strong>Right-click a widget</strong> to resize it, make it see-through, or lock it in place.</li>
+            <li>Press <strong>Ctrl + Alt + Space</strong> anywhere to open the quick launcher.</li>
+            <li><strong>Focus mode</strong> and profiles are in the tray menu (by the clock).</li>
+            <li>Make your own widgets with plain HTML: see the README on GitHub.</li>
+          </ul>
+        </section>
+
+        <footer class="tour-footer">
+          <button class="link" id="tourSkip">Skip setup</button>
+          <span class="inline">
+            <button class="button" id="tourBack">Back</button>
+            <button class="button primary" id="tourNext">Next</button>
+          </span>
+        </footer>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <script src="../live-wallpaper/scenes.js"></script>
+    <script src="settings.js"></script>
+  </body>
+</html>

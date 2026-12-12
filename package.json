@@ -1,0 +1,80 @@
+{
+  "name": "deskforge",
+  "productName": "DeskForge",
+  "version": "0.2.0",
+  "description": "Forge Your Own Desktop: widgets, themes and a dock for Windows, built with Electron.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "test:e2e": "node test/e2e/smoke.js",
+    "lint": "node scripts/check-syntax.js",
+    "new-widget": "node scripts/new-widget.js",
+    "check-widgets": "node scripts/check-widgets.js",
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:dir": "electron-builder --dir --publish never"
+  },
+  "keywords": [
+    "electron",
+    "desktop",
+    "widgets",
+    "dock",
+    "themes",
+    "customization",
+    "windows"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.0"
+  },
+  "author": "DeskForge contributors",
+  "build": {
+    "appId": "io.github.deskforge",
+    "productName": "DeskForge",
+    "copyright": "Copyright (c) DeskForge contributors, MIT licence",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "widgets/**/*",
+      "themes/**/*",
+      "packs/**/*",
+      "assets/**/*",
+      "package.json",
+      "LICENSE",
+      "!**/*.md"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DeskForge",
+      "uninstallDisplayName": "DeskForge",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "DeskForge-Setup-${version}.exe"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "assets/icon.png",
+      "category": "Utility"
+    }
+  }
+}

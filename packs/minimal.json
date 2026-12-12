@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 3,
+  "name": "Minimal",
+  "description": "Light, quiet and tidy: slow soft colours, one clock, a clear taskbar and a dock that hides until you need it.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "light",
+    "accent": "#5b6cff",
+    "wallpaper": "wallpapers/daybreak.jpg",
+    "live": { "enabled": true, "scene": "silk", "speed": 0.5 },
+    "taskbar": "clear",
+    "cursor": "dark",
+    "widgets": ["clock"],
+    "dock": { "enabled": true, "style": "bar", "autoHide": true }
+  }
+}

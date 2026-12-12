@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>DeskForge overlay</title>
+    <link rel="stylesheet" href="overlay.css" />
+  </head>
+  <body>
+    <!-- Drawn over the whole screen, but clicks go straight through it.
+         Snap zones appear here while you drag a window with Shift held,
+         a ripple when a hot corner fires, and the focus dimming spotlight. -->
+    <div id="dim"><div id="hole"></div></div>
+    <div id="zones"></div>
+    <div id="pulse"></div>
+    <script src="overlay.js"></script>
+  </body>
+</html>

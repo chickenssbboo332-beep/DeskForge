@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!--
+  Sticky Notes widget
+  Shows how a widget can remember things: it saves your text in
+  localStorage. Every widget has its own private localStorage, so other
+  widgets can't read your notes.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sticky Notes</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* The frosted glass card. The colours come from the theme. */
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        border-radius: var(--df-radius, 18px);
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+      .card {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Only the header drags the widget, so you can click into the text. */
+      header {
+        -webkit-app-region: drag;
+        user-select: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 16px 6px;
+      }
+
+      .saved {
+        font-size: 12px;
+        color: var(--df-text-muted);
+        opacity: 0;
+        transition: opacity 0.4s var(--df-ease, ease);
+      }
+      .saved.show {
+        opacity: 1;
+      }
+
+      textarea {
+        flex: 1;
+        resize: none;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--df-text);
+        font: inherit;
+        font-size: 15px;
+        line-height: 1.55;
+        padding: 2px 16px 16px;
+        user-select: text;
+      }
+      textarea::placeholder {
+        color: var(--df-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <header>
+        <span class="label">Notes</span>
+        <span class="saved" id="saved">Saved</span>
+      </header>
+      <textarea id="note" placeholder="Type a note…" aria-label="Note" spellcheck="true"></textarea>
+    </div>
+
+    <script>
+      const note = document.getElementById('note');
+      const saved = document.getElementById('saved');
+      const KEY = 'note';
+
+      note.value = localStorage.getItem(KEY) || '';
+
+      // Save shortly after you stop typing, not on every key press.
+      let timer;
+      note.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          localStorage.setItem(KEY, note.value);
+          saved.classList.add('show');
+          setTimeout(() => saved.classList.remove('show'), 1200);
+        }, 400);
+      });
+    </script>
+  </body>
+</html>

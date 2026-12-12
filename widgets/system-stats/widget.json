@@ -1,0 +1,7 @@
+{
+  "name": "System Stats",
+  "description": "Live CPU, memory and disk usage.",
+  "author": "DeskForge",
+  "width": 300,
+  "height": 200
+}

@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 6,
+  "name": "Night tide",
+  "description": "Calm moonlit waves and a focus timer: for long evenings of study.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "dark",
+    "accent": "#4fc3f7",
+    "wallpaper": "wallpapers/midnight.jpg",
+    "live": { "enabled": true, "scene": "tide", "speed": 0.5 },
+    "taskbar": "acrylic",
+    "cursor": "off",
+    "widgets": ["clock", "focus-timer", "now-playing"],
+    "dock": { "enabled": true, "style": "bar", "autoHide": true }
+  }
+}

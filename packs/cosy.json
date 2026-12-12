@@ -1,0 +1,18 @@
+{
+  "app": "DeskForge",
+  "packVersion": 1,
+  "order": 2,
+  "name": "Cosy cabin",
+  "description": "Warm amber light, fireflies over a dark forest, the weather, your notes and whatever's playing.",
+  "author": "DeskForge",
+  "look": {
+    "mode": "dark",
+    "accent": "#ffb454",
+    "wallpaper": "wallpapers/ember.jpg",
+    "live": { "enabled": true, "scene": "fireflies", "speed": 0.5 },
+    "taskbar": "tinted",
+    "cursor": "off",
+    "widgets": ["clock", "weather", "now-playing", "sticky-notes"],
+    "dock": { "enabled": true, "style": "dock", "autoHide": false }
+  }
+}

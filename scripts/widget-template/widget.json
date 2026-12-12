@@ -1,0 +1,8 @@
+{
+  "name": "__NAME__",
+  "description": "What your widget does, shown in DeskForge Settings.",
+  "author": "Your name",
+  "version": "1.0.0",
+  "width": 280,
+  "height": 160
+}

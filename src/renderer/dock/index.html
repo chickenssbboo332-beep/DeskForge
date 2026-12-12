@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Only load files from DeskForge itself, and allow icon images given as data: URLs. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'" />
+    <title>DeskForge Dock</title>
+    <link rel="stylesheet" href="dock.css" />
+  </head>
+  <body>
+    <!-- dock.js fills this with one button per app. -->
+    <nav class="dock" id="dock" aria-label="Dock"></nav>
+    <!-- Shown instead of the dock while it is minimised. Click to open it. -->
+    <button class="dock-handle" id="dockHandle" aria-label="Show the dock" title="Show the dock" hidden></button>
+    <script src="dock.js"></script>
+  </body>
+</html>

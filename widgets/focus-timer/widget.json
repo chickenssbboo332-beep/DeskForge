@@ -1,0 +1,8 @@
+{
+  "name": "Focus Timer",
+  "description": "A Pomodoro timer: 25 minutes of focus, then a 5 minute break.",
+  "author": "DeskForge",
+  "version": "1.0.0",
+  "width": 240,
+  "height": 260
+}

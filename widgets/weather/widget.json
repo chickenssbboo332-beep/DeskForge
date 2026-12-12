@@ -1,0 +1,7 @@
+{
+  "name": "Weather",
+  "description": "Current weather, today's high and low, sunrise and sunset. Set your city in Settings.",
+  "author": "DeskForge",
+  "width": 300,
+  "height": 190
+}

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!--
+  System stats widget
+  Calls window.deskforge.getSystemStats() every two seconds and draws
+  three progress bars. The bar colour is the theme's accent colour.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>System Stats</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Lets you drag the widget around by clicking anywhere on it. */
+        -webkit-app-region: drag;
+      }
+
+      /* The frosted glass card. The colours come from the theme. */
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        border-radius: var(--df-radius, 18px);
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+
+      .card {
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .row-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 6px;
+      }
+
+      .row-top .value {
+        color: var(--df-text-muted);
+        font-weight: 400;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bar {
+        height: 5px;
+        border-radius: 5px;
+        background: var(--df-fill);
+        overflow: hidden;
+      }
+
+      /* The bar grows with transform: scaleX(), which the graphics card
+         animates smoothly (changing "width" would redo the layout). */
+      .fill {
+        height: 100%;
+        border-radius: 5px;
+        background: var(--df-strong);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.8s var(--df-ease, ease);
+      }
+
+      /* Turn the bar red when something is almost full. */
+      .fill.high {
+        background: #ff6b6b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="label">System</div>
+      <div>
+        <div class="row-top"><span>CPU</span><span class="value" id="cpuText"></span></div>
+        <div class="bar"><div class="fill" id="cpuBar"></div></div>
+      </div>
+      <div>
+        <div class="row-top"><span>Memory</span><span class="value" id="memText"></span></div>
+        <div class="bar"><div class="fill" id="memBar"></div></div>
+      </div>
+      <div>
+        <div class="row-top"><span id="diskLabel">Disk</span><span class="value" id="diskText"></span></div>
+        <div class="bar"><div class="fill" id="diskBar"></div></div>
+      </div>
+    </div>
+
+    <script>
+      function setBar(id, percent) {
+        const bar = document.getElementById(id);
+        bar.style.transform = `scaleX(${Math.max(0, Math.min(100, percent)) / 100})`;
+        bar.classList.toggle('high', percent >= 90);
+      }
+
+      async function update() {
+        const stats = await window.deskforge.getSystemStats();
+
+        document.getElementById('cpuText').textContent = `${stats.cpuPercent}%`;
+        setBar('cpuBar', stats.cpuPercent);
+
+        document.getElementById('memText').textContent =
+          `${stats.memoryUsedGB} / ${stats.memoryTotalGB} GB`;
+        setBar('memBar', stats.memoryPercent);
+
+        if (stats.disk) {
+          document.getElementById('diskLabel').textContent = `Disk ${stats.disk.drive}`;
+          document.getElementById('diskText').textContent = `${stats.disk.freeGB} GB free`;
+          setBar('diskBar', stats.disk.usedPercent);
+        }
+      }
+
+      update();
+      setInterval(update, 2000);
+    </script>
+  </body>
+</html>

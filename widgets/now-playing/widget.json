@@ -1,0 +1,7 @@
+{
+  "name": "Now Playing",
+  "description": "The song playing in Spotify, your browser or any app that shows media controls in Windows, with play/pause and skip buttons.",
+  "author": "DeskForge",
+  "width": 320,
+  "height": 150
+}

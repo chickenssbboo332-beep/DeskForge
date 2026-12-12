@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<!--
+  Focus Timer widget (Pomodoro technique)
+  25 minutes of focus, then a 5 minute break, with a ring that empties as
+  time passes and a soft chime at the end. The ring is an SVG circle whose
+  "stroke-dashoffset" grows as time runs out.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Focus Timer</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Lets you drag the widget around by clicking anywhere on it. */
+        -webkit-app-region: drag;
+      }
+
+      /* The frosted glass card. The colours come from the theme. */
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        border-radius: var(--df-radius, 18px);
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+
+      .card {
+        padding: 16px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .ring {
+        position: relative;
+        width: 130px;
+        height: 130px;
+      }
+      .ring svg {
+        transform: rotate(-90deg); /* start the ring at the top */
+      }
+      .ring circle {
+        fill: none;
+        stroke-width: 6;
+        stroke-linecap: round;
+      }
+      .track {
+        stroke: var(--df-fill);
+      }
+      /* The ring is the timer's one splash of accent colour. */
+      .progress {
+        stroke: var(--df-accent);
+        transition: stroke-dashoffset 1s linear;
+      }
+      .time {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-family: 'Segoe UI Variable Display', var(--df-font);
+        font-size: 32px;
+        font-weight: 300;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .controls {
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        -webkit-app-region: no-drag;
+        border: none;
+        border-radius: 999px;
+        padding: 7px 18px;
+        background: var(--df-fill);
+        color: var(--df-text);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.18s var(--df-ease, ease), transform 0.12s var(--df-ease, ease);
+      }
+      button:hover {
+        background: var(--df-fill-hover);
+      }
+      button:active {
+        transform: scale(0.95);
+      }
+      /* The main button is solid white (black in light mode). */
+      button.primary {
+        background: var(--df-strong);
+        color: var(--df-on-strong);
+      }
+      button.primary:hover {
+        background: var(--df-strong);
+        opacity: 0.88;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="label" id="mode">Focus</div>
+      <div class="ring">
+        <svg width="130" height="130" viewBox="0 0 130 130" aria-hidden="true">
+          <circle class="track" cx="65" cy="65" r="56" />
+          <circle class="progress" id="progress" cx="65" cy="65" r="56" />
+        </svg>
+        <div class="time" id="time" role="timer" aria-live="off">25:00</div>
+      </div>
+      <div class="controls">
+        <button class="primary" id="start">Start</button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+
+    <script>
+      const LENGTHS = { Focus: 25 * 60, Break: 5 * 60 }; // seconds
+      const CIRCUMFERENCE = 2 * Math.PI * 56;
+
+      let mode = 'Focus';
+      let remaining = LENGTHS[mode];
+      let endsAt = null; // when the running timer finishes (ms), or null when paused
+
+      const progress = document.getElementById('progress');
+      progress.style.strokeDasharray = CIRCUMFERENCE;
+
+      function draw() {
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+        document.getElementById('time').textContent =
+          `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        document.getElementById('mode').textContent = mode;
+        document.getElementById('start').textContent = endsAt ? 'Pause' : 'Start';
+        progress.style.strokeDashoffset = CIRCUMFERENCE * (1 - remaining / LENGTHS[mode]);
+      }
+
+      // A short, soft two-note chime made with the Web Audio API (no sound files needed).
+      function chime() {
+        const audio = new AudioContext();
+        [660, 880].forEach((frequency, i) => {
+          const oscillator = audio.createOscillator();
+          const volume = audio.createGain();
+          oscillator.frequency.value = frequency;
+          volume.gain.setValueAtTime(0.0001, audio.currentTime + i * 0.25);
+          volume.gain.exponentialRampToValueAtTime(0.15, audio.currentTime + i * 0.25 + 0.02);
+          volume.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + i * 0.25 + 0.6);
+          oscillator.connect(volume).connect(audio.destination);
+          oscillator.start(audio.currentTime + i * 0.25);
+          oscillator.stop(audio.currentTime + i * 0.25 + 0.7);
+        });
+      }
+
+      // We work out the time left from the end time instead of counting
+      // ticks, so the timer stays right even if the PC was busy or asleep.
+      function tick() {
+        if (!endsAt) return;
+        remaining = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+        if (remaining === 0) {
+          chime();
+          mode = mode === 'Focus' ? 'Break' : 'Focus';
+          remaining = LENGTHS[mode];
+          endsAt = null;
+        }
+        draw();
+      }
+
+      document.getElementById('start').addEventListener('click', () => {
+        if (endsAt) {
+          tick(); // pause: remember exactly how much was left
+          endsAt = null;
+        } else {
+          endsAt = Date.now() + remaining * 1000;
+        }
+        draw();
+      });
+
+      document.getElementById('reset').addEventListener('click', () => {
+        mode = 'Focus';
+        remaining = LENGTHS[mode];
+        endsAt = null;
+        draw();
+      });
+
+      draw();
+      setInterval(tick, 500);
+    </script>
+  </body>
+</html>

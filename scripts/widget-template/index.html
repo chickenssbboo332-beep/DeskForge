@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!--
+  __NAME__: a DeskForge widget.
+
+  Things to try:
+    - change the text and colours below
+    - use window.deskforge.getWeather() or getSystemStats() for live data
+    - save things with localStorage (every widget has its own)
+  The full list of what widgets can use is in DeskForge's README.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>__NAME__</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;   /* keep the window see-through */
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-app-region: drag;  /* drag the widget from anywhere */
+      }
+
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        padding: 16px 20px;
+        border-radius: var(--df-radius);
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: var(--df-blur);
+      }
+
+      /* A small grey label. Keep colour for one important thing only. */
+      .title {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+      .big {
+        font-size: 40px;
+        font-weight: 300;
+        letter-spacing: -0.02em;
+      }
+
+      /* Buttons, inputs and links must opt out of dragging to be clickable. */
+      button {
+        -webkit-app-region: no-drag;
+        border: none;
+        border-radius: 999px;
+        padding: 6px 14px;
+        background: var(--df-fill);
+        color: var(--df-text);
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--df-fill-hover);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="title">__NAME__</div>
+      <div class="big" id="value">Hello!</div>
+    </div>
+
+    <script>
+      // Example: show the CPU usage every 2 seconds.
+      async function update() {
+        const stats = await window.deskforge.getSystemStats();
+        document.getElementById('value').textContent = `CPU ${stats.cpuPercent}%`;
+      }
+      update();
+      setInterval(update, 2000);
+    </script>
+  </body>
+</html>

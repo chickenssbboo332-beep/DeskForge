@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<!--
+  Calendar widget
+  A month grid built with a CSS grid and a little JavaScript.
+  The arrows move between months; clicking the title goes back to today.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Calendar</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Lets you drag the widget around by clicking anywhere on it. */
+        -webkit-app-region: drag;
+      }
+
+      /* The frosted glass card. The colours come from the theme. */
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        border-radius: var(--df-radius, 18px);
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+
+      /* A round, see-through button that lights up on hover. */
+      .round {
+        -webkit-app-region: no-drag; /* buttons must be clickable, not draggable */
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--df-text);
+        cursor: pointer;
+        transition: background-color 0.18s var(--df-ease, ease), transform 0.12s var(--df-ease, ease);
+      }
+      .round:hover {
+        background: var(--df-fill-hover);
+      }
+      .round:active {
+        transform: scale(0.9);
+      }
+      .round svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .card {
+        padding: 14px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .month {
+        -webkit-app-region: no-drag;
+        border: none;
+        background: none;
+        color: var(--df-text);
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        padding: 4px 8px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .month:hover {
+        background: var(--df-fill);
+      }
+
+      .grid {
+        flex: 1;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        grid-auto-rows: 1fr;
+        gap: 2px;
+        text-align: center;
+        font-size: 13px;
+      }
+
+      .weekday {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+        align-self: center;
+      }
+
+      .day {
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        font-variant-numeric: tabular-nums;
+      }
+      .day.other {
+        color: var(--df-text-muted);
+        opacity: 0.4;
+      }
+      /* Today: the one solid, accent-coloured spot. */
+      .day.today {
+        background: var(--df-accent);
+        color: #fff;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <header>
+        <button class="round" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button class="month" id="title" title="Back to today"></button>
+        <button class="round" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </header>
+      <div class="grid" id="grid" role="grid"></div>
+    </div>
+
+    <script>
+      // Which month we are showing: a Date set to the 1st of that month.
+      let shown = firstOfMonth(new Date());
+
+      function firstOfMonth(date) {
+        return new Date(date.getFullYear(), date.getMonth(), 1);
+      }
+
+      // Monday-first week, the way most of the world (and Windows in the UK) shows it.
+      // Change this to 0 for Sunday-first.
+      const WEEK_STARTS_ON = 1;
+
+      function render() {
+        const grid = document.getElementById('grid');
+        grid.replaceChildren();
+
+        document.getElementById('title').textContent = shown.toLocaleDateString([], {
+          month: 'long',
+          year: 'numeric',
+        });
+
+        // Weekday names (Mon, Tue, ...) in the user's language.
+        for (let i = 0; i < 7; i++) {
+          const day = new Date(2024, 0, 1 + ((i + WEEK_STARTS_ON + 6) % 7)); // 1 Jan 2024 was a Monday
+          const cell = document.createElement('div');
+          cell.className = 'weekday';
+          cell.textContent = day.toLocaleDateString([], { weekday: 'narrow' });
+          grid.append(cell);
+        }
+
+        // Start on the first day of the week that contains the 1st.
+        const offset = (shown.getDay() - WEEK_STARTS_ON + 7) % 7;
+        const start = new Date(shown.getFullYear(), shown.getMonth(), 1 - offset);
+        const today = new Date().toDateString();
+
+        // Always draw 6 weeks so the widget doesn't change height.
+        for (let i = 0; i < 42; i++) {
+          const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+          const cell = document.createElement('div');
+          cell.className = 'day';
+          if (date.getMonth() !== shown.getMonth()) cell.classList.add('other');
+          if (date.toDateString() === today) {
+            cell.classList.add('today');
+            cell.setAttribute('aria-current', 'date');
+          }
+          cell.textContent = date.getDate();
+          grid.append(cell);
+        }
+      }
+
+      document.getElementById('prev').addEventListener('click', () => {
+        shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1);
+        render();
+      });
+      document.getElementById('next').addEventListener('click', () => {
+        shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1);
+        render();
+      });
+      document.getElementById('title').addEventListener('click', () => {
+        shown = firstOfMonth(new Date());
+        render();
+      });
+
+      render();
+      // Redraw just after midnight so "today" moves on.
+      setInterval(() => {
+        if (document.querySelector('.today')?.textContent !== String(new Date().getDate())) render();
+      }, 60 * 1000);
+    </script>
+  </body>
+</html>

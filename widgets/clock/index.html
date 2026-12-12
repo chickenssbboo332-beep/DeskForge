@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!--
+  Clock widget
+  A good first widget to read: no data from DeskForge is needed, it is just
+  HTML, CSS and a few lines of JavaScript that update the time every second.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Clock</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Lets you drag the widget around by clicking anywhere on it. */
+        -webkit-app-region: drag;
+      }
+
+      /* The frosted glass card. The colours come from the theme. */
+      .card {
+        height: calc(100% - 16px);
+        margin: 8px;
+        border-radius: var(--df-radius, 18px);
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: var(--df-blur, blur(24px));
+      }
+
+      /* Small grey label at the top, in normal case (calmer than CAPITALS). */
+      .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--df-text-muted);
+      }
+
+      .card {
+        padding: 18px 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+      }
+
+      .time {
+        font-family: 'Segoe UI Variable Display', var(--df-font);
+        font-size: 58px;
+        font-weight: 300;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums; /* digits don't jiggle as they change */
+      }
+
+      .seconds {
+        font-size: 22px;
+        letter-spacing: 0;
+        color: var(--df-text-muted);
+        margin-left: 4px;
+      }
+
+      .date {
+        font-size: 14px;
+        color: var(--df-text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="label" id="greeting"></div>
+      <div class="time"><span id="time"></span><span class="seconds" id="seconds"></span></div>
+      <div class="date" id="date"></div>
+    </div>
+
+    <script>
+      function greetingFor(hour) {
+        if (hour < 5) return 'Good night';
+        if (hour < 12) return 'Good morning';
+        if (hour < 18) return 'Good afternoon';
+        return 'Good evening';
+      }
+
+      // The user's 12h/24h choice from DeskForge Settings.
+      let timeFormat = 'auto';
+      window.deskforge.getPreferences().then((prefs) => (timeFormat = prefs.timeFormat));
+      window.deskforge.onPreferencesChange((prefs) => {
+        timeFormat = prefs.timeFormat;
+        tick();
+      });
+
+      function tick() {
+        const now = new Date();
+
+        // formatToParts splits the time into pieces (hour, minute, "AM"...).
+        const options = { hour: '2-digit', minute: '2-digit' };
+        if (timeFormat === '12h') options.hour12 = true;
+        if (timeFormat === '24h') options.hourCycle = 'h23';
+        const parts = new Intl.DateTimeFormat([], options).formatToParts(now);
+        const piece = (type) => parts.find((p) => p.type === type)?.value || '';
+
+        document.getElementById('time').textContent = `${piece('hour')}:${piece('minute')}`;
+        document.getElementById('seconds').textContent =
+          ':' + String(now.getSeconds()).padStart(2, '0') + ' ' + piece('dayPeriod');
+        document.getElementById('date').textContent = now.toLocaleDateString([], {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        });
+        document.getElementById('greeting').textContent = greetingFor(now.getHours());
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>

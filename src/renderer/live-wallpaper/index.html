@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'" />
+    <title>DeskForge live wallpaper</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor: default; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      /* Your own picture or video fills the screen, cropped like Windows' "Fill". */
+      #media { position: fixed; inset: 0; overflow: hidden; background: #000; }
+      #media[hidden], canvas[hidden] { display: none; }
+      #media img, #media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      /* "Slow drift": a very slow zoom and pan, like a documentary. Only the
+         transform changes, which the graphics card does almost for free. */
+      #media.drift img { animation: drift 48s ease-in-out infinite alternate; transform-origin: 40% 45%; }
+      @keyframes drift {
+        from { transform: scale(1.04) translate(0, 0); }
+        to { transform: scale(1.16) translate(-2.5%, -1.5%); }
+      }
+      #media.paused img { animation-play-state: paused; }
+    </style>
+  </head>
+  <body>
+    <!-- One of these windows sits behind the desktop icons on each screen.
+         scenes.js draws the picture; live.js runs the animation, listens to
+         the music and follows the settings. -->
+    <canvas id="scene"></canvas>
+    <div id="media" hidden></div>
+    <script src="scenes.js"></script>
+    <script src="live.js"></script>
+  </body>
+</html>
