@@ -316,6 +316,13 @@ contextBridge.exposeInMainWorld('deskforge', {
     onUpdate: (listener) => ipcRenderer.on('overlay:update', (_event, scene) => listener(scene)),
   },
 
+  // --- For live wallpaper windows (src/renderer/live-wallpaper) ---
+  live: {
+    getConfig: call('live:get-config'),
+    onConfig: (listener) => ipcRenderer.on('live:config', (_event, config) => listener(config)),
+    report: call('live:report'),
+  },
+
   // --- For the Settings window only (the main process checks this) ---
   settings: {
     get: call('settings:get'),
@@ -340,6 +347,9 @@ contextBridge.exposeInMainWorld('deskforge', {
     updateHotCorners: call('corners:update'),
     tryCornerAction: call('corners:try'),
     updateFocusDim: call('dim:update'),
+    listLiveScenes: call('live:scenes'),
+    updateLiveWallpaper: call('live:update'),
+    getLiveStatus: call('live:status'),
     saveScene: call('scenes:save'),
     deleteScene: call('scenes:delete'),
     runScene: call('scenes:run'),

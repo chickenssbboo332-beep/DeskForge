@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>DeskForge live wallpaper</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor: default; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+    </style>
+  </head>
+  <body>
+    <!-- One of these windows sits behind the desktop icons on each screen.
+         scenes.js draws the picture; live.js runs the animation, listens to
+         the music and follows the settings. -->
+    <canvas id="scene"></canvas>
+    <script src="scenes.js"></script>
+    <script src="live.js"></script>
+  </body>
+</html>

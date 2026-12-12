@@ -13,6 +13,7 @@
 const { LAYOUT_IDS } = require('./snap-layouts');
 const { normalizeScenes } = require('./scenes');
 const { ACTION_IDS: CORNER_ACTION_IDS, DELAYS: CORNER_DELAYS } = require('./hot-corners');
+const { DEFAULTS: LIVE_DEFAULTS, normalizeLiveWallpaper } = require('./live-wallpaper');
 const { STYLE_IDS: TASKBAR_STYLE_IDS, ALIGNMENTS: TASKBAR_ALIGNMENTS } = require('./taskbar-style');
 
 // Bump this when the shape of the settings changes, and add a step to
@@ -144,6 +145,10 @@ const DEFAULTS = Object.freeze({
 
   // Startup scenes: [{ id, name, layout, apps: [{ name, target, zone }] }]
   scenes: [],
+
+  // Live wallpaper: an animated scene behind the desktop icons
+  // (see live-wallpaper.js for the scenes and options).
+  liveWallpaper: LIVE_DEFAULTS,
 
   // Turn off DeskForge's animations. DeskForge also follows the Windows
   // "Animation effects" setting automatically.
@@ -378,6 +383,7 @@ function normalizeSettings(input) {
         : d.focusDim.strength,
     },
     scenes: normalizeScenes(raw.scenes, LAYOUT_IDS),
+    liveWallpaper: normalizeLiveWallpaper(raw.liveWallpaper),
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),
     widgets: {

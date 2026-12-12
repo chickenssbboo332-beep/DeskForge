@@ -93,6 +93,14 @@ function setTaskbarAccent(mode, abgr) {
   return ask(`taskbar ${Number(mode) | 0} ${Number(abgr) >>> 0}`);
 }
 
+// Tuck one of DeskForge's own windows behind the desktop icons (for live
+// wallpapers). Answers 'workerw' or 'progman' (where it went) or 'none'.
+function attachToDesktop(browserWindow) {
+  const handle = browserWindow.getNativeWindowHandle();
+  const id = handle.length >= 8 ? handle.readBigUInt64LE(0) : BigInt(handle.readUInt32LE(0));
+  return ask(`wallpaper ${id}`);
+}
+
 // Press a Windows shortcut: show-desktop, task-view, start, quick-settings,
 // notifications, search or lock.
 const SHORTCUTS = ['show-desktop', 'task-view', 'start', 'quick-settings', 'notifications', 'search', 'lock'];
@@ -124,6 +132,7 @@ module.exports = {
   listWindows,
   moveWindow,
   setTaskbarAccent,
+  attachToDesktop,
   pressShortcut,
   toDip,
   toScreen,

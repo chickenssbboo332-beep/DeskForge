@@ -57,6 +57,28 @@ Open **Settings > Themes** and click a theme. Your wallpaper, Windows light/dark
   ![Windows accent colour and cursor options](docs/windows-look.jpg)
 - **Day and night:** turn on *Switch themes at sunrise and sunset* and pick a daytime and a night-time theme. DeskForge looks up sunrise and sunset for your city (set it in **Settings > General**). If you pick a different theme by hand, DeskForge leaves it alone until the next sunrise or sunset.
 
+### Live wallpaper
+
+Open **Settings > Live** and click a scene. It plays where your wallpaper is, behind your desktop icons, on every screen, so icons, right-click and everything else on the desktop work as normal. Each card shows a small moving preview.
+
+| Scene | What it does |
+| --- | --- |
+| **Aurora** | Ribbons of light ripple over snowy mountains, in your theme's colours |
+| **Living sky** | The real sky where you live: the sun (or moon and stars) crosses it through the day, and rain, snow, fog and thunderstorms follow your real weather |
+| **Pulse** | A ring of light that dances to your music |
+| **Neon drive** | A glowing grid road towards a striped sunset; the grid beats with your music |
+| **Tide** | Layers of waves under the moon; louder music makes bigger waves, and the sky follows the time of day |
+| **Fireflies** | Warm lights drift and blink over a dark forest |
+| **Silk** | Soft colours slowly flowing into each other; the lightest on your PC |
+
+- **React to music (Windows):** scenes move with whatever your PC is playing (Spotify, YouTube, games). DeskForge measures the sound right there on your PC to move the picture; nothing is recorded, saved or sent anywhere. Switch it off under *Options* if you prefer.
+- **Saving power:** the animation rests while a maximised or full-screen app hides the desktop, and (if you like) while a laptop is on battery. *Smoothness* picks 30 or 60 frames a second. With *Reduce motion* on, you get a still picture that is redrawn once a minute.
+- **Switching it off** (also in the tray menu) puts your normal wallpaper straight back.
+
+![Live wallpaper scenes](docs/live-wallpapers.jpg)
+
+![Settings > Live](docs/live-settings.jpg)
+
 ### Profiles and Focus mode
 
 A **profile** changes your theme, the widgets that are on and the dock style all at once. DeskForge comes with three:
@@ -337,6 +359,8 @@ src/
     hot-corner-manager.js  watches the mouse and runs each corner's action
     taskbar-style.js     the colours and modes for each taskbar style
     taskbar-manager.js   restyles the real taskbar and moves its icons
+    live-wallpaper.js    live wallpaper scenes, options, and when to rest
+    live-wallpaper-manager.js  opens a live wallpaper window behind the icons on each screen
   preload/
     preload.js           the safe bridge (window.deskforge) between pages and main
   renderer/              web pages ("renderer processes")
@@ -344,6 +368,7 @@ src/
     settings/            the Settings window
     launcher/            the quick launcher
     overlay/             the see-through screen overlay
+    live-wallpaper/      live wallpapers: scenes.js draws every scene (also used for previews)
 test/                    unit tests, and e2e/smoke.js which drives the real app
 widgets/                 built-in widgets (one folder each)
 themes/                  built-in themes and their wallpapers
@@ -380,6 +405,7 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 - **Focus dimming** follows the active window a few times a second, so it lags a moment behind very fast window switching. Menus and pop-ups that reach outside their window are dimmed too.
 - **Snap zones** don't move windows of apps running as administrator (Windows doesn't let a normal app move them), and very small zones can't shrink a window below the smallest size that app allows.
 - **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.
+- **Live wallpapers** go behind the desktop icons using the same undocumented Windows trick other live wallpaper apps use (the "WorkerW" layer). If Windows doesn't allow it, DeskForge hides the live wallpaper rather than cover your icons, and Settings says so. Reacting to music needs Windows; the scenes still animate without it.
 - The installer isn't code-signed yet, so SmartScreen warns about it, and there are no automatic updates.
 - Each widget runs in its own Chromium process (that's what keeps them apart), so many widgets use a fair amount of memory. Switch off the ones you don't use.
 

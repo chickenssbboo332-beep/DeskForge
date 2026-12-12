@@ -456,6 +456,59 @@ async function waitFor(fn, timeoutMs = 15000) {
     const taskbarOff = await settings.evaluate(() => window.deskforge.settings.updateTaskbar({ style: 'off' }));
     check('the taskbar can go back to Windows\' own', taskbarOff.taskbar.style === 'off');
 
+    // ---- Live wallpaper (Settings > Live) ----
+    const liveScenes = await settings.evaluate(() => window.deskforge.settings.listLiveScenes());
+    check('live wallpaper scenes are listed', liveScenes.length >= 7, liveScenes.map((s) => s.id).join(','));
+    const liveOn = await settings.evaluate(() =>
+      window.deskforge.settings.updateLiveWallpaper({ enabled: true, scene: 'pulse' })
+    );
+    check('the live wallpaper can be switched on', liveOn.enabled && liveOn.scene === 'pulse', JSON.stringify(liveOn));
+    const liveWindow = await waitFor(() => find('live-wallpaper/index.html'));
+    check('a live wallpaper window opens', liveWindow);
+    if (liveWindow) {
+      // Reduce motion is still on from earlier: a still picture, no animation.
+      await waitFor(() => liveWindow.evaluate(() => window.__live.frames > 0));
+      const before = await liveWindow.evaluate(() => window.__live.frames);
+      await sleep(1000);
+      const after = await liveWindow.evaluate(() => window.__live.frames);
+      check('with Reduce motion, the live wallpaper stays still', before > 0 && after - before <= 1, `${before} -> ${after}`);
+      await settings.evaluate(() => window.deskforge.settings.setPreferences({ timeFormat: '24h', reduceMotion: false }));
+      const animating = await waitFor(() =>
+        liveWindow.evaluate(() => window.__live.scene === 'pulse' && window.__live.frames > 10)
+      );
+      check('the live wallpaper animates', animating, JSON.stringify(await liveWindow.evaluate(() => window.__live)));
+      // Every scene draws something (not just a black screen).
+      for (const scene of liveScenes) {
+        await settings.evaluate((id) => window.deskforge.settings.updateLiveWallpaper({ scene: id }), scene.id);
+        await sleep(600); // let the new scene draw a few frames
+        const lit = await waitFor(() =>
+          liveWindow.evaluate((id) => {
+            if (window.__live.scene !== id) return 0;
+            const canvas = document.getElementById('scene');
+            const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+            let count = 0;
+            for (let i = 0; i < data.length; i += 4 * 101) if (data[i] + data[i + 1] + data[i + 2] > 60) count++;
+            return count;
+          }, scene.id)
+        );
+        check(`live scene "${scene.name}" draws`, lit > 0, `${lit} lit samples`);
+      }
+    }
+    const widgetLive = await find('deskforge-widget://clock').evaluate(() =>
+      window.deskforge.settings.updateLiveWallpaper({ enabled: true }).then(() => 'allowed', (e) => e.message)
+    );
+    check('a widget cannot change the live wallpaper', /not allowed/.test(widgetLive), widgetLive);
+    if (process.platform === 'win32') {
+      const liveStatus = await waitFor(async () => {
+        const status = await settings.evaluate(() => window.deskforge.settings.getLiveStatus());
+        return status.screens.every((s) => s.host !== 'pending') ? status : null;
+      });
+      check('Windows: the live wallpaper went behind the desktop icons', liveStatus?.behindIcons, JSON.stringify(liveStatus));
+    }
+    await settings.evaluate(() => window.deskforge.settings.updateLiveWallpaper({ enabled: false }));
+    const liveClosed = await waitFor(() => !find('live-wallpaper/index.html'));
+    check('switching it off closes the live wallpaper', liveClosed);
+
     // ---- Welcome tour ----
     // It has been open over Settings since the first run; now click through it.
     check('the welcome tour shows on first run', await settings.isVisible('#tour'));

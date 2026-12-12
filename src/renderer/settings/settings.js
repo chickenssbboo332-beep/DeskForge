@@ -129,6 +129,7 @@ function showPage(name) {
   });
   // The Desktop page shows things that can change outside Settings.
   if (name === 'desktop') renderDesktop();
+  if (name === 'live') showLiveStatus();
 }
 
 for (const tab of document.querySelectorAll('.tab')) {
@@ -172,6 +173,7 @@ async function renderThemes() {
       }
       renderThemes();
       renderLive();
+      renderLiveWallpaper();
     });
 
     if (!theme.builtIn) {
@@ -1322,6 +1324,174 @@ for (const fact of document.querySelectorAll('.fact')) {
   fact.addEventListener('click', () => showPage(fact.dataset.go));
 }
 
+
+// ---------------------------------------------------------------------------
+// Live wallpaper
+// ---------------------------------------------------------------------------
+// Every scene card has a small moving preview, drawn by the very same code
+// as the real wallpaper (../live-wallpaper/scenes.js). Music scenes get a
+// pretend beat, and Living sky races through a whole day, so you can see
+// what they do. The previews only run while this page is open.
+
+const REACT_LABELS = { music: 'Music', time: 'Time of day', weather: 'Weather', accent: 'Theme colour' };
+let liveScenes = [];
+let livePreviews = []; // { id, canvas, scene }
+let liveAccent = '#4f8cff';
+let liveMode = 'dark';
+let liveWeather = null;
+
+function liveSettingsFrom(settings) {
+  return settings.liveWallpaper;
+}
+
+async function renderLiveWallpaper() {
+  const [settings, themes] = await Promise.all([api.get(), api.listThemes()]);
+  if (!liveScenes.length) liveScenes = await api.listLiveScenes();
+  const theme = themes.find((t) => t.id === settings.activeThemeId) || themes[0];
+  liveAccent = theme?.accent || '#4f8cff';
+  liveMode = theme?.mode || 'dark';
+  const live = liveSettingsFrom(settings);
+
+  $('liveEnabled').checked = live.enabled;
+  $('liveMusic').checked = live.music;
+  $('liveSpeed').value = String(live.speed);
+  $('liveFps').value = String(live.fps);
+  $('livePauseCovered').checked = live.pauseWhenCovered;
+  $('livePauseBattery').checked = live.pauseOnBattery;
+
+  const grid = $('liveGrid');
+  // Build the cards once; after that only the "chosen" mark changes, so
+  // the previews keep running smoothly.
+  if (grid.children.length !== liveScenes.length) {
+    grid.replaceChildren();
+    livePreviews = [];
+    for (const info of liveScenes) {
+      const card = el('button', 'live-card');
+      card.type = 'button';
+      card.dataset.scene = info.id;
+      card.setAttribute('role', 'radio');
+      const canvas = el('canvas', 'live-preview');
+      canvas.setAttribute('aria-hidden', 'true');
+      const meta = el('div', 'live-meta');
+      const title = el('div', 'live-title', info.name);
+      const chips = el('div', 'live-chips');
+      for (const reaction of info.reacts) chips.append(el('span', `chip ${reaction}`, REACT_LABELS[reaction] || reaction));
+      meta.append(title, el('p', 'live-description', info.description), chips);
+      card.append(canvas, meta);
+      card.addEventListener('click', async () => {
+        await updateLive({ scene: info.id, enabled: true }, `${info.name} is on your desktop`);
+      });
+      grid.append(card);
+      livePreviews.push({ id: info.id, canvas, scene: window.DeskForgeScenes.create(info.id), width: 0 });
+    }
+  }
+  for (const card of grid.children) {
+    const chosen = card.dataset.scene === live.scene;
+    card.classList.toggle('active', chosen && live.enabled);
+    card.classList.toggle('chosen', chosen);
+    card.setAttribute('aria-checked', String(chosen));
+  }
+  showLiveStatus();
+}
+
+async function updateLive(changes, message) {
+  try {
+    await api.updateLiveWallpaper(changes);
+    if (message) toast(message);
+  } catch (err) {
+    toast(`Couldn't change the live wallpaper: ${friendlyError(err)}`);
+  }
+  renderLiveWallpaper();
+  // The status (behind the icons? listening?) settles a moment later.
+  setTimeout(showLiveStatus, 2500);
+}
+
+async function showLiveStatus() {
+  const status = await api.getLiveStatus();
+  const settings = await api.get();
+  const live = settings.liveWallpaper;
+  const name = liveScenes.find((s) => s.id === live.scene)?.name || 'Live wallpaper';
+  let text;
+  if (!status.on) text = 'Off. Your normal wallpaper is showing.';
+  else if (status.failed)
+    text = "DeskForge couldn't get behind your desktop icons on this PC, so the live wallpaper is hidden rather than covering them. Switch it off and on again, or restart Explorer, to try again.";
+  else if (status.screens.some((s) => s.paused))
+    text = `${name} is resting while an app fills the screen${status.screens.some((s) => s.reason === 'battery') ? ' or the PC is on battery' : ''}.`;
+  else text = `${name} is playing on ${status.screens.length} screen${status.screens.length === 1 ? '' : 's'}.`;
+  $('liveStatus').textContent = text;
+
+  let music = 'Scenes move with whatever your PC is playing. The sound is only measured on your PC, never recorded or sent anywhere.';
+  if (live.music && status.on && status.music.music === 'listening') music = 'Listening: play some music and watch the scene move. The sound never leaves your PC.';
+  if (live.music && status.on && status.music.music === 'unavailable')
+    music = settings.platform === 'win32'
+      ? `Couldn't hear your PC's sound (${status.music.detail || 'no sound device'}). The scene still animates without it.`
+      : 'Reacting to music works on Windows. The scene still animates here without it.';
+  $('liveMusicNote').textContent = music;
+}
+
+$('liveEnabled').addEventListener('change', (event) =>
+  updateLive({ enabled: event.target.checked }, event.target.checked ? 'Live wallpaper on' : 'Live wallpaper off, normal wallpaper back')
+);
+$('liveMusic').addEventListener('change', (event) => updateLive({ music: event.target.checked }));
+$('liveSpeed').addEventListener('change', (event) => updateLive({ speed: Number(event.target.value) }));
+$('liveFps').addEventListener('change', (event) => updateLive({ fps: Number(event.target.value) }));
+$('livePauseCovered').addEventListener('change', (event) => updateLive({ pauseWhenCovered: event.target.checked }));
+$('livePauseBattery').addEventListener('change', (event) => updateLive({ pauseOnBattery: event.target.checked }));
+
+// A pretend song for the previews: a beat twice a second, with a melody.
+function demoAudio(t) {
+  const beatPhase = (t * 2) % 1;
+  const bass = Math.max(0, 1 - beatPhase * 3) * 0.8 + 0.1;
+  const spectrum = new Float32Array(64);
+  for (let i = 0; i < 64; i++) {
+    spectrum[i] = Math.max(0, (1 - i / 64) * (0.35 + 0.3 * Math.sin(t * 3 + i * 0.4)) + (i < 8 ? bass * 0.6 : 0));
+  }
+  return { level: 0.35 + bass * 0.3, bass, mid: 0.4, high: 0.3, beat: beatPhase < 0.05 ? 1 : 0, spectrum };
+}
+
+let liveStart = performance.now();
+let liveLast = 0;
+function drawLivePreviews(now) {
+  requestAnimationFrame(drawLivePreviews);
+  if (!$('page-live').classList.contains('active') || document.hidden) return;
+  if (now - liveLast < 1000 / 30 - 2) return;
+  const dt = liveLast ? Math.min(0.1, (now - liveLast) / 1000) : 1 / 30;
+  liveLast = now;
+  const t = 30 + (now - liveStart) / 1000;
+  const reduce = document.documentElement.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const preview of livePreviews) {
+    const width = Math.round(preview.canvas.clientWidth);
+    const height = Math.round(preview.canvas.clientHeight);
+    if (!width || !height) continue;
+    if (preview.width !== width || preview.height !== height) {
+      preview.canvas.width = width;
+      preview.canvas.height = height;
+      preview.scene.resize(width, height);
+      preview.width = width;
+      preview.height = height;
+      preview.drawn = false;
+    }
+    if (reduce && preview.drawn) continue;
+    preview.drawn = true;
+    // Living sky and Tide race through a day: one hour every second.
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    const timeLapse = ['sky', 'tide'].includes(preview.id);
+    preview.scene.draw(preview.canvas.getContext('2d'), {
+      t,
+      dt,
+      accent: liveAccent,
+      mode: liveMode,
+      audio: demoAudio(t),
+      // The sky preview also cycles through the weather.
+      weather: preview.id === 'sky' ? { sky: ['clear', 'partly-cloudy', 'rain', 'snow', 'storm', 'fog'][Math.floor(t / 8) % 6] } : liveWeather,
+      sun: { sunrise: day.getTime() + 7 * 3600e3, sunset: day.getTime() + 19 * 3600e3 },
+      now: timeLapse ? day.getTime() + ((t * 3600e3) % 86400e3) : Date.now(),
+    });
+  }
+}
+requestAnimationFrame(drawLivePreviews);
+
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
@@ -1329,6 +1499,7 @@ for (const fact of document.querySelectorAll('.fact')) {
 function renderAll() {
   renderLive();
   renderThemes();
+  renderLiveWallpaper();
   renderProfiles();
   renderWidgets();
   renderDock();

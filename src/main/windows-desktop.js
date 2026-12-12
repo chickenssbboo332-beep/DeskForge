@@ -71,6 +71,30 @@ async function setWallpaper(imagePath) {
   await powershell(WALLPAPER_SCRIPT, { DF_WALLPAPER: imagePath });
 }
 
+// After a live wallpaper closes, Windows can keep showing its last frame.
+// Setting the same wallpaper again makes Windows paint the desktop afresh.
+const REPAINT_SCRIPT = `
+Add-Type -TypeDefinition @"
+using System.Runtime.InteropServices;
+using System.Text;
+public class DeskForgeRepaint {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  public static extern int SystemParametersInfo(int action, int param, StringBuilder value, int flags);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  public static extern int SystemParametersInfo(int action, int param, string value, int flags);
+}
+"@
+$current = New-Object System.Text.StringBuilder 520
+# 115 = SPI_GETDESKWALLPAPER, 20 = SPI_SETDESKWALLPAPER
+[DeskForgeRepaint]::SystemParametersInfo(115, 520, $current, 0) | Out-Null
+[DeskForgeRepaint]::SystemParametersInfo(20, 0, $current.ToString(), 0) | Out-Null
+`;
+
+async function repaintWallpaper() {
+  if (!isWindows) return;
+  await powershell(REPAINT_SCRIPT);
+}
+
 // ---------------------------------------------------------------------------
 // Light / dark mode
 // ---------------------------------------------------------------------------
@@ -263,6 +287,7 @@ function stopHelpers() {
 module.exports = {
   isWindows,
   setWallpaper,
+  repaintWallpaper,
   setDarkMode,
   regQuery,
   regWrite,

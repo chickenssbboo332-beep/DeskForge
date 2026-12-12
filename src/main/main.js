@@ -43,6 +43,8 @@ const taskbar = require('./taskbar-manager');
 const hotCorners = require('./hot-corner-manager');
 const focusDim = require('./focus-dim-manager');
 const scenes = require('./scene-manager');
+const liveWallpaper = require('./live-wallpaper-manager');
+const { SCENES: LIVE_SCENES } = require('./live-wallpaper');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
 
@@ -90,7 +92,7 @@ app.on('before-quit', (event) => {
   if (quitting) return;
   event.preventDefault();
   quitting = true;
-  taskbar.beforeQuit().finally(() => app.quit());
+  Promise.allSettled([taskbar.beforeQuit(), liveWallpaper.beforeQuit()]).finally(() => app.quit());
 });
 
 // Give keyboard shortcuts back to Windows when DeskForge quits.
@@ -138,6 +140,7 @@ function start() {
   snap.init({ accent: () => themes.getActiveTheme()?.accent });
   taskbar.init({ theme: () => themes.getActiveTheme() });
   focusDim.refresh();
+  liveWallpaper.init({ theme: () => themes.getActiveTheme() });
   hotCorners.init({
     openLauncher: () => launcher.show(),
     toggleFocusDim: () => {
@@ -162,8 +165,9 @@ function start() {
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send('theme:changed', { id, name, mode, accent });
     }
-    // A tinted taskbar follows the theme colour.
+    // A tinted taskbar follows the theme colour, and so do live wallpapers.
     taskbar.refresh().catch(() => {});
+    liveWallpaper.broadcast();
   });
 
   // Screens added, removed or resized: move the dock, and bring back any
@@ -176,6 +180,7 @@ function start() {
       dock.refreshDock();
       widgets.rescueOffscreen();
       overlay.pruneDisplays();
+      liveWallpaper.refresh();
     }, 800);
   };
   screen.on('display-added', onDisplaysChanged);
@@ -313,6 +318,16 @@ function updateTrayMenu() {
             },
           ]
         : []),
+      {
+        label: 'Live wallpaper',
+        type: 'checkbox',
+        checked: settings.liveWallpaper.enabled,
+        click: (item) => {
+          store.update({ liveWallpaper: { enabled: item.checked } });
+          liveWallpaper.refresh();
+          if (settingsWindow) settingsWindow.webContents.send('settings:changed');
+        },
+      },
       { label: 'Profile', submenu: profileItems.length ? profileItems : [{ label: 'No profiles', enabled: false }] },
       { label: 'Theme', submenu: themeItems },
       {
@@ -394,6 +409,7 @@ function openSettings(page) {
 //   'dock'     -> the dock and the Settings window
 //   'settings' -> only the Settings window
 //   'launcher' -> only the quick launcher
+//   'live'     -> only live wallpaper windows (the handler also gets the event)
 function handle(channel, allowed, handler) {
   ipcMain.handle(channel, (event, ...args) => {
     const sender = event.sender;
@@ -401,14 +417,16 @@ function handle(channel, allowed, handler) {
     const isDock = dock.getWindow() && sender === dock.getWindow().webContents;
     const isWidget = widgets.getWindows().some((win) => win.webContents === sender);
     const isLauncher = launcher.getWindow() && sender === launcher.getWindow().webContents;
+    const isLive = liveWallpaper.getWindows().some((win) => win.webContents === sender);
     const ok =
       allowed === 'any' ||
+      (allowed === 'live' && isLive) ||
       (allowed === 'launcher' && isLauncher) ||
       (allowed === 'widget' && isWidget) ||
       (allowed === 'dock' && (isDock || isSettings)) ||
       (allowed === 'settings' && isSettings);
     if (!ok) throw new Error(`DeskForge: "${channel}" is not allowed from this window`);
-    return allowed === 'widget' ? handler(event, ...args) : handler(...args);
+    return allowed === 'widget' || allowed === 'live' ? handler(event, ...args) : handler(...args);
   });
 }
 
@@ -464,6 +482,10 @@ function registerIpcHandlers() {
   handle('data:media-control', 'any', (action) => {
     if (['toggle', 'next', 'previous'].includes(action)) return desktop.mediaControl(action);
   });
+
+  // --- Live wallpaper windows ---
+  handle('live:get-config', 'live', (event) => liveWallpaper.getConfigFor(event.sender));
+  handle('live:report', 'live', (event, info) => liveWallpaper.report(event.sender, info));
 
   // --- The dock ---
   handle('dock:get-items', 'dock', () => dock.getItemsWithIcons());
@@ -525,6 +547,19 @@ function registerIpcHandlers() {
     updateTrayMenu();
     return store.get().focusDim;
   });
+
+  // Live wallpapers (Settings > Live)
+  handle('live:scenes', 'settings', () =>
+    Object.entries(LIVE_SCENES).map(([id, scene]) => ({ id, ...scene }))
+  );
+  handle('live:update', 'settings', (changes) => {
+    const keys = ['enabled', 'scene', 'speed', 'music', 'fps', 'pauseWhenCovered', 'pauseOnBattery'];
+    store.update({ liveWallpaper: onlyKeys(changes, keys) });
+    liveWallpaper.refresh();
+    updateTrayMenu();
+    return store.get().liveWallpaper;
+  });
+  handle('live:status', 'settings', () => liveWallpaper.getStatus());
 
   // Startup scenes (Settings > Desktop)
   handle('scenes:save', 'settings', (scene) => {
@@ -648,6 +683,7 @@ function registerIpcHandlers() {
     const location = await data.findCity(cityName);
     store.update({ location });
     themes.startAutoSwitch(); // sunset time depends on where you are
+    liveWallpaper.refreshWeather();
     reloadWidgetData();
     return location;
   });
@@ -661,6 +697,7 @@ function registerIpcHandlers() {
     const { timeFormat, reduceMotion } = changes || {};
     store.update({ timeFormat, reduceMotion });
     broadcastPreferences();
+    liveWallpaper.broadcast();
   });
   handle('app:set-start-at-login', 'settings', (enabled) => {
     app.setLoginItemSettings({ openAtLogin: Boolean(enabled), args: LOGIN_ARGS });

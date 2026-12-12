@@ -11,6 +11,8 @@
 //   move <id> <x> <y> <w> <h>  -> put a window exactly there (screen pixels)
 //   taskbar <mode> <colour>    -> make the taskbar clear / tinted / blurred
 //   keys <name>                -> press a Windows shortcut (e.g. show-desktop)
+//   wallpaper <id>             -> tuck a DeskForge window behind the desktop
+//                                 icons, for live wallpapers
 //
 // Every answer is one line of JSON: {"ok":true,"value":...}.
 //
@@ -90,6 +92,14 @@ public static class DeskForgeWindows
     [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] static extern bool LockWorkStation();
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string className, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);
+    [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr child, IntPtr parent);
+    [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr hwnd);
+    [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr hwnd, ref POINT point);
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint key, byte alpha, uint flags);
 
     const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
     const int DWMWA_CLOAKED = 14;
@@ -126,6 +136,9 @@ public static class DeskForgeWindows
             case "taskbar":
                 if (parts.Length < 3) return Error("taskbar needs a mode and a colour");
                 return Ok(Taskbar(int.Parse(parts[1]), (int)uint.Parse(parts[2])).ToString());
+            case "wallpaper":
+                if (parts.Length < 2) return Error("wallpaper needs a window id");
+                return Ok(Quote(Wallpaper(ParseHandle(parts[1]))));
             case "keys":
                 if (parts.Length < 2) return Error("keys needs a name");
                 return Ok(Keys(parts[1]) ? "true" : "false");
@@ -302,6 +315,77 @@ public static class DeskForgeWindows
             return true;
         }, IntPtr.Zero);
         return changed;
+    }
+
+    // ---- wallpaper --------------------------------------------------------
+
+    // Live wallpapers: put one of DeskForge's own windows BEHIND the desktop
+    // icons, where the wallpaper normally is. This is the same trick other
+    // live wallpaper apps use:
+    //
+    //   1. Send Progman (the desktop) the undocumented message 0x052C. That
+    //      asks Windows to split the desktop into two layers: the icons, and
+    //      a "WorkerW" window under them that normally paints the wallpaper.
+    //   2. Make our window a child of that bottom layer.
+    //
+    // Windows 11 24H2 changed where the WorkerW lives (it is now inside
+    // Progman), so both layouts are handled. The answer says which one was
+    // used: "workerw", "progman", or "none" if neither could be found.
+    // The window keeps its place on screen.
+    static string Wallpaper(IntPtr hwnd)
+    {
+        if (!IsWindow(hwnd)) return "none";
+        IntPtr progman = FindWindow("Progman", null);
+        if (progman == IntPtr.Zero) return "none";
+        IntPtr ignored;
+        SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0, 1000, out ignored);
+        SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out ignored);
+
+        RECT screenRect;
+        GetWindowRect(hwnd, out screenRect);
+
+        // Windows 11 24H2 and later: Progman holds both the icons
+        // (SHELLDLL_DefView) and the WorkerW. Our window goes between them.
+        IntPtr innerWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+        if (innerWorker != IntPtr.Zero)
+        {
+            IntPtr icons = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+            // Children of Progman must be "layered" to be drawn here; alpha 255 = fully visible.
+            SetWindowLong(hwnd, GWL_EXSTYLE, GetWindowLong(hwnd, GWL_EXSTYLE) | 0x80000);
+            SetLayeredWindowAttributes(hwnd, 0, 255, 0x2);
+            SetParent(hwnd, progman);
+            PlaceInParent(hwnd, progman, screenRect, icons);
+            SetWindowPos(innerWorker, hwnd, 0, 0, 0, 0, 0x1 | 0x2 | SWP_NOACTIVATE);
+            return GetParent(hwnd) == progman ? "progman" : "none";
+        }
+
+        // Windows 10 and Windows 11 before 24H2: the WorkerW is a top-level
+        // window just after the one that holds the icons.
+        IntPtr worker = IntPtr.Zero;
+        EnumWindows(delegate (IntPtr top, IntPtr unused)
+        {
+            if (FindWindowEx(top, IntPtr.Zero, "SHELLDLL_DefView", null) != IntPtr.Zero)
+            {
+                worker = FindWindowEx(IntPtr.Zero, top, "WorkerW", null);
+            }
+            return true;
+        }, IntPtr.Zero);
+        if (worker == IntPtr.Zero) return "none";
+        SetParent(hwnd, worker);
+        PlaceInParent(hwnd, worker, screenRect, IntPtr.Zero);
+        return GetParent(hwnd) == worker ? "workerw" : "none";
+    }
+
+    // A child window's position is measured from its parent's corner, so
+    // turn the screen position into one inside the parent.
+    static void PlaceInParent(IntPtr hwnd, IntPtr parent, RECT screenRect, IntPtr below)
+    {
+        POINT corner = new POINT();
+        corner.X = screenRect.Left;
+        corner.Y = screenRect.Top;
+        ScreenToClient(parent, ref corner);
+        uint flags = SWP_NOACTIVATE | (below == IntPtr.Zero ? SWP_NOZORDER : 0);
+        SetWindowPos(hwnd, below, corner.X, corner.Y, screenRect.Right - screenRect.Left, screenRect.Bottom - screenRect.Top, flags);
     }
 
     // ---- keys -------------------------------------------------------------
