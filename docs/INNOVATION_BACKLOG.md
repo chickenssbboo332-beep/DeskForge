@@ -1,0 +1,25 @@
+# Innovation backlog
+
+Ideas for making DeskForge more useful, ranked roughly by value for effort.
+Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **Deferred** or **Rejected**, with a reason.
+
+| # | Idea | User benefit | Effort | Risk | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Widget right-click menu (size, opacity, lock, hide) | Customise a widget without hunting through Settings | S | Low | Implemented (PR 1) |
+| 2 | Dock auto-hide | More screen space; dock appears at the edge | S | Low (needs Windows mouse test) | Implemented (PR 1) |
+| 3 | 12/24h clock and reduce motion | Personal preference and accessibility | S | Low | Implemented (PR 1) |
+| 4 | Backup and restore | Safe experimenting, moving to a new PC | S | Low | Implemented (PR 1) |
+| 5 | More widgets: calendar, sticky notes, focus timer | Daily usefulness; shows off per-widget storage | M | Low | Accepted |
+| 6 | Widget starter template + validator (`npm run new-widget`, `npm run check-widgets`) | Makes "anyone can make a widget" real | S | Low | Accepted |
+| 7 | Desktop profiles ("Study", "Gaming", "Focus") saving theme + widgets + dock | One click to change the whole desktop for what you're doing | M | Low | Accepted |
+| 8 | Accent colour suggested from the wallpaper | Custom themes look good with no colour skills | S | Low | Accepted |
+| 9 | Quick launcher / command palette (global shortcut) | Keyboard users open apps, themes, profiles and settings fast | M | Medium (shortcut conflicts) | Accepted |
+| 10 | Long-running Now Playing helper | Less CPU than a PowerShell process every 4 s (QA-015) | M | Medium (WinRT in PowerShell) | Deferred: needs real Windows testing with music apps |
+| 11 | Installer and auto-update (electron-builder) | People can install without Node.js | M | Medium; publishing needs Angad's approval | Deferred: releasing needs approval |
+| 12 | Accent colour for Windows itself | Theme reaches the taskbar and Start | M | High: undocumented registry keys, needs Explorer refresh | Deferred: against the "no brittle registry hacks" rule unless isolated and reversible |
+| 13 | Cursor themes | Completes the theme pillar | M | High: registry + `SPI_SETCURSORS`, must back up and restore the user's scheme | Deferred, same reason as 12 |
+| 14 | Dock on every monitor / chosen monitor | Multi-monitor users | M | Medium | Deferred: needs hardware to test |
+| 15 | Running-app indicators in the dock | Know what's open | L | High: needs native window enumeration | Deferred |
+| 16 | Online widget gallery | Share widgets easily | L | High: downloading untrusted code needs signing/permissions | Deferred until local install flow is solid |
+| 17 | Diagnostics export (redacted) | Easier bug reports | S | Low | Accepted (later) |
+| 18 | Telemetry / usage tracking | – | – | Privacy | Rejected: not wanted, against product guardrails |

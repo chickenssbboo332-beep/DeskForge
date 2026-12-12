@@ -1,0 +1,38 @@
+# QA log
+
+Severity follows the Bug Hunter & QA guide: Blocker, Critical, High, Medium, Low.
+"Retest" says how the fix was checked.
+
+| ID | Title | Severity | Status | Fix / retest |
+| --- | --- | --- | --- | --- |
+| QA-001 | Unreadable settings.json is silently replaced with defaults (user data loss) | High | Fixed | Reproduced with the 0.1 code (file overwritten, original text gone). Now backed up to `settings.broken-<time>.json`; test `store: an unreadable settings file is backed up` |
+| QA-002 | Widgets loaded from `file://` could load any local file (images, media) into the widget | Medium | Fixed | `deskforge-widget://` scheme + CSP + path check; smoke test refuses `../package.json` (404) and `file:///etc/hosts` |
+| QA-003 | Dock and Settings had no `window.open` handler; no permission handler anywhere | Medium | Fixed | Global `web-contents-created` rules and deny-all permission handler in `main.js` |
+| QA-004 | Dock accepted any link scheme, including `javascript:` and `file:` | Medium | Fixed | `isSafeLink`; unit test + smoke test |
+| QA-005 | Theme updates sent the wallpaper's full local path to every widget | Low | Fixed | Broadcast only `{id, name, mode, accent}`; smoke test checks widgets get no `wallpaper` |
+| QA-006 | Sunrise/sunset wrong when the city's time zone differs from the PC's (times parsed as local) | Medium | Fixed | Open-Meteo `timeformat=unixtime`; test `weather: asks for unix times` |
+| QA-007 | Widget saved on a monitor that is later unplugged opens off-screen and can't be reached | High | Fixed (logic) | `isVisibleOnScreens` + display-change listener; unit tests. Needs a real multi-monitor retest |
+| QA-008 | Custom theme whose wallpaper file was moved/deleted sets an invalid wallpaper | Medium | Fixed | `applyTheme` checks the file exists and reports a problem instead |
+| QA-009 | Weather/city requests had no timeout | Low | Fixed | `AbortSignal.timeout(10000)` |
+| QA-010 | Polar day/night (no sunrise/sunset) would compare against invalid dates | Low | Fixed | Falls back to 07:00/19:00; test `sun: missing times` |
+| QA-011 | Default widget stacking overlapped widgets of different heights | Low | Fixed | Stack by real heights; visible in screenshots |
+| QA-012 | Widgets showed a scrollbar | Low | Fixed | `overflow: hidden`; visible in screenshots |
+| QA-013 | Clock wrapped "AM" onto a second line in 12-hour locales | Low | Fixed | `formatToParts` layout; screenshot |
+| QA-014 | Theme delete button couldn't be reached with the keyboard | Medium (accessibility) | Fixed | `role="button"`, `tabindex`, Enter/Space |
+| QA-015 | Now Playing starts a PowerShell process every 4 s while the widget is on | Medium (performance) | Open | Needs a long-running helper process; see backlog |
+| QA-016 | Win+D (show desktop) hides widgets | Low | Open (Windows behaviour) | Documented in README |
+| QA-017 | Dock click-through relies on mouse forwarding that Linux doesn't support | Low | Open (platform limit) | Windows is the target; documented |
+
+## Checks run
+
+- `npm run lint`: pass (Linux, Windows CI).
+- `npm test`: 36/36 pass (Linux, Windows CI).
+- `npm run test:e2e`: 20/20 on Linux (Windows-only checks skipped), 25/25 on Windows CI.
+
+## Checks not run, and why
+
+- Real Windows 10/11 desktop: no such machine available overnight. CI runs Windows Server.
+- Multi-monitor, high-DPI, sleep/resume, long sessions: no hardware.
+- Live weather: Open-Meteo is blocked in the development sandbox (it runs fine in CI's network, but the
+  smoke test doesn't call it to stay independent of the internet).
+- Playing a real song for Now Playing: no media session on CI.

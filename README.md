@@ -14,7 +14,7 @@
 
 ![The Settings window](docs/settings.jpg)
 
-> **Status: early version (0.1).** It works, but expect rough edges. Windows 10 and 11 are the main target. It also starts on macOS and Linux for development, but there it can't change your wallpaper or dark mode, and Now Playing only works on Windows.
+> **Status: early version (0.2).** It works, but expect rough edges. Windows 10 and 11 are the main target. The automated checks run on Windows (GitHub Actions) and Linux; it hasn't yet been tried on many real Windows PCs, so please report problems. It also starts on macOS and Linux for development, but there it can't change your wallpaper or dark mode, and Now Playing only works on Windows.
 
 ---
 
@@ -44,6 +44,8 @@ Open **Settings > Themes** and click a theme. Your wallpaper, Windows light/dark
 
 Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with the mouse and DeskForge remembers where you put it.
 
+**Right-click any widget** to change its size or opacity, lock all widgets in place (so clicks don't move them), reload it or hide it. Size and opacity are also in **Settings > Widgets**.
+
 | Widget | What it shows |
 | --- | --- |
 | Clock | Time, date and a greeting |
@@ -60,8 +62,19 @@ In **Settings > Dock** you can:
 - add programs and shortcuts with **Add apps…**, or drag files straight onto the dock
 - add links such as `https://youtube.com` or `ms-settings:` (Windows Settings)
 - reorder and remove items
+- turn on **Hide automatically**: the dock slides away and comes back when your mouse touches the screen edge
 
 Tip: if you want the DeskForge dock to replace the taskbar, set the Windows taskbar to hide automatically (right-click the taskbar > Taskbar settings > *Automatically hide the taskbar*).
+
+---
+
+### General
+
+In **Settings > General** you can set your city (for weather and sunset times), °C or °F, a 12- or 24-hour clock, **Reduce motion** (DeskForge also follows the Windows *Animation effects* setting), and starting DeskForge when you sign in.
+
+**Backup:** save all your settings (themes you made, widget layout, dock apps) to a file and restore them later or on another PC. Before restoring, DeskForge keeps a copy of your current settings in its `backups` folder.
+
+If your `settings.json` ever gets damaged, DeskForge starts fresh but keeps the old file as `settings.broken-<time>.json`, so nothing is lost.
 
 ---
 
@@ -156,6 +169,18 @@ Widgets can't use Node.js (for your safety, a widget can't read your files or st
 | `deskforge.mediaControl('toggle' / 'next' / 'previous')` | controls the music |
 | `await deskforge.getTheme()` | `{ name, mode, accent, ... }` |
 | `deskforge.onThemeChange(theme => { ... })` | runs your function when the theme changes |
+| `deskforge.formatTime(date)` | a time string in the user's 12h/24h choice |
+| `await deskforge.getPreferences()` / `deskforge.onPreferencesChange(fn)` | `{ timeFormat, reduceMotion, temperatureUnit, widgetsLocked }` |
+
+Each widget also gets its own `localStorage`, separate from every other widget, so it can remember things (like notes) between restarts.
+
+### What widgets can and can't do
+
+Widgets can be written by anyone, so DeskForge keeps each one in a box:
+
+- A widget loads from its own address, `deskforge-widget://<folder-name>/`, and can only load files from its own folder.
+- It can load images, fonts and data from `https://` websites, but not files from your computer.
+- It has no Node.js, can't change settings, can't open programs, and can't ask for the camera, microphone or location.
 
 Made a widget you're proud of? Open a pull request that adds it to the `widgets/` folder.
 
@@ -184,7 +209,10 @@ DeskForge is built with [Electron](https://www.electronjs.org), which lets you m
 src/
   main/                  runs in Node.js ("main process"), can touch the computer
     main.js              starts everything: tray icon, windows, and IPC messages
-    settings-store.js    loads and saves settings.json
+    settings-schema.js   what settings look like, and how to repair bad values
+    settings-store.js    loads and saves settings.json safely
+    validation.js        checks for theme files, widget manifests, links, screens
+    backup.js            save and restore settings backups
     theme-manager.js     applies themes and runs the sunrise/sunset switch
     widget-manager.js    finds widgets and opens a window for each one
     dock-manager.js      the dock window and its list of apps
@@ -195,6 +223,7 @@ src/
   renderer/              web pages ("renderer processes")
     dock/                the dock
     settings/            the Settings window
+test/                    unit tests, and e2e/smoke.js which drives the real app
 widgets/                 built-in widgets (one folder each)
 themes/                  built-in themes and their wallpapers
 assets/                  app and tray icons
@@ -203,11 +232,21 @@ assets/                  app and tray icons
 A few ideas that are worth knowing if you're new to Electron:
 
 - **Main vs renderer.** Pages (widgets, the dock, Settings) can't touch your computer. They send a message (IPC) to the main process, which does the work. See `registerIpcHandlers()` in `src/main/main.js`.
-- **Security.** Widgets are written by anyone, so in `main.js` every IPC message says which windows may send it. A widget can read the weather but can't change your settings or open programs.
+- **Security.** Widgets are written by anyone, so in `main.js` every IPC message says which windows may send it. A widget can read the weather but can't change your settings or open programs. Widgets also load from their own `deskforge-widget://` address (see `widget-manager.js`).
 - **See-through windows.** Widgets and the dock are frameless, transparent windows. The dock window is as wide as the screen, but clicks on its empty parts pass through to whatever is behind it (`setIgnoreMouseEvents`).
 - **Talking to Windows.** Electron can't change the wallpaper or dark mode itself, so `windows-desktop.js` uses built-in Windows tools (`reg.exe` and PowerShell).
 
-Run `npm run lint` to check every JavaScript file for syntax errors.
+### Checks
+
+```bash
+npm run lint       # syntax check for every JavaScript file
+npm test           # unit tests (settings, validation, weather parsing, backups)
+npm run test:e2e   # starts the real app and checks windows, widget isolation, themes and settings
+```
+
+`test:e2e` uses a temporary settings folder. On Windows it really changes your wallpaper and dark mode while it runs (it switches back to the Ember theme at the end). GitHub Actions runs all three on Windows and Linux for every pull request.
+
+Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), [ideas backlog](docs/INNOVATION_BACKLOG.md).
 
 ## Known limitations
 
@@ -215,6 +254,7 @@ Run `npm run lint` to check every JavaScript file for syntax errors.
 - **Now Playing** starts a short PowerShell command every few seconds while the widget is on. It works, but a long-running helper would be lighter.
 - Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
 - The dock only appears on your **main screen**.
+- **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.
 - There's no installer yet: you run it with `npm start`.
 
 ## Roadmap ideas
