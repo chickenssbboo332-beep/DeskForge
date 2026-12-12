@@ -28,6 +28,7 @@ const desktop = require('./windows-desktop');
 const backup = require('./backup');
 const { createProfileManager } = require('./profile-manager');
 const { extractPalette } = require('./palette');
+const launcher = require('./launcher-manager');
 
 // Desktop profiles change the theme, widgets and dock together.
 const profiles = createProfileManager(store, {
@@ -45,6 +46,8 @@ const TRAY_ICON = path.join(__dirname, '..', '..', 'assets', 'tray-icon.png');
 
 let tray = null;
 let settingsWindow = null;
+// Whether the quick launcher's keyboard shortcut could be registered.
+let launcherStatus = { ok: true, shortcut: '' };
 
 // For testing (and "portable" use) the settings folder can be moved by
 // setting the DESKFORGE_USER_DATA environment variable.
@@ -65,6 +68,12 @@ if (!app.requestSingleInstanceLock()) {
 // DeskForge lives in the tray, so closing every window must not quit it.
 app.on('window-all-closed', () => {});
 
+// Give keyboard shortcuts back to Windows when DeskForge quits.
+app.on('will-quit', () => {
+  const { globalShortcut } = require('electron');
+  globalShortcut.unregisterAll();
+});
+
 function start() {
   // Windows uses this id for notifications and taskbar grouping.
   app.setAppUserModelId('com.deskforge.app');
@@ -79,6 +88,24 @@ function start() {
   widgets.reloadWidgets();
   dock.refreshDock();
   themes.startAutoSwitch();
+  launcherStatus = launcher.init({
+    dockItems: () => dock.getItemsWithIcons(),
+    launchDockItem: (index) => dock.launchItem(index),
+    themes: () => themes.listThemes(),
+    applyTheme: (id) => themes.applyTheme(id).then(updateTrayMenu),
+    profiles: () => store.get().profiles,
+    applyProfile: (id) => profiles.applyProfile(id),
+    undoProfile: () => profiles.undo(),
+    setFocusMode: (on) => profiles.setFocusMode(on),
+    openSettings: (page) => openSettings(page),
+    reloadWidgets: () => widgets.reloadWidgets(),
+    toggleDock: () => {
+      store.update({ dock: { enabled: !store.get().dock.enabled } });
+      dock.refreshDock();
+      updateTrayMenu();
+    },
+  });
+  if (!launcherStatus.ok) console.warn(`[DeskForge] Quick launcher shortcut: ${launcherStatus.error}`);
 
   // When a theme changes, tell every open window so it can restyle itself.
   themes.events.on('theme-applied', ({ id, name, mode, accent }) => {
@@ -185,6 +212,7 @@ function updateTrayMenu() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'DeskForge Settings', click: () => openSettings() },
+      { label: 'Quick launcher', click: () => launcher.show() },
       { type: 'separator' },
       ...(hasFocusProfile
         ? [
@@ -218,10 +246,12 @@ function updateTrayMenu() {
 // Settings window
 // ---------------------------------------------------------------------------
 
-function openSettings() {
+// `page` (optional) opens a section, e.g. 'widgets'.
+function openSettings(page) {
   if (settingsWindow) {
     settingsWindow.show();
     settingsWindow.focus();
+    if (page) settingsWindow.webContents.send('settings:open-page', page);
     return;
   }
   settingsWindow = new BrowserWindow({
@@ -240,7 +270,10 @@ function openSettings() {
       sandbox: true,
     },
   });
-  settingsWindow.once('ready-to-show', () => settingsWindow.show());
+  settingsWindow.once('ready-to-show', () => {
+    settingsWindow.show();
+    if (page) settingsWindow.webContents.send('settings:open-page', page);
+  });
   settingsWindow.on('closed', () => (settingsWindow = null));
   settingsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'settings', 'index.html'));
 }
@@ -256,14 +289,17 @@ function openSettings() {
 //   'widget'   -> only widgets (the handler also gets the event, to know which)
 //   'dock'     -> the dock and the Settings window
 //   'settings' -> only the Settings window
+//   'launcher' -> only the quick launcher
 function handle(channel, allowed, handler) {
   ipcMain.handle(channel, (event, ...args) => {
     const sender = event.sender;
     const isSettings = settingsWindow && sender === settingsWindow.webContents;
     const isDock = dock.getWindow() && sender === dock.getWindow().webContents;
     const isWidget = widgets.getWindows().some((win) => win.webContents === sender);
+    const isLauncher = launcher.getWindow() && sender === launcher.getWindow().webContents;
     const ok =
       allowed === 'any' ||
+      (allowed === 'launcher' && isLauncher) ||
       (allowed === 'widget' && isWidget) ||
       (allowed === 'dock' && (isDock || isSettings)) ||
       (allowed === 'settings' && isSettings);
@@ -316,6 +352,7 @@ function registerIpcHandlers() {
   handle('settings:get', 'settings', () => ({
     ...store.get(),
     recoveredBackup: Boolean(store.getRecoveredBackup()),
+    launcherStatus,
     startAtLogin: app.getLoginItemSettings().openAtLogin,
     platform: process.platform,
     version: app.getVersion(),
@@ -424,6 +461,17 @@ function registerIpcHandlers() {
   handle('dock:add-link', 'settings', (name, url) => dock.addLink(String(name || ''), String(url || '')));
   handle('dock:remove-item', 'settings', (index) => dock.removeItem(index));
   handle('dock:move-item', 'settings', (index, direction) => dock.moveItem(index, direction));
+
+  // --- Quick launcher ---
+  handle('launcher:search', 'launcher', (query) => launcher.searchItems(query));
+  handle('launcher:run', 'launcher', (id) => launcher.run(id));
+  handle('launcher:hide', 'launcher', () => launcher.hide());
+  handle('launcher:open', 'settings', () => launcher.show());
+  handle('launcher:set-shortcut', 'settings', (shortcut) => {
+    store.update({ launcherShortcut: shortcut });
+    launcherStatus = launcher.registerShortcut();
+    return launcherStatus;
+  });
 
   handle('profiles:apply', 'settings', (id) => profiles.applyProfile(String(id)));
   handle('profiles:undo', 'settings', () => profiles.undo());

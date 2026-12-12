@@ -144,3 +144,9 @@ test('store: update can never save an invalid value', () => {
   assert.equal(saved.dock.style, 'dock');
   assert.equal(saved.temperatureUnit, 'celsius');
 });
+
+test('the launcher shortcut must be one of the known choices', () => {
+  assert.equal(normalizeSettings({ launcherShortcut: 'Alt+Shift+D' }).launcherShortcut, 'Alt+Shift+D');
+  assert.equal(normalizeSettings({ launcherShortcut: '' }).launcherShortcut, '', 'off is allowed');
+  assert.equal(normalizeSettings({ launcherShortcut: 'Ctrl+Alt+Delete' }).launcherShortcut, 'CommandOrControl+Alt+Space');
+});

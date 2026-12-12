@@ -1,0 +1,131 @@
+/*
+  launcher.css
+  The quick launcher: a frosted search box with a list of results, in the
+  theme's colours.
+*/
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--df-font);
+  color: var(--df-text);
+}
+
+.launcher {
+  margin: 12px;
+  border-radius: 18px;
+  background: var(--df-surface);
+  border: 1px solid var(--df-border);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(30px) saturate(160%);
+  overflow: hidden;
+  animation: pop 0.14s ease-out;
+}
+/* Light mode surfaces are see-through; make the launcher more solid to read. */
+[data-mode='light'] .launcher {
+  background: rgba(255, 255, 255, 0.92);
+}
+[data-mode='dark'] .launcher {
+  background: rgba(22, 24, 30, 0.9);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.97);
+    opacity: 0;
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--df-border);
+}
+.search-icon {
+  font-size: 22px;
+  color: var(--df-accent);
+}
+#query {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--df-text);
+  font: inherit;
+  font-size: 18px;
+}
+#query::placeholder {
+  color: var(--df-text-muted);
+}
+
+.results {
+  list-style: none;
+  padding: 6px;
+  max-height: 330px;
+  overflow-y: auto;
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.result.selected {
+  background: var(--df-accent-soft);
+  box-shadow: inset 3px 0 0 var(--df-accent);
+}
+.result-icon {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  border-radius: 8px;
+}
+.result-icon img {
+  width: 28px;
+  height: 28px;
+}
+.result-icon .dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.result-title {
+  font-size: 14px;
+}
+.result-subtitle {
+  font-size: 12px;
+  color: var(--df-text-muted);
+}
+.empty {
+  padding: 18px;
+  color: var(--df-text-muted);
+  text-align: center;
+}
+
+.hint {
+  padding: 8px 18px 10px;
+  font-size: 11px;
+  color: var(--df-text-muted);
+  border-top: 1px solid var(--df-border);
+}
+kbd {
+  font: inherit;
+  padding: 1px 5px;
+  margin-right: 3px;
+  border-radius: 4px;
+  border: 1px solid var(--df-border);
+}

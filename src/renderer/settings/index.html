@@ -245,6 +245,22 @@
               <option value="fahrenheit">Fahrenheit (°F)</option>
             </select>
           </label>
+          <div class="row">
+            <span>
+              Quick launcher shortcut
+              <small id="launcherStatus">Press it anywhere to search apps, themes, profiles and actions.</small>
+            </span>
+            <span class="inline">
+              <select id="launcherShortcut" aria-label="Quick launcher shortcut">
+                <option value="CommandOrControl+Alt+Space">Ctrl + Alt + Space</option>
+                <option value="CommandOrControl+Shift+Space">Ctrl + Shift + Space</option>
+                <option value="Alt+Shift+D">Alt + Shift + D</option>
+                <option value="CommandOrControl+Alt+K">Ctrl + Alt + K</option>
+                <option value="">Off</option>
+              </select>
+              <button class="button" id="tryLauncher">Try it</button>
+            </span>
+          </div>
           <label class="row">
             <span>Clock style</span>
             <select id="timeFormat">

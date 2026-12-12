@@ -164,6 +164,14 @@ contextBridge.exposeInMainWorld('deskforge', {
     pathForFile: (file) => webUtils.getPathForFile(file),
   },
 
+  // --- For the quick launcher ---
+  launcher: {
+    search: call('launcher:search'),
+    run: call('launcher:run'),
+    hide: call('launcher:hide'),
+    onOpened: (listener) => ipcRenderer.on('launcher:opened', () => listener()),
+  },
+
   // --- For the Settings window only (the main process checks this) ---
   settings: {
     get: call('settings:get'),
@@ -197,6 +205,9 @@ contextBridge.exposeInMainWorld('deskforge', {
     updateProfile: call('profiles:update-from-current'),
     deleteProfile: call('profiles:delete'),
     onChanged: (listener) => ipcRenderer.on('settings:changed', () => listener()),
+    setLauncherShortcut: call('launcher:set-shortcut'),
+    openLauncher: call('launcher:open'),
+    onOpenPage: (listener) => ipcRenderer.on('settings:open-page', (_event, page) => listener(page)),
     exportBackup: call('backup:export'),
     importBackup: call('backup:import'),
     openExternal: call('app:open-external'),

@@ -46,6 +46,16 @@ const STARTER_PROFILES = [
 // Everything DeskForge remembers, with sensible starting values.
 // If you add a new setting, give it a default here AND a check in
 // normalizeSettings below.
+// Shortcuts the quick launcher can use (kept to a fixed list so we never
+// try to register something Electron doesn't understand).
+const LAUNCHER_SHORTCUTS = [
+  'CommandOrControl+Alt+Space',
+  'CommandOrControl+Shift+Space',
+  'Alt+Shift+D',
+  'CommandOrControl+Alt+K',
+  '',
+];
+
 const DEFAULTS = Object.freeze({
   schemaVersion: SCHEMA_VERSION,
 
@@ -74,6 +84,9 @@ const DEFAULTS = Object.freeze({
 
   // Clock style for widgets: 'auto' (follow Windows), '12h' or '24h'.
   timeFormat: 'auto',
+
+  // Keyboard shortcut that opens the quick launcher ('' = off).
+  launcherShortcut: 'CommandOrControl+Alt+Space',
 
   // Turn off DeskForge's animations. DeskForge also follows the Windows
   // "Animation effects" setting automatically.
@@ -269,6 +282,7 @@ function normalizeSettings(input) {
     temperatureUnit: pick(raw.temperatureUnit, oneOf('celsius', 'fahrenheit'), d.temperatureUnit),
     timeFormat: pick(raw.timeFormat, oneOf('auto', '12h', '24h'), d.timeFormat),
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
+    launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),
     widgets: {
       enabled: Array.isArray(widgets.enabled)
         ? [...new Set(widgets.enabled.filter(isString))]
@@ -294,4 +308,4 @@ function normalizeSettings(input) {
   };
 }
 
-module.exports = { SCHEMA_VERSION, DEFAULTS, STARTER_PROFILES, normalizeSettings, normalizeDesktop, isHexColour, isObject };
+module.exports = { SCHEMA_VERSION, DEFAULTS, LAUNCHER_SHORTCUTS, STARTER_PROFILES, normalizeSettings, normalizeDesktop, isHexColour, isObject };

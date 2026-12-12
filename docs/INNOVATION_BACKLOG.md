@@ -13,7 +13,7 @@ Status: **Implemented**, **In progress** (open PR), **Accepted** (planned), **De
 | 6 | Widget starter template + validator (`npm run new-widget`, `npm run check-widgets`) | Makes "anyone can make a widget" real | S | Low | In progress (PR 2) |
 | 7 | Desktop profiles ("Study", "Gaming", "Focus") saving theme + widgets + dock | One click to change the whole desktop for what you're doing | M | Low | In progress (PR 3), with Focus mode and undo |
 | 8 | Accent colour suggested from the wallpaper | Custom themes look good with no colour skills | S | Low | In progress (PR 4), with a live preview |
-| 9 | Quick launcher / command palette (global shortcut) | Keyboard users open apps, themes, profiles and settings fast | M | Medium (shortcut conflicts) | Accepted |
+| 9 | Quick launcher / command palette (global shortcut) | Keyboard users open apps, themes, profiles and settings fast | M | Medium (shortcut conflicts) | In progress (PR 5); conflicts are detected and reported |
 | 10 | Long-running Now Playing helper | Less CPU than a PowerShell process every 4 s (QA-015) | M | Medium (WinRT in PowerShell) | Deferred: needs real Windows testing with music apps |
 | 11 | Installer and auto-update (electron-builder) | People can install without Node.js | M | Medium; publishing needs Angad's approval | Deferred: releasing needs approval |
 | 12 | Accent colour for Windows itself | Theme reaches the taskbar and Start | M | High: undocumented registry keys, needs Explorer refresh | Deferred: against the "no brittle registry hacks" rule unless isolated and reversible |

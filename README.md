@@ -56,6 +56,12 @@ Use them from **Settings > Profiles** or the tray menu. **Focus mode** in the tr
 
 ![Profiles in Settings](docs/profiles.jpg)
 
+### Quick launcher
+
+Press **Ctrl + Alt + Space** anywhere in Windows, type a few letters and press **Enter**. It finds your dock apps, themes, profiles and DeskForge actions such as Focus mode, Hide the dock or Manage widgets. Letters don't have to be next to each other: `ntpd` finds Notepad. Change the shortcut (or turn it off) in **Settings > General**. If another app already uses that shortcut, Settings tells you, so you can pick a different one. The tray menu has **Quick launcher** too.
+
+![Quick launcher](docs/launcher.jpg)
+
 ### Widgets
 
 Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with the mouse and DeskForge remembers where you put it.
@@ -250,6 +256,9 @@ src/
     validation.js        checks for theme files, widget manifests, links, screens
     backup.js            save and restore settings backups
     palette.js           picks accent colours out of a wallpaper
+    profile-manager.js   desktop profiles, Focus mode and undo
+    launcher-manager.js  the quick launcher window and its keyboard shortcut
+    launcher-search.js   scores search matches for the launcher
     theme-manager.js     applies themes and runs the sunrise/sunset switch
     widget-manager.js    finds widgets and opens a window for each one
     dock-manager.js      the dock window and its list of apps
@@ -260,6 +269,7 @@ src/
   renderer/              web pages ("renderer processes")
     dock/                the dock
     settings/            the Settings window
+    launcher/            the quick launcher
 test/                    unit tests, and e2e/smoke.js which drives the real app
 widgets/                 built-in widgets (one folder each)
 themes/                  built-in themes and their wallpapers

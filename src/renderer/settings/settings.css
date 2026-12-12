@@ -528,3 +528,7 @@ select.compact {
 .preview-dock i.accent {
   background: var(--df-accent);
 }
+
+.row small.error {
+  color: #ff6b6b;
+}

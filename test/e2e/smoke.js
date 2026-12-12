@@ -72,7 +72,7 @@ async function waitFor(fn, timeoutMs = 15000) {
     const find = (part) => app.windows().find((w) => w.url().includes(part));
     const settings = find('settings/index.html');
     const dock = find('dock/index.html');
-    const clock = find('deskforge-widget://clock');
+    let clock = find('deskforge-widget://clock');
     check('first run opens Settings', settings);
     check('dock window opens', dock);
     check('widgets load from deskforge-widget://', clock, clock?.url());
@@ -187,6 +187,30 @@ async function waitFor(fn, timeoutMs = 15000) {
     await settings.evaluate(() => window.deskforge.settings.undoProfile());
     const calendarClosed = await waitFor(() => !find('deskforge-widget://calendar'), 8000);
     check('undo puts the old desktop back', calendarClosed);
+    // Profiles reopen the widget windows, so find the clock widget again.
+    clock = await waitFor(() => find('deskforge-widget://clock'), 8000);
+    await sleep(1000);
+
+    // ---- Quick launcher ----
+    await settings.evaluate(() => window.deskforge.settings.openLauncher());
+    const launcherPage = await waitFor(() => find('launcher/index.html'), 8000);
+    check('the quick launcher opens', launcherPage);
+    if (launcherPage) {
+      const found = await launcherPage.evaluate(() => window.deskforge.launcher.search('midnight'));
+      check('the launcher finds themes', found[0]?.id === 'theme:midnight', JSON.stringify(found[0]));
+      const focusAction = await launcherPage.evaluate(() => window.deskforge.launcher.search('focus mode'));
+      check('the launcher finds Focus mode', focusAction.some((r) => r.id === 'action:focus'));
+      await launcherPage.evaluate(() => window.deskforge.launcher.run('theme:aurora'));
+      const switched = await waitFor(async () => {
+        const t = await clock.evaluate(() => window.deskforge.getTheme());
+        return t.id === 'aurora';
+      }, 8000);
+      check('running a launcher result applies it', switched);
+      const fromWidget = await clock.evaluate(() =>
+        window.deskforge.launcher.run('app:0').then(() => 'allowed', (e) => e.message)
+      );
+      check('a widget cannot use the launcher to open apps', /not allowed/.test(fromWidget), fromWidget);
+    }
 
     const badLink = await settings.evaluate(() =>
       window.deskforge.settings.addDockLink('x', 'javascript:alert(1)').then(() => 'allowed', (e) => e.message)

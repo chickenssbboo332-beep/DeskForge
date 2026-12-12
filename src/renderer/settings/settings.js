@@ -40,17 +40,23 @@ function fileUrl(filePath) {
 // Sidebar tabs
 // ---------------------------------------------------------------------------
 
-for (const tab of document.querySelectorAll('.tab')) {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach((t) => {
-      t.classList.toggle('active', t === tab);
-      t.setAttribute('aria-selected', String(t === tab));
-    });
-    document.querySelectorAll('.page').forEach((page) => {
-      page.classList.toggle('active', page.id === `page-${tab.dataset.page}`);
-    });
+function showPage(name) {
+  if (!document.getElementById(`page-${name}`)) return;
+  document.querySelectorAll('.tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.page === name);
+    t.setAttribute('aria-selected', String(t.dataset.page === name));
+  });
+  document.querySelectorAll('.page').forEach((page) => {
+    page.classList.toggle('active', page.id === `page-${name}`);
   });
 }
+
+for (const tab of document.querySelectorAll('.tab')) {
+  tab.addEventListener('click', () => showPage(tab.dataset.page));
+}
+
+// The tray or quick launcher can ask for a page, e.g. "Manage widgets".
+api.onOpenPage(showPage);
 
 // ---------------------------------------------------------------------------
 // Themes
@@ -464,6 +470,8 @@ async function renderGeneral() {
   $('temperatureUnit').value = settings.temperatureUnit;
   $('startAtLogin').checked = settings.startAtLogin;
   $('timeFormat').value = settings.timeFormat;
+  $('launcherShortcut').value = settings.launcherShortcut;
+  showLauncherStatus(settings.launcherStatus);
   $('reduceMotion').checked = settings.reduceMotion;
   $('version').textContent = `v${settings.version}`;
   $('recoveredNotice').hidden = !settings.recoveredBackup;
@@ -482,6 +490,21 @@ $('locationForm').addEventListener('submit', async (event) => {
 });
 $('temperatureUnit').addEventListener('change', (e) => api.setTemperatureUnit(e.target.value));
 $('startAtLogin').addEventListener('change', (e) => api.setStartAtLogin(e.target.checked));
+function showLauncherStatus(status) {
+  const text = $('launcherStatus');
+  text.classList.toggle('error', Boolean(status && !status.ok));
+  if (status && !status.ok) text.textContent = status.error;
+  else if (!$('launcherShortcut').value) text.textContent = 'Off. You can still open it from the tray menu.';
+  else text.textContent = 'Press it anywhere to search apps, themes, profiles and actions.';
+}
+
+$('launcherShortcut').addEventListener('change', async (e) => {
+  const status = await api.setLauncherShortcut(e.target.value);
+  showLauncherStatus(status);
+  if (status.ok && status.shortcut) toast('Shortcut saved');
+});
+$('tryLauncher').addEventListener('click', () => api.openLauncher());
+
 $('timeFormat').addEventListener('change', (e) => api.setPreferences({ timeFormat: e.target.value }));
 $('reduceMotion').addEventListener('change', (e) => api.setPreferences({ reduceMotion: e.target.checked }));
 
