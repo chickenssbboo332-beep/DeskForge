@@ -52,6 +52,9 @@ Open **Settings > Themes** and click a theme. Your wallpaper, Windows light/dark
 - **Make your own:** choose any image as wallpaper and DeskForge suggests accent colours taken from the picture, and picks dark or light mode to suit it. Click a colour to use it, watch the live preview, name it and click **Save theme**.
 
   ![Making a theme with colours from the wallpaper](docs/theme-maker.jpg)
+- **Windows accent colour and cursors (Windows only, off until you switch them on):** under *Windows accent colour and cursors*, turn on **Use the theme's accent colour in Windows** to colour the taskbar, Start menu, title bars and highlights with the theme's accent. Pick a **Cursors** style to give Windows DeskForge's own pointer, link hand and text cursor: in the theme's colour (they change with every theme), dark or light. Hover over the preview to try them. Before changing anything, DeskForge saves your current Windows colours and cursors. Switching an option off, or clicking **Restore my Windows look**, puts back exactly what you had. Some parts of Windows (such as Start on Windows 11) may only update after you sign out and back in.
+
+  ![Windows accent colour and cursor options](docs/windows-look.jpg)
 - **Day and night:** turn on *Switch themes at sunrise and sunset* and pick a daytime and a night-time theme. DeskForge looks up sunrise and sunset for your city (set it in **Settings > General**). If you pick a different theme by hand, DeskForge leaves it alone until the next sunrise or sunset.
 
 ### Profiles and Focus mode
@@ -313,7 +316,8 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 
 ## Known limitations
 
-- **Accent colour** is applied to DeskForge's own dock, widgets and Settings, not yet to Windows itself.
+- The **Windows accent colour** uses registry settings that Windows reads but doesn't officially document, so a future Windows update could change how they behave. **Restore my Windows look** always puts your own values back. Click it *before* you uninstall DeskForge, because the uninstaller doesn't change Windows settings.
+- DeskForge cursors replace the pointer, link hand and text cursor. The busy, resize and other cursors stay as they were.
 - **Now Playing** keeps one small PowerShell helper running while the widget is on (it stops a minute after the widget closes).
 - Pressing **Win + D** (show desktop) hides the widgets, because Windows treats them as normal windows.
 - The dock only appears on your **main screen**.
@@ -325,7 +329,8 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 
 - [x] Windows installer (electron-builder)
 - [ ] Code signing and automatic updates
-- [ ] Apply the accent colour to Windows too
+- [x] Apply the accent colour to Windows too
+- [x] Cursor themes
 - [ ] Widget gallery to browse and install widgets other people made
 - [ ] Resizable widgets and per-widget settings
 - [ ] Running-app indicators in the dock

@@ -22,12 +22,15 @@ Severity follows the Bug Hunter & QA guide: Blocker, Critical, High, Medium, Low
 | QA-015 | Now Playing starts a PowerShell process every 4 s while the widget is on | Medium (performance) | Fixed (PR 6) | One long-running PowerShell helper answers line by line and stops after a minute idle; `test/helper-process.test.js` + Windows smoke check that repeat answers are fast |
 | QA-018 | Switching any widget on/off, or changing size/opacity/lock, restarted **every** widget (a running focus timer reset) | Medium | Fixed (PR 8) | Diff-based `syncWidgets()` updates windows in place; smoke check "other widgets keep running" |
 | QA-019 | Any display change (even the taskbar moving) restarted all widgets | Medium | Fixed (PR 8) | `rescueOffscreen()` only moves widgets that are off every screen |
+| QA-020 | Hidden settings rows still showed ("Colours from your wallpaper" with no image chosen) because `.row` used `display:flex` | Low | Fixed (PR 11) | `.row[hidden]{display:none}`; screenshot `docs/windows-look.jpg` |
 | QA-016 | Win+D (show desktop) hides widgets | Low | Open (Windows behaviour) | Documented in README |
 | QA-017 | Dock click-through relies on mouse forwarding that Linux doesn't support | Low | Open (platform limit) | Windows is the target; documented |
 
 ## Checks run
 
-Latest (top of the stack, PR 8): `npm test` 68/68, `npm run test:e2e` 37/37 on Linux; earlier PRs green on Windows and Linux CI.
+Latest (top of the stack, PR 11): `npm test` 80/80, `npm run test:e2e` 40/40 on Linux; the packaged app (PR 10) also passes the smoke test on Linux. Windows accent/cursor registry checks run in Windows CI.
+
+PR 8: `npm test` 68/68, `npm run test:e2e` 37/37 on Linux; earlier PRs green on Windows and Linux CI.
 
 Idle performance (Linux, Xvfb with software rendering, 4 default widgets + dock, measured over 30 s after start-up):
 about **4% of one CPU core** and 10 processes. Memory summed over processes is ~935 MB RSS, which over-counts shared

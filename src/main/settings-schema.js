@@ -91,6 +91,16 @@ const DEFAULTS = Object.freeze({
   // Keyboard shortcut that opens the quick launcher ('' = off).
   launcherShortcut: 'CommandOrControl+Alt+Space',
 
+  // Give Windows itself the theme's look too. Both are off until the user
+  // switches them on, because they change Windows settings (DeskForge saves
+  // the originals first so they can be restored, see system-look.js).
+  windowsLook: {
+    // Use the theme's accent colour for the Windows taskbar, Start and title bars.
+    accent: false,
+    // DeskForge cursors: 'off', 'accent' (theme colour), 'dark' or 'light'.
+    cursor: 'off',
+  },
+
   // Turn off DeskForge's animations. DeskForge also follows the Windows
   // "Animation effects" setting automatically.
   reduceMotion: false,
@@ -259,6 +269,7 @@ function normalizeSettings(input) {
   const location = isObject(raw.location) ? raw.location : {};
   const widgets = isObject(raw.widgets) ? raw.widgets : {};
   const dock = isObject(raw.dock) ? raw.dock : {};
+  const windowsLook = isObject(raw.windowsLook) ? raw.windowsLook : {};
 
   const locationOk =
     numberBetween(-90, 90)(location.latitude) && numberBetween(-180, 180)(location.longitude);
@@ -287,6 +298,10 @@ function normalizeSettings(input) {
       : { ...d.location },
     temperatureUnit: pick(raw.temperatureUnit, oneOf('celsius', 'fahrenheit'), d.temperatureUnit),
     timeFormat: pick(raw.timeFormat, oneOf('auto', '12h', '24h'), d.timeFormat),
+    windowsLook: {
+      accent: pick(windowsLook.accent, isBoolean, d.windowsLook.accent),
+      cursor: pick(windowsLook.cursor, oneOf('off', 'accent', 'dark', 'light'), d.windowsLook.cursor),
+    },
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),
     widgets: {

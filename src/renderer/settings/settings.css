@@ -669,3 +669,26 @@ select.compact {
   padding: 10px;
   resize: vertical;
 }
+
+/* Windows accent colour and cursors */
+.cursor-preview {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: repeating-conic-gradient(rgba(127, 127, 127, 0.18) 0% 25%, transparent 0% 50%) 0 0 / 12px 12px;
+}
+.cursor-preview:empty {
+  display: none;
+}
+.cursor-preview img {
+  width: 32px;
+  height: 32px;
+}
+#windowsLookNote {
+  margin: 0;
+}
+/* .row uses display:flex, which would otherwise beat the hidden attribute. */
+.row[hidden] {
+  display: none;
+}

@@ -35,6 +35,15 @@ function readRegistry(key, name) {
   return line ? line.trim().split(/\s{2,}/).pop() : null;
 }
 
+// Same, but null when the value doesn't exist.
+function readRegistryOrNull(key, name) {
+  try {
+    return readRegistry(key, name);
+  } catch {
+    return null;
+  }
+}
+
 async function waitFor(fn, timeoutMs = 15000) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
@@ -157,9 +166,43 @@ async function waitFor(fn, timeoutMs = 15000) {
       }, path.join(ROOT, 'src', 'main', 'windows-desktop.js'));
       check('Now Playing helper answers on Windows', playing.ok, JSON.stringify(playing).slice(0, 300));
       check('Now Playing repeat questions are fast (helper stays running)', playing.ok && playing.repeatMs < 1000, `${Math.round(playing.repeatMs)} ms`);
+
+      // ---- Windows accent colour and cursors ----
+      const dwm = 'HKCU\\Software\\Microsoft\\Windows\\DWM';
+      const cursors = 'HKCU\\Control Panel\\Cursors';
+      const original = { accent: readRegistryOrNull(dwm, 'AccentColor'), arrow: readRegistryOrNull(cursors, 'Arrow') };
+      const on = await settings.evaluate(() =>
+        window.deskforge.settings.updateWindowsLook({ accent: true, cursor: 'accent' })
+      );
+      check('Windows look switches on without problems', on.problems.length === 0 && on.canRestore, on.problems.join('; '));
+      check('Windows accent is the theme colour', readRegistry(dwm, 'AccentColor') === '0xff3d7aff', readRegistry(dwm, 'AccentColor'));
+      const arrow = readRegistryOrNull(cursors, 'Arrow') || '';
+      check('Windows uses the DeskForge arrow cursor', /accent-ff7a3d[\\/]arrow\.cur$/i.test(arrow) && fs.existsSync(arrow), arrow);
+
+      await settings.evaluate(() => window.deskforge.settings.applyTheme('daybreak'));
+      check('the Windows accent follows a theme change', readRegistry(dwm, 'AccentColor') === '0xfff67c2f', readRegistry(dwm, 'AccentColor'));
+      check('the cursors follow a theme change', /accent-2f7cf6/i.test(readRegistryOrNull(cursors, 'Arrow') || ''));
+
+      const restored = await settings.evaluate(() => window.deskforge.settings.restoreWindowsLook());
+      check(
+        'restoring puts the original Windows look back',
+        restored.problems.length === 0 &&
+          !restored.canRestore &&
+          readRegistryOrNull(dwm, 'AccentColor') === original.accent &&
+          readRegistryOrNull(cursors, 'Arrow') === original.arrow,
+        JSON.stringify({ original, now: { accent: readRegistryOrNull(dwm, 'AccentColor'), arrow: readRegistryOrNull(cursors, 'Arrow') } })
+      );
+      await settings.evaluate(() => window.deskforge.settings.applyTheme('ember'));
     } else {
-      console.log('SKIP  Windows wallpaper, dark mode and Now Playing checks (not on Windows)');
+      console.log('SKIP  Windows wallpaper, dark mode, Now Playing, accent and cursor checks (not on Windows)');
     }
+
+    // ---- Cursor preview (every platform) ----
+    const cursorPreview = await settings.evaluate(() => window.deskforge.settings.previewCursors('accent', '#ff7a3d'));
+    check(
+      'the cursor preview draws all three cursors',
+      ['Arrow', 'Hand', 'IBeam'].every((role) => /^data:image\/png;base64,/.test(cursorPreview[role]?.url || ''))
+    );
 
     // ---- Colours from a wallpaper ----
     const wallpapers = path.join(ROOT, 'themes', 'wallpapers');

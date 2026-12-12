@@ -25,8 +25,8 @@ Test environments used so far:
 | Apply wallpaper + dark mode + accent together | Verified on Windows CI (registry values and wallpaper path checked) | smoke test |
 | Custom themes | Implemented, save verified via schema tests | `theme-manager.js` |
 | Sunrise/sunset auto switch | Logic verified (time zones via Unix times, polar fallback); not run across a real sunset | `test/validation.test.js` |
-| Accent colour applied to Windows itself | Missing (deliberately: needs undocumented registry keys) | see `INNOVATION_BACKLOG.md` |
-| Cursor themes | Missing | see backlog |
+| Accent colour applied to Windows itself | Built, opt-in, with backup/restore; registry values checked on Windows CI; not seen on a real Windows 11 taskbar yet | `claude/windows-accent-cursor` |
+| Cursor themes | Built (accent/dark/light .cur files drawn by DeskForge), opt-in, with restore; registry checked on Windows CI; not seen on a real PC yet | `claude/windows-accent-cursor` |
 | **Dock** | | |
 | Dock window, click-through, magnify, bounce, bar style | Verified rendering on Linux; click-through forwarding is Windows/macOS-only | screenshots, smoke test |
 | Pinned apps, links, reorder, drag-and-drop | Implemented; link safety verified | smoke test |
@@ -73,6 +73,8 @@ auto-hide depend on Windows mouse forwarding; Now Playing starts PowerShell ever
 | #5 | `claude/quick-launcher` | Quick launcher with global shortcut | 6 unit, 5 smoke |
 | #6 | `claude/now-playing-helper` | One long-running Now Playing helper (QA-015) | 6 unit, Windows smoke |
 | #7 | `claude/welcome-tour` | First-run welcome tour | 1 unit, 3 smoke |
+| #11 | `claude/windows-accent-cursor` | Opt-in Windows accent colour + DeskForge cursors (accent/dark/light) with backup and restore | 8 unit, 6 smoke (5 Windows-only) |
+| #10 | `claude/windows-installer` | Windows installer (.exe) via electron-builder, built and smoke-tested in Windows CI | 1 CI job |
 | #9 | `claude/diagnostics` | Privacy-safe diagnostics report for bug reports | 4 unit, 2 smoke |
 | #8 | `claude/final-qa` | Final QA pass: widgets update in place (QA-018), display changes don't restart widgets (QA-019), perf numbers | 4 smoke |
 

@@ -29,6 +29,8 @@ const widgets = require('./widget-manager');
 const dock = require('./dock-manager');
 const data = require('./data-services');
 const desktop = require('./windows-desktop');
+const systemLook = require('./system-look');
+const windowsLook = require('./windows-look');
 const backup = require('./backup');
 const { createProfileManager } = require('./profile-manager');
 const { extractPalette } = require('./palette');
@@ -361,6 +363,7 @@ function registerIpcHandlers() {
     startAtLogin: app.getLoginItemSettings().openAtLogin,
     platform: process.platform,
     version: app.getVersion(),
+    canRestoreLook: systemLook.hasBackup(),
   }));
 
   handle('themes:list', 'settings', () => themes.listThemes());
@@ -401,6 +404,48 @@ function registerIpcHandlers() {
   handle('themes:set-auto-switch', 'settings', (changes) => {
     store.update({ autoSwitch: changes });
     themes.startAutoSwitch();
+  });
+
+  // Windows accent colour and cursors. Switching an option off puts the
+  // user's original Windows look back; switching one on applies it now.
+  handle('look:update', 'settings', async (changes) => {
+    const before = store.get().windowsLook;
+    store.update({ windowsLook: { ...before, ...changes } });
+    const after = store.get().windowsLook;
+    const problems = [];
+    if (before.accent && !after.accent) problems.push(...(await systemLook.restore('accent')));
+    if (before.cursor !== 'off' && after.cursor === 'off') problems.push(...(await systemLook.restore('cursor')));
+    const turnedOn = (!before.accent && after.accent) || (after.cursor !== 'off' && after.cursor !== before.cursor);
+    if (turnedOn) {
+      // Only apply the part that changed, so we don't redo the other one.
+      problems.push(
+        ...(await systemLook.applyForTheme(themes.getActiveTheme(), {
+          accent: !before.accent && after.accent,
+          cursor: after.cursor !== before.cursor ? after.cursor : 'off',
+        }))
+      );
+    }
+    return { windowsLook: after, problems, canRestore: systemLook.hasBackup() };
+  });
+  // Pictures of the cursors for the preview in Settings (32 px PNGs).
+  handle('look:preview-cursors', 'settings', (style, accent) => {
+    const colours = windowsLook.cursorColours(String(style), String(accent));
+    if (!colours) return {};
+    const result = {};
+    for (const role of windowsLook.CURSOR_ROLES) {
+      const { size, rgba, hotX, hotY } = windowsLook.drawCursor(role, 32, colours);
+      // nativeImage wants blue-green-red-alpha, so swap red and blue.
+      const bgra = Buffer.from(rgba);
+      for (let i = 0; i < bgra.length; i += 4) [bgra[i], bgra[i + 2]] = [bgra[i + 2], bgra[i]];
+      const image = nativeImage.createFromBitmap(bgra, { width: size, height: size });
+      result[role] = { url: image.toDataURL(), hotX, hotY };
+    }
+    return result;
+  });
+  handle('look:restore', 'settings', async () => {
+    const problems = await systemLook.restore('all');
+    store.update({ windowsLook: { accent: false, cursor: 'off' } });
+    return { windowsLook: store.get().windowsLook, problems, canRestore: systemLook.hasBackup() };
   });
 
   handle('settings:finish-tour', 'settings', () => {

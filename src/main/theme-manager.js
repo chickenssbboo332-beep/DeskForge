@@ -4,6 +4,8 @@
 //   1. the Windows wallpaper
 //   2. light or dark mode (for Windows and for DeskForge itself)
 //   3. the accent colour used by the dock and widgets
+// and, if the user switched them on, the Windows accent colour and cursors
+// (see system-look.js).
 //
 // A theme is just a small object like this:
 //   { id: 'ember', name: 'Ember', mode: 'dark', accent: '#ff7a3d', wallpaper: 'C:\\...\\ember.jpg' }
@@ -21,6 +23,7 @@ const { app } = require('electron');
 
 const store = require('./settings-store');
 const desktop = require('./windows-desktop');
+const systemLook = require('./system-look');
 const { getWeather } = require('./data-services');
 const { validateThemeFile, sunPeriod } = require('./validation');
 
@@ -135,6 +138,7 @@ async function applyTheme(id) {
   } catch (err) {
     problems.push(`dark mode: ${err.message}`);
   }
+  problems.push(...(await systemLook.applyForTheme(theme, store.get().windowsLook)));
   if (problems.length) console.warn('[DeskForge] Theme partly applied.', problems);
 
   return { theme, problems };

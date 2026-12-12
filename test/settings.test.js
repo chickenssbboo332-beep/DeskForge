@@ -156,3 +156,15 @@ test('the welcome tour only shows for brand-new settings', () => {
   assert.equal(normalizeSettings({ schemaVersion: 2, activeThemeId: 'aurora' }).onboarded, true, 'upgrading users skip it');
   assert.equal(normalizeSettings({ onboarded: false, activeThemeId: 'aurora' }).onboarded, false, 'an explicit value wins');
 });
+
+test('Windows accent and cursor options start off and are checked', () => {
+  assert.deepEqual(normalizeSettings({}).windowsLook, { accent: false, cursor: 'off' });
+  assert.deepEqual(normalizeSettings({ windowsLook: { accent: true, cursor: 'accent' } }).windowsLook, {
+    accent: true,
+    cursor: 'accent',
+  });
+  assert.deepEqual(normalizeSettings({ windowsLook: { accent: 'yes', cursor: 'rainbow' } }).windowsLook, {
+    accent: false,
+    cursor: 'off',
+  });
+});

@@ -124,7 +124,81 @@ async function renderThemes() {
     select.value = selected;
   }
   $('autoSwitchEnabled').checked = settings.autoSwitch.enabled;
+
+  const active = themes.find((theme) => theme.id === settings.activeThemeId) || themes[0];
+  renderWindowsLook(settings, active);
 }
+
+// Windows accent colour and cursors
+let lookAccent = '#4f8cff'; // the active theme's accent, for the cursor preview
+
+async function renderCursorPreview() {
+  const preview = $('cursorPreview');
+  const style = $('cursorStyle').value;
+  preview.replaceChildren();
+  preview.style.cursor = '';
+  if (style === 'off') return;
+  // The main process draws the same cursors it would give Windows.
+  const images = await api.previewCursors(style, lookAccent);
+  for (const role of ['Arrow', 'Hand', 'IBeam']) {
+    const img = el('img');
+    img.src = images[role].url;
+    img.alt = '';
+    // Hovering each picture shows that cursor for real.
+    img.style.cursor = `url("${images[role].url}") ${images[role].hotX} ${images[role].hotY}, auto`;
+    preview.append(img);
+  }
+}
+
+function renderWindowsLook(settings, activeTheme) {
+  const onWindows = settings.platform === 'win32';
+  lookAccent = activeTheme?.accent || lookAccent;
+  $('windowsAccent').checked = settings.windowsLook.accent;
+  $('cursorStyle').value = settings.windowsLook.cursor;
+  $('restoreLookRow').hidden = !settings.canRestoreLook;
+  if (!onWindows) {
+    $('windowsLookNote').textContent = 'These options only change anything on Windows. You can still preview the cursors here.';
+  }
+  renderCursorPreview();
+}
+
+async function updateWindowsLook(changes, message) {
+  try {
+    const { windowsLook, problems, canRestore } = await api.updateWindowsLook(changes);
+    $('windowsAccent').checked = windowsLook.accent;
+    $('cursorStyle').value = windowsLook.cursor;
+    $('restoreLookRow').hidden = !canRestore;
+    toast(problems.length ? `Done, but: ${problems.join('; ')}` : message);
+  } catch (err) {
+    toast(`Couldn't change the Windows look: ${friendlyError(err)}`);
+  }
+  renderCursorPreview();
+}
+
+$('windowsAccent').addEventListener('change', (e) =>
+  updateWindowsLook(
+    { accent: e.target.checked },
+    e.target.checked ? 'Windows now uses the theme colour' : 'Your Windows accent colour is back'
+  )
+);
+$('cursorStyle').addEventListener('change', (e) =>
+  updateWindowsLook(
+    { cursor: e.target.value },
+    e.target.value === 'off' ? "Windows' own cursors are back" : 'Cursors changed'
+  )
+);
+$('restoreLook').addEventListener('click', async () => {
+  try {
+    const { windowsLook, problems, canRestore } = await api.restoreWindowsLook();
+    $('windowsAccent').checked = windowsLook.accent;
+    $('cursorStyle').value = windowsLook.cursor;
+    $('restoreLookRow').hidden = !canRestore;
+    toast(problems.length ? `Restored, but: ${problems.join('; ')}` : 'Your Windows look is restored');
+  } catch (err) {
+    toast(`Couldn't restore: ${friendlyError(err)}`);
+  }
+  renderCursorPreview();
+});
 
 async function renderSunTimes() {
   const { sunrise, sunset, isEstimate } = await api.getSunTimes();

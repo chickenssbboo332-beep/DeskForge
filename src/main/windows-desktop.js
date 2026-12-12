@@ -4,6 +4,8 @@
 //   - changing the wallpaper
 //   - switching Windows between light and dark mode
 //   - reading (and controlling) the song that is playing right now
+//   - reading and writing the registry values behind the accent colour and
+//     cursors (system-look.js decides what to write)
 //
 // Electron can't do these things by itself, so we ask small built-in
 // Windows tools (reg.exe and PowerShell) to do them for us.
@@ -13,6 +15,7 @@
 
 const { execFile } = require('child_process');
 const { createHelper } = require('./helper-process');
+const { parseRegQuery } = require('./windows-look');
 
 const isWindows = process.platform === 'win32';
 
@@ -88,6 +91,68 @@ async function setDarkMode(dark) {
   for (const name of ['AppsUseLightTheme', 'SystemUsesLightTheme']) {
     await run('reg.exe', ['add', PERSONALIZE_KEY, '/v', name, '/t', 'REG_DWORD', '/d', value, '/f']);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Registry helpers (used for the accent colour and cursors)
+// ---------------------------------------------------------------------------
+
+// Read every value under a registry key: { name: { type, data } }.
+// A key that doesn't exist yet gives {}.
+async function regQuery(key) {
+  if (!isWindows) return {};
+  try {
+    return parseRegQuery(await run('reg.exe', ['query', key]));
+  } catch {
+    return {};
+  }
+}
+
+// Write one value. name '' means the key's unnamed "(Default)" value.
+async function regWrite({ key, name, type, data }) {
+  if (!isWindows) return;
+  const target = name ? ['/v', name] : ['/ve'];
+  await run('reg.exe', ['add', key, ...target, '/t', type, '/d', String(data), '/f']);
+}
+
+async function regDelete({ key, name }) {
+  if (!isWindows) return;
+  const target = name ? ['/v', name] : ['/ve'];
+  try {
+    await run('reg.exe', ['delete', key, ...target, '/f']);
+  } catch {
+    // Already gone: that's what we wanted.
+  }
+}
+
+// After changing those values, tell Windows to look at them again:
+//   - "ImmersiveColorSet" makes the taskbar, Start and title bars pick up
+//     the new accent colour
+//   - SPI_SETCURSORS (87) reloads the cursors from the registry
+const REFRESH_SCRIPT = `
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class DeskForgeLook {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  public static extern int SystemParametersInfo(int action, int param, string value, int flags);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  public static extern IntPtr SendMessageTimeout(IntPtr hWnd, int msg, IntPtr wParam, string lParam, int flags, int timeout, out IntPtr result);
+}
+"@
+$result = [IntPtr]::Zero
+if ($env:DF_COLOURS -eq '1') {
+  # 0xFFFF = every window, 0x1A = WM_SETTINGCHANGE, 2 = don't wait for hung apps
+  [DeskForgeLook]::SendMessageTimeout([IntPtr]0xFFFF, 0x1A, [IntPtr]::Zero, 'ImmersiveColorSet', 2, 3000, [ref]$result) | Out-Null
+}
+if ($env:DF_CURSORS -eq '1') {
+  [DeskForgeLook]::SystemParametersInfo(87, 0, $null, 3) | Out-Null
+}
+`;
+
+async function refreshLook({ colours, cursors }) {
+  if (!isWindows) return;
+  await powershell(REFRESH_SCRIPT, { DF_COLOURS: colours ? '1' : '0', DF_CURSORS: cursors ? '1' : '0' });
 }
 
 // ---------------------------------------------------------------------------
@@ -187,4 +252,15 @@ function stopHelpers() {
   mediaHelper.stop();
 }
 
-module.exports = { isWindows, setWallpaper, setDarkMode, getNowPlaying, mediaControl, stopHelpers };
+module.exports = {
+  isWindows,
+  setWallpaper,
+  setDarkMode,
+  regQuery,
+  regWrite,
+  regDelete,
+  refreshLook,
+  getNowPlaying,
+  mediaControl,
+  stopHelpers,
+};

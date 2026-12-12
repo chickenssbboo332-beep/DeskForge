@@ -57,6 +57,42 @@
           </label>
         </div>
 
+        <h2>Windows accent colour and cursors</h2>
+        <div class="panel" id="windowsLookPanel">
+          <p class="row hint" id="windowsLookNote">
+            These change Windows itself. DeskForge saves your current Windows look first, so you can always put it back.
+          </p>
+          <label class="row">
+            <span>
+              Use the theme's accent colour in Windows
+              <small>Taskbar, Start menu, title bars and highlights follow the theme. Some parts may only update after you sign out and in.</small>
+            </span>
+            <input type="checkbox" class="switch" id="windowsAccent" />
+          </label>
+          <div class="row">
+            <span>
+              Cursors
+              <small>DeskForge draws the pointer, link hand and text cursor. Move your mouse over the preview to try them.</small>
+            </span>
+            <span class="inline">
+              <span class="cursor-preview" id="cursorPreview" aria-hidden="true"></span>
+              <select id="cursorStyle" aria-label="Cursor style">
+                <option value="off">Windows' own cursors</option>
+                <option value="accent">Theme colour</option>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </span>
+          </div>
+          <div class="row" id="restoreLookRow" hidden>
+            <span>
+              Restore my Windows look
+              <small>Puts back the accent colour and cursors you had before DeskForge changed them.</small>
+            </span>
+            <button type="button" class="button" id="restoreLook">Restore</button>
+          </div>
+        </div>
+
         <h2>Make your own theme</h2>
         <div class="theme-maker">
           <form class="panel" id="themeForm">
