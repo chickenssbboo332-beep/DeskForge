@@ -300,6 +300,34 @@
           </div>
         </div>
 
+        <h2>Hot corners</h2>
+        <div class="panel">
+          <label class="row">
+            <span>
+              Hot corners
+              <small>Push the mouse into a corner of the screen and rest it there for a moment. Nothing happens while a mouse button is held.</small>
+            </span>
+            <input type="checkbox" class="switch" id="cornersEnabled" />
+          </label>
+          <div class="row corners-row">
+            <div class="corners-screen" id="cornersScreen">
+              <select class="corner" data-corner="topLeft" aria-label="Top left corner"></select>
+              <select class="corner" data-corner="topRight" aria-label="Top right corner"></select>
+              <span class="corners-label">Your screen</span>
+              <select class="corner" data-corner="bottomLeft" aria-label="Bottom left corner"></select>
+              <select class="corner" data-corner="bottomRight" aria-label="Bottom right corner"></select>
+            </div>
+          </div>
+          <label class="row">
+            <span>Wait before it happens</span>
+            <select id="cornersDelay">
+              <option value="150">A blink</option>
+              <option value="300">A moment</option>
+              <option value="600">Half a second</option>
+            </select>
+          </label>
+        </div>
+
         <h2>Taskbar</h2>
         <div class="panel">
           <div class="row layout-row">

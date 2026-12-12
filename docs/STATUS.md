@@ -73,6 +73,7 @@ auto-hide depend on Windows mouse forwarding; Now Playing starts PowerShell ever
 | #5 | `claude/quick-launcher` | Quick launcher with global shortcut | 6 unit, 5 smoke |
 | #6 | `claude/now-playing-helper` | One long-running Now Playing helper (QA-015) | 6 unit, Windows smoke |
 | #7 | `claude/welcome-tour` | First-run welcome tour | 1 unit, 3 smoke |
+| #17 | `claude/hot-corners` | Hot corners: rest the mouse in a screen corner to show the desktop, Task View, Start, search, lock, the launcher, Focus mode or tuck widgets away; ripple feedback | 6 unit, 4 smoke |
 | #16 | `claude/taskbar-style` | Taskbar style (clear, tinted, frosted, acrylic) for the real Windows taskbar, re-applied while on and handed back on quit; Windows 11 icon position with backup/restore | 6 unit, 5 smoke (3 Windows-only) |
 | #15 | `claude/snap-zones` | Desktop page + snap zones: hold Shift while dragging any window to drop it into a layout zone. Adds the window helper (C# compiled by PowerShell) that later desktop features share | 6 unit, 5 smoke (2 Windows-only) |
 | #14 | `claude/open-on-start` | Starting DeskForge opens its main window so it shows on the taskbar; start at sign-in stays in the tray (Angad's request) | 2 smoke |

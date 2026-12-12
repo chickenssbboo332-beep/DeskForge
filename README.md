@@ -124,6 +124,10 @@ Tip: if you want the DeskForge dock to replace the taskbar, set the Windows task
 
 ![Snap zones in Settings](docs/snap-zones.jpg)
 
+**Hot corners.** Push the mouse into a corner of the screen and rest it there for a moment to show the desktop, open Task View, Start, Windows search, quick settings or notifications, lock the PC, open the DeskForge quick launcher, switch Focus mode, or tuck the widgets away. Each corner does its own thing; pick how long to wait. Nothing happens while a mouse button is held, so dragging into a corner is safe, and a small ripple shows when a corner fires.
+
+![Hot corners](docs/hot-corners.jpg)
+
 **Taskbar style.** Make the real Windows taskbar *clear*, *tinted* with the theme colour, *frosted* or *acrylic*. This only changes how Windows draws it right now: pick *Windows' own taskbar*, or quit DeskForge, and it's back to normal. Explorer sometimes redraws the taskbar by itself (for example when Start opens), so DeskForge applies the style again every second while it's on. **Taskbar icons** (Windows 11) puts the icons in the centre or on the left. DeskForge saves your own setting first, so *Leave as it is* (or *Restore my Windows look*) puts it back.
 
 ![Taskbar styles](docs/taskbar-style.jpg)
@@ -317,6 +321,8 @@ src/
     overlay-manager.js   the see-through layer over each screen (snap zones)
     snap-layouts.js      snap zone layouts and maths
     snap-manager.js      Shift-drag a window into a zone
+    hot-corners.js       which corner the mouse is in, and when to fire
+    hot-corner-manager.js  watches the mouse and runs each corner's action
     taskbar-style.js     the colours and modes for each taskbar style
     taskbar-manager.js   restyles the real taskbar and moves its icons
   preload/

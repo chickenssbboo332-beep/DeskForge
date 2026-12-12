@@ -11,6 +11,7 @@
 // This file has no Electron code in it, so the tests in /test can load it.
 
 const { LAYOUT_IDS } = require('./snap-layouts');
+const { ACTION_IDS: CORNER_ACTION_IDS, DELAYS: CORNER_DELAYS } = require('./hot-corners');
 const { STYLE_IDS: TASKBAR_STYLE_IDS, ALIGNMENTS: TASKBAR_ALIGNMENTS } = require('./taskbar-style');
 
 // Bump this when the shape of the settings changes, and add a step to
@@ -119,6 +120,18 @@ const DEFAULTS = Object.freeze({
     style: 'off',
     // Windows 11 icon position: 'unchanged', 'centre' or 'left'.
     align: 'unchanged',
+  },
+
+  // Hot corners: rest the mouse in a screen corner to do something.
+  hotCorners: {
+    enabled: false,
+    // How long the mouse must rest in the corner, in milliseconds.
+    delay: 300,
+    // What each corner does (see hot-corners.js for the list).
+    topLeft: 'task-view',
+    topRight: 'launcher',
+    bottomLeft: 'none',
+    bottomRight: 'show-desktop',
   },
 
   // Turn off DeskForge's animations. DeskForge also follows the Windows
@@ -295,6 +308,8 @@ function normalizeSettings(input) {
   const windowsLook = isObject(raw.windowsLook) ? raw.windowsLook : {};
   const snapZones = isObject(raw.snapZones) ? raw.snapZones : {};
   const taskbar = isObject(raw.taskbar) ? raw.taskbar : {};
+  const hotCorners = isObject(raw.hotCorners) ? raw.hotCorners : {};
+  const cornerAction = (corner) => pick(hotCorners[corner], oneOf(...CORNER_ACTION_IDS), d.hotCorners[corner]);
 
   const locationOk =
     numberBetween(-90, 90)(location.latitude) && numberBetween(-180, 180)(location.longitude);
@@ -335,6 +350,14 @@ function normalizeSettings(input) {
     taskbar: {
       style: pick(taskbar.style, oneOf(...TASKBAR_STYLE_IDS), d.taskbar.style),
       align: pick(taskbar.align, oneOf(...TASKBAR_ALIGNMENTS), d.taskbar.align),
+    },
+    hotCorners: {
+      enabled: pick(hotCorners.enabled, isBoolean, d.hotCorners.enabled),
+      delay: pick(hotCorners.delay, oneOf(...CORNER_DELAYS), d.hotCorners.delay),
+      topLeft: cornerAction('topLeft'),
+      topRight: cornerAction('topRight'),
+      bottomLeft: cornerAction('bottomLeft'),
+      bottomRight: cornerAction('bottomRight'),
     },
     reduceMotion: pick(raw.reduceMotion, isBoolean, d.reduceMotion),
     launcherShortcut: pick(raw.launcherShortcut, oneOf(...LAUNCHER_SHORTCUTS), d.launcherShortcut),

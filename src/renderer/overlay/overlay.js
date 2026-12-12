@@ -33,6 +33,19 @@ function drawZones(zones, accent) {
   zonesBox.classList.add('show');
 }
 
+// The hot corner ripple: restart its animation at the corner.
+const pulseDot = document.getElementById('pulse');
+function drawPulse(point, accent) {
+  if (!point) return;
+  pulseDot.style.setProperty('--accent', accent || '#4f8cff');
+  pulseDot.style.left = `${point.x}px`;
+  pulseDot.style.top = `${point.y}px`;
+  pulseDot.classList.remove('go');
+  void pulseDot.offsetWidth; // let the browser notice, so the animation restarts
+  pulseDot.classList.add('go');
+}
+
 window.deskforge.overlay.onUpdate((scene) => {
   drawZones(scene.zones, scene.accent);
+  drawPulse(scene.pulse, scene.accent);
 });

@@ -311,7 +311,7 @@ contextBridge.exposeInMainWorld('deskforge', {
     onOpened: (listener) => ipcRenderer.on('launcher:opened', () => listener()),
   },
 
-  // --- For DeskForge's see-through screen overlay (snap zones) ---
+  // --- For DeskForge's see-through screen overlay (snap zones, hot corners) ---
   overlay: {
     onUpdate: (listener) => ipcRenderer.on('overlay:update', (_event, scene) => listener(scene)),
   },
@@ -336,6 +336,9 @@ contextBridge.exposeInMainWorld('deskforge', {
     getDesktopStatus: call('desktop:status'),
     listTaskbarStyles: call('taskbar:styles'),
     updateTaskbar: call('taskbar:update'),
+    listCornerActions: call('corners:actions'),
+    updateHotCorners: call('corners:update'),
+    tryCornerAction: call('corners:try'),
     setLocation: call('settings:set-location'),
     finishTour: call('settings:finish-tour'),
     setTemperatureUnit: call('settings:set-temperature-unit'),

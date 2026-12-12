@@ -1077,3 +1077,61 @@ kbd {
   background: color-mix(in srgb, var(--tint) 25%, rgba(0, 0, 0, 0.45));
   backdrop-filter: blur(6px) saturate(1.4);
 }
+
+/* Hot corners: a little screen with a dropdown in each corner. */
+.row.corners-row {
+  display: block;
+}
+.corners-screen {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  min-height: 210px;
+  padding: 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.corners-screen::before {
+  /* the corner "glow" shows when hot corners are on */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 0 0, var(--df-accent) 0, transparent 70px),
+    radial-gradient(circle at 100% 0, var(--df-accent) 0, transparent 70px),
+    radial-gradient(circle at 0 100%, var(--df-accent) 0, transparent 70px),
+    radial-gradient(circle at 100% 100%, var(--df-accent) 0, transparent 70px);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+  pointer-events: none;
+}
+.corners-screen.on::before {
+  opacity: 0.35;
+}
+.corners-screen select.corner {
+  position: relative;
+  width: 100%;
+  max-width: 230px;
+}
+.corners-screen [data-corner='topRight'],
+.corners-screen [data-corner='bottomRight'] {
+  justify-self: end;
+  grid-column: 3;
+}
+.corners-screen [data-corner='bottomLeft'],
+.corners-screen [data-corner='bottomRight'] {
+  align-self: end;
+  grid-row: 3;
+}
+.corners-label {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  justify-self: center;
+  font-size: 12px;
+  color: var(--muted);
+}

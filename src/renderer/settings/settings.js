@@ -799,6 +799,8 @@ async function renderDesktop() {
   }
   if (!snapLayouts.length) snapLayouts = await api.listSnapLayouts();
   if (!taskbarStyles.length) taskbarStyles = await api.listTaskbarStyles();
+  if (!cornerActions.length) cornerActions = await api.listCornerActions();
+  renderCorners(settings);
   renderTaskbar(settings);
   if (settings.platform === 'win32' && (settings.snapZones.enabled || settings.taskbar.style !== 'off')) {
     api.getDesktopStatus().then((status) => {
@@ -828,6 +830,38 @@ async function renderDesktop() {
     })
   );
 }
+
+// Hot corners: four dropdowns sitting in the corners of a little screen.
+let cornerActions = [];
+function renderCorners(settings) {
+  const onWindows = settings.platform === 'win32';
+  $('cornersEnabled').checked = settings.hotCorners.enabled;
+  $('cornersDelay').value = String(settings.hotCorners.delay);
+  $('cornersScreen').classList.toggle('on', settings.hotCorners.enabled);
+  for (const select of document.querySelectorAll('select.corner')) {
+    if (!select.options.length) {
+      select.append(
+        ...cornerActions.map((action) => {
+          const option = new Option(action.name, action.id);
+          // Windows shortcuts can't do anything on other systems.
+          option.disabled = action.windowsOnly && !onWindows;
+          return option;
+        })
+      );
+      select.addEventListener('change', () => {
+        api.updateHotCorners({ [select.dataset.corner]: select.value });
+        toast(`${select.getAttribute('aria-label')}: ${select.selectedOptions[0].text}`);
+      });
+    }
+    select.value = settings.hotCorners[select.dataset.corner];
+  }
+}
+$('cornersEnabled').addEventListener('change', async (e) => {
+  await api.updateHotCorners({ enabled: e.target.checked });
+  $('cornersScreen').classList.toggle('on', e.target.checked);
+  toast(e.target.checked ? 'Hot corners are on' : 'Hot corners are off');
+});
+$('cornersDelay').addEventListener('change', (e) => api.updateHotCorners({ delay: Number(e.target.value) }));
 
 // The taskbar style pictures: a strip of "desktop" with a taskbar drawn in
 // each style, so you can see the difference before picking.

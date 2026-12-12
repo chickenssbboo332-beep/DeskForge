@@ -40,6 +40,8 @@ const overlay = require('./overlay-manager');
 const snap = require('./snap-manager');
 const { LAYOUTS } = require('./snap-layouts');
 const taskbar = require('./taskbar-manager');
+const hotCorners = require('./hot-corner-manager');
+const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
 
 // Desktop profiles change the theme, widgets and dock together.
@@ -132,6 +134,17 @@ function start() {
   // Desktop features that work on all of Windows, not just DeskForge.
   snap.init({ accent: () => themes.getActiveTheme()?.accent });
   taskbar.init({ theme: () => themes.getActiveTheme() });
+  hotCorners.init({
+    openLauncher: () => launcher.show(),
+    toggleFocusMode: () => profiles.setFocusMode(store.get().activeProfileId !== 'focus').then(updateTrayMenu),
+    toggleWidgetsMinimised: () => {
+      const options = store.get().widgets.options;
+      const anyOpen = store.get().widgets.enabled.some((id) => !options[id]?.minimised);
+      return widgets.setAllMinimised(anyOpen);
+    },
+    openSettings: () => openSettings(),
+    accent: () => themes.getActiveTheme()?.accent,
+  });
 
   if (!launcherStatus.ok) console.warn(`[DeskForge] Quick launcher shortcut: ${launcherStatus.error}`);
 
@@ -446,6 +459,19 @@ function registerIpcHandlers() {
   handle('taskbar:update', 'settings', (changes) =>
     taskbar.update(onlyKeys(changes, ['style', 'align']))
   );
+
+  // Hot corners (Settings > Desktop)
+  handle('corners:actions', 'settings', () =>
+    Object.entries(CORNER_ACTIONS).map(([id, action]) => ({ id, name: action.name, windowsOnly: Boolean(action.windows) }))
+  );
+  handle('corners:update', 'settings', (changes) => {
+    const keys = ['enabled', 'delay', 'topLeft', 'topRight', 'bottomLeft', 'bottomRight'];
+    store.update({ hotCorners: onlyKeys(changes, keys) });
+    hotCorners.refresh();
+    return store.get().hotCorners;
+  });
+  // "Try": do a corner's action now, without moving the mouse there.
+  handle('corners:try', 'settings', (action) => hotCorners.run(String(action)));
 
   // Is the window helper working? Settings shows a note if it isn't.
   handle('desktop:status', 'settings', async () => {

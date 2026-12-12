@@ -362,6 +362,29 @@ async function waitFor(fn, timeoutMs = 15000) {
     }
     await settings.evaluate(() => window.deskforge.settings.updateSnapZones({ enabled: false }));
 
+    // ---- Hot corners (Settings > Desktop) ----
+    const cornerActions = await settings.evaluate(() => window.deskforge.settings.listCornerActions());
+    check('hot corner actions are listed', cornerActions.some((a) => a.id === 'show-desktop'), `${cornerActions.length} actions`);
+    const corners = await settings.evaluate(() =>
+      window.deskforge.settings.updateHotCorners({ enabled: true, topLeft: 'launcher', delay: 150 })
+    );
+    check('hot corners can be switched on', corners.enabled && corners.topLeft === 'launcher', JSON.stringify(corners));
+    await settings.evaluate(() => window.deskforge.settings.tryCornerAction('launcher'));
+    const launcherShown = await waitFor(() =>
+      app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes('launcher/index.html') && w.isVisible())
+      ).then((visible) => visible || null)
+    );
+    check('a hot corner action can open the quick launcher', Boolean(launcherShown));
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('launcher/index.html'))?.hide()
+    );
+    const cornerFromWidget = await clock.evaluate(() =>
+      window.deskforge.settings.tryCornerAction('lock').then(() => 'allowed', (e) => e.message)
+    );
+    check('a widget cannot run hot corner actions', cornerFromWidget !== 'allowed', cornerFromWidget);
+    await settings.evaluate(() => window.deskforge.settings.updateHotCorners({ enabled: false }));
+
     // ---- Taskbar style (Settings > Desktop) ----
     const tinted = await settings.evaluate(() => window.deskforge.settings.updateTaskbar({ style: 'tinted' }));
     check('the taskbar style can be picked', tinted.taskbar.style === 'tinted', JSON.stringify(tinted));

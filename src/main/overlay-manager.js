@@ -1,7 +1,8 @@
 // overlay-manager.js
 // ------------------
 // A see-through window over each screen that DeskForge can draw on, for
-// example the snap zones you see while dragging a window with Shift held.
+// example the snap zones you see while dragging a window with Shift held,
+// or the little ripple when a hot corner fires.
 //
 // The overlay never takes the mouse or the keyboard: clicks go straight
 // through to whatever is underneath, and it never shows on the taskbar.
@@ -48,20 +49,22 @@ function createOverlay(display) {
 function send(entry) {
   if (!entry.ready || entry.window.isDestroyed()) return;
   entry.window.webContents.send('overlay:update', entry.scene);
-  const hasSomething = Boolean(entry.scene?.zones?.length);
+  const hasSomething = showsSomething(entry.scene);
   if (hasSomething && !entry.window.isVisible()) entry.window.showInactive();
   // Let the fade-out finish before hiding the window.
   if (!hasSomething && entry.window.isVisible()) {
     clearTimeout(entry.hideTimer);
     entry.hideTimer = setTimeout(() => {
-      if (!entry.window.isDestroyed() && !entry.scene?.zones?.length) entry.window.hide();
-    }, 200);
+      if (!entry.window.isDestroyed() && !showsSomething(entry.scene)) entry.window.hide();
+    }, 400);
   }
 }
 
+const showsSomething = (scene) => Boolean(scene?.zones?.length || scene?.pulse);
+
 // Draw `scene` on one screen. Rectangles in the scene are in screen
 // coordinates (DIPs); they are made relative to that screen here.
-// scene: { accent, zones: [{ x, y, width, height, index, active }] }
+// scene: { accent, zones: [{ x, y, width, height, index, active }], pulse: { x, y } }
 function show(display, scene) {
   let entry = overlays.get(display.id);
   if (!entry || entry.window.isDestroyed()) {
@@ -75,7 +78,11 @@ function show(display, scene) {
     entry.window.setBounds(b);
   }
   const local = (r) => ({ ...r, x: r.x - b.x, y: r.y - b.y });
-  entry.scene = { accent: scene.accent, zones: (scene.zones || []).map(local) };
+  entry.scene = {
+    accent: scene.accent,
+    zones: (scene.zones || []).map(local),
+    pulse: scene.pulse ? local(scene.pulse) : null,
+  };
   send(entry);
 }
 
@@ -83,8 +90,8 @@ function show(display, scene) {
 function clear(display) {
   for (const entry of overlays.values()) {
     if (display && entry.displayId !== display.id) continue;
-    if (!entry.scene?.zones?.length) continue;
-    entry.scene = { zones: [] };
+    if (!showsSomething(entry.scene)) continue;
+    entry.scene = { zones: [], pulse: null };
     send(entry);
   }
 }
