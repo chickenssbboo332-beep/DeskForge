@@ -181,9 +181,13 @@ function createFor(display) {
     sendConfig(entry);
     if (helper.isWindows) {
       try {
-        entry.host = (await helper.attachToDesktop(win)) || 'none';
+        const answer = String((await helper.attachToDesktop(win)) || 'none');
+        entry.host = answer.startsWith('none') ? 'none' : answer;
+        entry.why = answer.startsWith('none:') ? answer.slice(5).trim() : '';
+        if (entry.host === 'none') console.warn('[DeskForge] Live wallpaper: could not go behind the icons:', answer);
       } catch (err) {
         entry.host = 'none';
+        entry.why = err.message;
         console.warn('[DeskForge] Live wallpaper: could not go behind the icons:', err.message);
       }
       // Never cover the desktop icons: if we couldn't get behind them,
@@ -313,7 +317,7 @@ function getStatus() {
   const entries = [...screens.values()];
   return {
     on: store.get().liveWallpaper.enabled,
-    screens: entries.map(({ host, paused, reason }) => ({ host, paused, reason })),
+    screens: entries.map(({ host, paused, reason, why }) => ({ host, paused, reason, why: why || '' })),
     behindIcons: entries.length > 0 && entries.every((e) => e.host === 'workerw' || e.host === 'progman'),
     failed: entries.some((e) => e.host === 'none'),
     customMissing: (() => {

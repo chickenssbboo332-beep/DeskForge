@@ -330,23 +330,33 @@ public static class DeskForgeWindows
     //
     // Windows 11 24H2 changed where the WorkerW lives (it is now inside
     // Progman), so both layouts are handled. The answer says which one was
-    // used: "workerw", "progman", or "none" if neither could be found.
+    // used: "workerw" or "progman", or "none: <why>" if it didn't work.
     // The window keeps its place on screen.
     static string Wallpaper(IntPtr hwnd)
     {
-        if (!IsWindow(hwnd)) return "none";
+        if (!IsWindow(hwnd)) return "none: not a window";
         IntPtr progman = FindWindow("Progman", null);
-        if (progman == IntPtr.Zero) return "none";
-        IntPtr ignored;
-        SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0, 1000, out ignored);
-        SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out ignored);
+        if (progman == IntPtr.Zero) return "none: no desktop (Progman) found";
 
         RECT screenRect;
         GetWindowRect(hwnd, out screenRect);
 
+        // Explorer makes the WorkerW while it handles the message, but give
+        // it a few tries in case it is busy.
+        IntPtr worker = IntPtr.Zero;
+        IntPtr innerWorker = IntPtr.Zero;
+        for (int attempt = 0; attempt < 5 && worker == IntPtr.Zero && innerWorker == IntPtr.Zero; attempt++)
+        {
+            IntPtr ignored;
+            SendMessageTimeout(progman, 0x052C, new IntPtr(0xD), new IntPtr(0x1), 0, 1000, out ignored);
+            SendMessageTimeout(progman, 0x052C, IntPtr.Zero, IntPtr.Zero, 0, 1000, out ignored);
+            innerWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
+            worker = FindTopWorker();
+            if (worker == IntPtr.Zero && innerWorker == IntPtr.Zero) System.Threading.Thread.Sleep(150);
+        }
+
         // Windows 11 24H2 and later: Progman holds both the icons
         // (SHELLDLL_DefView) and the WorkerW. Our window goes between them.
-        IntPtr innerWorker = FindWindowEx(progman, IntPtr.Zero, "WorkerW", null);
         if (innerWorker != IntPtr.Zero)
         {
             IntPtr icons = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
@@ -356,11 +366,26 @@ public static class DeskForgeWindows
             SetParent(hwnd, progman);
             PlaceInParent(hwnd, progman, screenRect, icons);
             SetWindowPos(innerWorker, hwnd, 0, 0, 0, 0, 0x1 | 0x2 | SWP_NOACTIVATE);
-            return GetParent(hwnd) == progman ? "progman" : "none";
+            return GetParent(hwnd) == progman ? "progman" : "none: Windows refused (Progman)";
         }
 
         // Windows 10 and Windows 11 before 24H2: the WorkerW is a top-level
         // window just after the one that holds the icons.
+        if (worker == IntPtr.Zero)
+        {
+            IntPtr iconsInProgman = FindWindowEx(progman, IntPtr.Zero, "SHELLDLL_DefView", null);
+            return iconsInProgman == IntPtr.Zero
+                ? "none: no desktop icon layer found"
+                : "none: Windows didn't make a wallpaper layer (WorkerW)";
+        }
+        SetParent(hwnd, worker);
+        PlaceInParent(hwnd, worker, screenRect, IntPtr.Zero);
+        return GetParent(hwnd) == worker ? "workerw" : "none: Windows refused (WorkerW)";
+    }
+
+    // The top-level WorkerW just after the window that holds the icons.
+    static IntPtr FindTopWorker()
+    {
         IntPtr worker = IntPtr.Zero;
         EnumWindows(delegate (IntPtr top, IntPtr unused)
         {
@@ -370,10 +395,7 @@ public static class DeskForgeWindows
             }
             return true;
         }, IntPtr.Zero);
-        if (worker == IntPtr.Zero) return "none";
-        SetParent(hwnd, worker);
-        PlaceInParent(hwnd, worker, screenRect, IntPtr.Zero);
-        return GetParent(hwnd) == worker ? "workerw" : "none";
+        return worker;
     }
 
     // A child window's position is measured from its parent's corner, so

@@ -1505,7 +1505,8 @@ async function showLiveStatus() {
   let text;
   if (!status.on) text = 'Off. Your normal wallpaper is showing.';
   else if (status.failed)
-    text = "DeskForge couldn't get behind your desktop icons on this PC, so the live wallpaper is hidden rather than covering them. Switch it off and on again, or restart Explorer, to try again.";
+    text = "DeskForge couldn't get behind your desktop icons on this PC, so the live wallpaper is hidden rather than covering them. Switch it off and on again, or restart Explorer, to try again." +
+      (status.screens.find((x) => x.why)?.why ? ` (Windows said: ${status.screens.find((x) => x.why).why})` : '');
   else if (status.customMissing)
     text = "Your wallpaper's file was moved or deleted, so Aurora is showing instead. Add it again from its new place.";
   else if (status.screens.some((s) => s.paused))
