@@ -1,5 +1,7 @@
 # DeskForge
 
+[![Join our Discord](https://img.shields.io/badge/Discord-Join%20our%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/qTa77dAfV)
+
 **Forge your own desktop.** DeskForge is a free, open source app that lets you customise your Windows desktop in one place:
 
 - 🧩 **Widgets**: a clock, the weather, what's playing and live system stats, sitting right on your desktop. Every widget is a plain HTML/CSS page, so anyone can make one and share it.
@@ -453,6 +455,10 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 - [ ] More widgets: calendar, to-do list, battery, notes, countdown
 
 Want to help? Pick something from the list, open an issue to say you're on it, and send a pull request.
+
+## Community
+
+Come and chat, share your setups and theme packs, ask for help or suggest ideas on the **[DeskForge Discord](https://discord.gg/qTa77dAfV)**.
 
 ## Licence
 
