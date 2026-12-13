@@ -10,7 +10,7 @@
 - 🌌 **Live wallpapers**: animated scenes that sit behind your desktop icons and can move with your music, or your own pictures, GIFs and videos.
 - 📦 **Theme packs**: one click changes the whole desktop at once, and you can share your own pack as a file.
 - 🪟 **Windows-wide extras**: snap zones, hot corners, focus dimming, startup scenes, taskbar styles, and Windows accent colour and cursor themes (always undoable).
-- 💬 **Join the community:** come and chat, share your setups and theme packs, and get help on the [DeskForge Discord](https://discord.gg/qTa77dAfV).
+- 💬 **Join the community:** come and chat, share your setups and theme packs, and get help on the [DeskForge Discord](https://discord.gg/gpprUWe7Z6).
 
 ## Download
 
