@@ -1,0 +1,43 @@
+name: Release
+
+# When a GitHub release is published (for example v1.0.0), this builds the
+# Windows installer from that tag, checks that the packaged app starts, and
+# attaches DeskForge-Setup-x.y.z.exe to the release so people can download it.
+# It can also be run by hand from the Actions tab for an existing release tag.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and attach the installer to (for example v1.0.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist
+      - name: Smoke test the packaged app
+        run: npm run test:e2e
+        env:
+          DESKFORGE_APP_EXE: ${{ github.workspace }}\dist\win-unpacked\DeskForge.exe
+      - name: Attach the installer to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/DeskForge-Setup-*.exe --clobber --repo "$GITHUB_REPOSITORY"
