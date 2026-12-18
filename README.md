@@ -130,6 +130,19 @@ Press **Ctrl + Alt + Space** anywhere in Windows, type a few letters and press *
 
 ![Quick launcher](docs/launcher.jpg)
 
+### Music player
+
+Open it from the sidebar in Settings (**Music player**), the tray menu or the quick launcher (type `music`). It has three tabs:
+
+- **YouTube Music** and **YouTube**: the real websites, inside DeskForge. Search, play, make playlists and sign in like in a browser (you stay signed in). The bar on top shows the song with play/pause and skip buttons. (YouTube should also appear in Windows' own media controls and the Now Playing widget; that hasn't been checked on a real PC yet.) Links to other websites open in your normal browser. Nothing is downloaded or copied: it is YouTube's own player.
+- **Spotify**: Spotify's songs are copy-protected, so they always play in the Spotify app (on this PC, your phone or a speaker) and DeskForge is the remote control.
+  - With no setup: search opens in the Spotify app, and the panel shows and controls what Spotify (or any music app) is playing.
+  - **Connect your Spotify account** for search, your playlists, shuffle and "play on" device choice right inside DeskForge. Spotify only allows this with **Spotify Premium** and your own free developer "app" (Spotify's rules since 2026, so DeskForge can't ship one shared key). The panel walks you through it: create an app on developer.spotify.com, add the Redirect URI `http://127.0.0.1:43821/callback`, tick Web API and paste the Client ID. You sign in on Spotify's own page in your browser; DeskForge never sees your password, and the sign-in key is stored encrypted with your Windows account.
+
+Closing the window while music plays only hides it, so the music keeps going (untick **Keep playing when closed** to change that). The tray menu's **Stop music** closes it for real.
+
+![Music player, Spotify tab](docs/music-spotify.png)
+
 ### Widgets
 
 Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with the mouse and DeskForge remembers where you put it.
@@ -394,6 +407,9 @@ src/
     live-wallpaper-manager.js  opens a live wallpaper window behind the icons on each screen
     packs.js             theme pack files: checking, sharing, undo snapshots
     pack-manager.js      applies, undoes, exports and imports theme packs
+    music-manager.js     the Music player window (YouTube view + Spotify panel)
+    music-sites.js       where the YouTube view may go, and reading what it plays
+    spotify.js           Spotify sign-in (PKCE) and Web API calls
   preload/
     preload.js           the safe bridge (window.deskforge) between pages and main
   renderer/              web pages ("renderer processes")
@@ -402,6 +418,7 @@ src/
     launcher/            the quick launcher
     overlay/             the see-through screen overlay
     live-wallpaper/      live wallpapers: scenes.js draws every scene (also used for previews)
+    music/               the Music player's bar and Spotify panel
 test/                    unit tests, and e2e/smoke.js which drives the real app
 widgets/                 built-in widgets (one folder each)
 themes/                  built-in themes and their wallpapers

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Pictures (album covers) may come from https; nothing else leaves DeskForge. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'" />
+    <title>DeskForge Music</title>
+    <link rel="stylesheet" href="music.css" />
+  </head>
+  <body>
+    <!-- ============ The bar along the top ============
+         Everything below it is either the YouTube site (shown by the main
+         process, see music-manager.js) or the Spotify panel. -->
+    <header class="bar">
+      <nav class="sources" role="tablist" aria-label="Music source">
+        <button class="source" role="tab" data-source="youtube-music" aria-selected="false">
+          <span class="dot yt" aria-hidden="true"></span> YouTube Music
+        </button>
+        <button class="source" role="tab" data-source="youtube" aria-selected="false">
+          <span class="dot yt" aria-hidden="true"></span> YouTube
+        </button>
+        <button class="source" role="tab" data-source="spotify" aria-selected="false">
+          <span class="dot sp" aria-hidden="true"></span> Spotify
+        </button>
+      </nav>
+
+      <div class="site-nav" id="siteNav">
+        <button class="icon" id="navBack" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button class="icon" id="navForward" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+        <button class="icon" id="navReload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg></button>
+        <button class="icon" id="navHome" title="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7" /><path d="M6 9.5V20h12V9.5" /></svg></button>
+      </div>
+
+      <!-- What YouTube is playing, with buttons. Hidden until something plays. -->
+      <div class="mini" id="ytMini" hidden>
+        <img id="ytArt" alt="" />
+        <div class="mini-text">
+          <strong id="ytTitle"></strong>
+          <small id="ytArtist"></small>
+        </div>
+        <button class="icon" id="ytPrev" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14" /><path d="M19 5l-10 7 10 7z" /></svg></button>
+        <button class="icon solid" id="ytToggle" title="Play / pause" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="ytToggleIcon"></svg></button>
+        <button class="icon" id="ytNext" title="Next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14" /><path d="M5 5l10 7-10 7z" /></svg></button>
+      </div>
+
+      <label class="keep" title="When this is on, closing the window while music plays keeps the music going. Stop it from the DeskForge tray menu.">
+        <input type="checkbox" id="keepPlaying" />
+        <span>Keep playing when closed</span>
+      </label>
+    </header>
+
+    <!-- Shown under the YouTube site while it loads, or if it can't load. -->
+    <section class="behind" id="behind">
+      <p id="behindText">Loading…</p>
+      <button class="pill" id="retry" hidden>Try again</button>
+    </section>
+
+    <!-- ============ Spotify ============ -->
+    <main class="spotify" id="spotify" hidden>
+      <!-- Not connected: the Spotify app can still be used straight away. -->
+      <section id="spNotConnected" hidden>
+        <h1>Spotify</h1>
+        <p class="lead">Spotify's songs are protected, so they play in the Spotify app. DeskForge can open and control it.</p>
+
+        <div class="card">
+          <h2>Use it now, no setup</h2>
+          <form class="search" id="appSearchForm">
+            <input id="appSearch" type="search" placeholder="Search songs, artists, playlists…" aria-label="Search in the Spotify app" />
+            <button class="pill strong" type="submit">Search in Spotify</button>
+            <button class="pill" type="button" id="openApp">Open Spotify</button>
+          </form>
+          <div class="now" id="pcNow">
+            <img id="pcArt" alt="" hidden />
+            <div class="now-text">
+              <strong id="pcTitle">Nothing is playing</strong>
+              <small id="pcArtist">Play something in Spotify and it shows here.</small>
+            </div>
+            <div class="controls">
+              <button class="icon" data-pc="previous" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14" /><path d="M19 5l-10 7 10 7z" /></svg></button>
+              <button class="icon solid" data-pc="toggle" title="Play / pause" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="pcToggleIcon"></svg></button>
+              <button class="icon" data-pc="next" title="Next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14" /><path d="M5 5l10 7-10 7z" /></svg></button>
+            </div>
+          </div>
+          <p class="hint" id="pcHint"></p>
+        </div>
+
+        <div class="card">
+          <h2>Connect your Spotify account</h2>
+          <p>Search, your playlists and playback control right here in DeskForge. Needs <b>Spotify Premium</b> (Spotify's rule) and a free developer "app" that takes about two minutes:</p>
+          <ol class="steps">
+            <li>Press <b>Open Spotify for Developers</b> and sign in with your Spotify account.</li>
+            <li>Press <b>Create app</b>. Any name and description is fine.</li>
+            <li>Under <b>Redirect URIs</b> paste exactly <code class="copy" id="redirectUri">http://127.0.0.1:43821/callback</code> and press Add.</li>
+            <li>Tick <b>Web API</b>, agree to the terms and press <b>Save</b>.</li>
+            <li>Copy the <b>Client ID</b>, paste it below and press <b>Connect</b>.</li>
+          </ol>
+          <div class="row">
+            <button class="pill" type="button" id="openDashboard">Open Spotify for Developers</button>
+          </div>
+          <form class="search" id="connectForm">
+            <input id="clientId" placeholder="Client ID (32 letters and numbers)" aria-label="Spotify Client ID" spellcheck="false" autocomplete="off" />
+            <button class="pill strong" type="submit" id="connectButton">Connect</button>
+            <button class="pill" type="button" id="cancelConnect" hidden>Cancel</button>
+          </form>
+          <p class="hint" id="connectMessage" role="status"></p>
+        </div>
+      </section>
+
+      <!-- Connected: search, playlists, player. -->
+      <section id="spConnected" hidden>
+        <div class="title-row">
+          <h1>Spotify</h1>
+          <span class="who" id="spWho"></span>
+          <button class="link" id="disconnect">Disconnect</button>
+        </div>
+
+        <div class="card player">
+          <img id="spArt" alt="" hidden />
+          <div class="now-text">
+            <strong id="spTitle">Nothing is playing</strong>
+            <small id="spArtist">Pick a song or playlist below.</small>
+          </div>
+          <div class="controls">
+            <button class="icon" id="spShuffle" title="Shuffle" aria-label="Shuffle" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M16 3h5v5" /><path d="M4 20 21 3" /><path d="M21 16v5h-5" /><path d="M15 15l6 6" /><path d="M4 4l5 5" /></svg></button>
+            <button class="icon" data-sp="previous" title="Previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14" /><path d="M19 5l-10 7 10 7z" /></svg></button>
+            <button class="icon solid" id="spToggle" title="Play / pause" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="spToggleIcon"></svg></button>
+            <button class="icon" data-sp="next" title="Next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14" /><path d="M5 5l10 7-10 7z" /></svg></button>
+          </div>
+          <label class="device">
+            <span>Play on</span>
+            <select id="spDevice" aria-label="Play on which device"></select>
+          </label>
+        </div>
+        <p class="hint" id="spMessage" role="status"></p>
+
+        <form class="search big" id="spSearchForm">
+          <input id="spSearch" type="search" placeholder="Search Spotify…" aria-label="Search Spotify" />
+          <button class="pill strong" type="submit">Search</button>
+        </form>
+
+        <div id="spResults" hidden>
+          <h2>Songs</h2>
+          <ul class="tracks" id="spTracks"></ul>
+          <h2>Playlists</h2>
+          <div class="grid" id="spResultPlaylists"></div>
+        </div>
+
+        <h2>Your playlists</h2>
+        <div class="grid" id="spPlaylists"><p class="hint">Loading…</p></div>
+      </section>
+    </main>
+
+    <script src="music.js"></script>
+  </body>
+</html>

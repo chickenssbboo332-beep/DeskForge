@@ -45,6 +45,7 @@ const focusDim = require('./focus-dim-manager');
 const scenes = require('./scene-manager');
 const liveWallpaper = require('./live-wallpaper-manager');
 const { createPackManager } = require('./pack-manager');
+const music = require('./music-manager');
 const { SCENES: LIVE_SCENES, IMAGE_TYPES, VIDEO_TYPES, MAX_CUSTOM, kindOf } = require('./live-wallpaper');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
@@ -150,6 +151,7 @@ function start() {
     undoProfile: () => profiles.undo(),
     setFocusMode: (on) => profiles.setFocusMode(on),
     openSettings: (page) => openSettings(page),
+    openMusic: () => music.open(),
     reloadWidgets: () => widgets.reloadWidgets(),
     setWidgetsMinimised: (minimised) => widgets.setAllMinimised(minimised),
     runScene: (id) => runSceneFromMenu(id),
@@ -159,6 +161,8 @@ function start() {
       updateTrayMenu();
     },
   });
+  // The Music player (YouTube Music, YouTube and Spotify).
+  music.init({ changed: () => updateTrayMenu() });
   // Desktop features that work on all of Windows, not just DeskForge.
   snap.init({ accent: () => themes.getActiveTheme()?.accent });
   taskbar.init({ theme: () => themes.getActiveTheme() });
@@ -237,8 +241,12 @@ function lockDownWebContents() {
   session.defaultSession.setPermissionCheckHandler(() => false);
 
   app.on('web-contents-created', (_event, contents) => {
-    // Pages may not navigate away to somewhere else...
-    contents.on('will-navigate', (event) => event.preventDefault());
+    // Pages may not navigate away to somewhere else... (except the Music
+    // player's YouTube view, which has its own, stricter-about-where rule:
+    // see music-manager.js.)
+    contents.on('will-navigate', (event) => {
+      if (!music.ownsContents(contents)) event.preventDefault();
+    });
     // ...or open new windows. Web links open in the normal browser instead.
     contents.setWindowOpenHandler(({ url }) => {
       if (/^https:\/\//.test(url)) shell.openExternal(url);
@@ -305,6 +313,8 @@ function updateTrayMenu() {
     Menu.buildFromTemplate([
       { label: 'DeskForge Settings', click: () => openSettings() },
       { label: 'Quick launcher', click: () => launcher.show() },
+      { label: 'Music player', click: () => music.open() },
+      ...(music.isOpen() ? [{ label: music.isPlayingHidden() ? 'Stop music (playing in the background)' : 'Close music player', click: () => music.stop() }] : []),
       { type: 'separator' },
       ...(hasFocusProfile
         ? [
@@ -455,9 +465,11 @@ function handle(channel, allowed, handler) {
     const isWidget = widgets.getWindows().some((win) => win.webContents === sender);
     const isLauncher = launcher.getWindow() && sender === launcher.getWindow().webContents;
     const isLive = liveWallpaper.getWindows().some((win) => win.webContents === sender);
+    const isMusic = music.getWindow() && sender === music.getWindow().webContents;
     const ok =
       allowed === 'any' ||
       (allowed === 'live' && isLive) ||
+      (allowed === 'music' && isMusic) ||
       (allowed === 'launcher' && isLauncher) ||
       (allowed === 'widget' && isWidget) ||
       (allowed === 'dock' && (isDock || isSettings)) ||
@@ -884,6 +896,29 @@ function registerIpcHandlers() {
   handle('dock:move-item', 'settings', (index, direction) => dock.moveItem(index, direction));
 
   // --- Quick launcher ---
+  // --- The Music player window ---
+  handle('music:get-state', 'music', () => music.api.getState());
+  handle('music:show-source', 'music', (source) => music.api.showSource(source));
+  handle('music:navigate', 'music', (action) => music.api.navigate(action));
+  handle('music:youtube-control', 'music', (action) => music.api.youtubeControl(action));
+  handle('music:set-prefs', 'music', (changes) => music.api.setPrefs(changes));
+  handle('music:spotify-status', 'music', () => music.api.spotifyStatus());
+  handle('music:spotify-connect', 'music', (clientId) => music.api.spotifyConnect(clientId));
+  handle('music:spotify-cancel', 'music', () => music.api.spotifyCancel());
+  handle('music:spotify-disconnect', 'music', () => music.api.spotifyDisconnect());
+  handle('music:spotify-profile', 'music', () => music.api.spotifyProfile());
+  handle('music:spotify-search', 'music', (query) => music.api.spotifySearch(query));
+  handle('music:spotify-playlists', 'music', () => music.api.spotifyPlaylists());
+  handle('music:spotify-devices', 'music', () => music.api.spotifyDevices());
+  handle('music:spotify-player', 'music', () => music.api.spotifyPlayer());
+  handle('music:spotify-play', 'music', (uri, deviceId) => music.api.spotifyPlay(uri, deviceId));
+  handle('music:spotify-control', 'music', (action, value) => music.api.spotifyControl(action, value));
+  handle('music:open-spotify-app', 'music', (query) => music.api.openSpotifyApp(query));
+  handle('music:open-in-spotify-app', 'music', (uri) => music.api.openInSpotifyApp(uri));
+  handle('music:open-spotify-dashboard', 'music', () => music.api.openDeveloperDashboard());
+  // Settings, the dock and widgets can open the Music player.
+  handle('music:open', 'any', (source) => music.open(['youtube-music', 'youtube', 'spotify'].includes(source) ? source : undefined));
+
   handle('launcher:search', 'launcher', (query) => launcher.searchItems(query));
   handle('launcher:run', 'launcher', (id) => launcher.run(id));
   handle('launcher:hide', 'launcher', () => launcher.hide());

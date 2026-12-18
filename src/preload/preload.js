@@ -287,6 +287,7 @@ contextBridge.exposeInMainWorld('deskforge', {
   getSystemStats: call('data:system-stats'),
   getNowPlaying: call('data:now-playing'),
   mediaControl: call('data:media-control'), // 'toggle', 'next' or 'previous'
+  openMusic: call('music:open'), // optional: 'youtube-music', 'youtube' or 'spotify'
   platform: process.platform,
 
   // --- For the dock ---
@@ -301,6 +302,34 @@ contextBridge.exposeInMainWorld('deskforge', {
     onRefresh: (listener) => ipcRenderer.on('dock:refresh', () => listener()),
     // Turn a dropped File into its path on disk.
     pathForFile: (file) => webUtils.getPathForFile(file),
+  },
+
+  // --- For the Music player window only (src/renderer/music) ---
+  music: {
+    getState: call('music:get-state'),
+    showSource: call('music:show-source'),
+    navigate: call('music:navigate'), // 'back', 'forward', 'reload' or 'home'
+    youtubeControl: call('music:youtube-control'), // 'toggle', 'next' or 'previous'
+    setPrefs: call('music:set-prefs'),
+    onState: (listener) => ipcRenderer.on('music:state', (_event, state) => listener(state)),
+    onPlaying: (listener) => ipcRenderer.on('music:playing', (_event, playing) => listener(playing)),
+    onLoadFailed: (listener) => ipcRenderer.on('music:load-failed', (_event, info) => listener(info)),
+    spotify: {
+      status: call('music:spotify-status'),
+      connect: call('music:spotify-connect'),
+      cancel: call('music:spotify-cancel'),
+      disconnect: call('music:spotify-disconnect'),
+      profile: call('music:spotify-profile'),
+      search: call('music:spotify-search'),
+      playlists: call('music:spotify-playlists'),
+      devices: call('music:spotify-devices'),
+      player: call('music:spotify-player'),
+      play: call('music:spotify-play'),
+      control: call('music:spotify-control'),
+      openApp: call('music:open-spotify-app'),
+      openInApp: call('music:open-in-spotify-app'),
+      openDashboard: call('music:open-spotify-dashboard'),
+    },
   },
 
   // --- For the quick launcher ---

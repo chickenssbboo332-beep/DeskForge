@@ -140,6 +140,9 @@ for (const tab of document.querySelectorAll('.tab')) {
 // The tray or quick launcher can ask for a page, e.g. "Manage widgets".
 api.onOpenPage(showPage);
 
+// "Music player" in the sidebar opens the Music window.
+document.getElementById('openMusic').addEventListener('click', () => window.deskforge.openMusic());
+
 // ---------------------------------------------------------------------------
 // Themes
 // ---------------------------------------------------------------------------

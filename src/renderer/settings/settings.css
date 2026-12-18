@@ -156,6 +156,13 @@ body {
   background: var(--field-hover);
   color: var(--text);
 }
+/* "Music player" under the pages: opens its own window. */
+.music-link {
+  margin-top: 10px;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0 0 12px 12px;
+  padding-top: 14px;
+}
 
 /* ---- Pages ---- */
 
