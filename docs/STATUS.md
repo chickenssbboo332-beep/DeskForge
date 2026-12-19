@@ -20,6 +20,7 @@ Test environments used so far:
 | Widget isolation (own `deskforge-widget://` origin, CSP, no Node, IPC allowlist) | Verified | smoke test: settings/dock calls refused, `../` and `file://` refused |
 | User widgets folder, override built-ins | Implemented, manual check only | `listWidgets()` |
 | Per-widget size/opacity, lock, right-click menu | Implemented; size/opacity/lock saving verified, menu not automated | `test/settings.test.js`, smoke test |
+| Photos widget (your own pictures, copied into a private per-widget folder; 4 looks; EXIF dates; shuffle; "On this day") | Verified on Linux (Electron run, screenshots of each look); store and "only its own photos" checks in unit tests; not yet seen on a real Windows PC | `widgets/photos`, `src/main/photo-store.js`, `test/photo-store.test.js` |
 | Rescue widgets from unplugged monitors | Logic verified, not tested with real monitors | `isVisibleOnScreens` tests |
 | **Themes** | | |
 | Apply wallpaper + dark mode + accent together | Verified on Windows CI (registry values and wallpaper path checked) | smoke test |
