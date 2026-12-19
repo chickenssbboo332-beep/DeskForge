@@ -604,6 +604,31 @@
           </div>
         </div>
 
+        <h2>Updates</h2>
+        <div class="panel updates" id="updatesPanel">
+          <div class="row">
+            <span>
+              <span id="updateTitle">DeskForge <span class="update-version" id="updateCurrent"></span></span>
+              <small id="updateText">Get new versions here, without downloading the installer again.</small>
+            </span>
+            <span class="update-actions">
+              <button class="button" id="checkUpdates">Check for updates</button>
+              <button class="button primary" id="downloadUpdate" hidden>Download update</button>
+              <button class="button primary" id="installUpdate" hidden>Restart and update</button>
+            </span>
+          </div>
+          <div class="update-progress" id="updateProgress" hidden>
+            <div class="meter">
+              <span>Downloading</span><b id="updatePercent">0%</b>
+              <i><em id="updateBar"></em></i>
+            </div>
+          </div>
+          <details class="update-notes" id="updateNotesBox" hidden>
+            <summary>What's new</summary>
+            <p id="updateNotes"></p>
+          </details>
+        </div>
+
         <h2>Help</h2>
         <div class="panel">
           <div class="row">

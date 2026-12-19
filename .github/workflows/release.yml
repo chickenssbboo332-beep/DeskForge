@@ -3,6 +3,8 @@ name: Release
 # When a GitHub release is published (for example v1.0.0), this builds the
 # Windows installer from that tag, checks that the packaged app starts, and
 # attaches DeskForge-Setup-x.y.z.exe to the release so people can download it.
+# It also attaches latest.yml (and a .blockmap), which the "Check for updates"
+# button inside DeskForge reads to find and download new versions.
 # It can also be run by hand from the Actions tab for an existing release tag.
 on:
   release:
@@ -36,8 +38,9 @@ jobs:
         run: npm run test:e2e
         env:
           DESKFORGE_APP_EXE: ${{ github.workspace }}\dist\win-unpacked\DeskForge.exe
-      - name: Attach the installer to the release
+          DESKFORGE_NO_UPDATES: '1'
+      - name: Attach the installer and update files to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" dist/DeskForge-Setup-*.exe --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" dist/DeskForge-Setup-*.exe dist/DeskForge-Setup-*.exe.blockmap dist/latest.yml --clobber --repo "$GITHUB_REPOSITORY"

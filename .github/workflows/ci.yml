@@ -56,9 +56,21 @@ jobs:
         run: npm run test:e2e
         env:
           DESKFORGE_APP_EXE: ${{ github.workspace }}\dist\win-unpacked\DeskForge.exe
+          DESKFORGE_NO_UPDATES: '1'
+      # In-app updates need latest.yml (next to the installer on a release)
+      # and app-update.yml (inside the app, says where to look).
+      - name: Check the update files were made
+        shell: bash
+        run: |
+          test -f dist/latest.yml
+          test -f dist/win-unpacked/resources/app-update.yml
+          cat dist/latest.yml
+          cat dist/win-unpacked/resources/app-update.yml
       - uses: actions/upload-artifact@v4
         with:
           name: DeskForge-Windows-installer
-          path: dist/DeskForge-Setup-*.exe
+          path: |
+            dist/DeskForge-Setup-*.exe
+            dist/latest.yml
           if-no-files-found: error
           retention-days: 30

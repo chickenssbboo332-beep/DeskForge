@@ -922,6 +922,50 @@ select.compact {
 .diagnostics {
   padding: 12px 14px 8px;
 }
+
+/* Settings > General > Updates */
+.update-version {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.update-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.update-actions [hidden],
+.update-progress[hidden],
+.update-notes[hidden] {
+  display: none;
+}
+.updates small.error {
+  color: #ff6b6b;
+}
+.update-progress {
+  padding: 0 14px 14px;
+}
+.update-progress .meter em {
+  transition-duration: 0.3s;
+}
+.update-notes {
+  padding: 0 14px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.update-notes summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 500;
+  padding: 4px 0;
+}
+.update-notes p {
+  white-space: pre-line;
+  margin: 6px 0 0;
+  line-height: 1.5;
+  max-height: 180px;
+  overflow: auto;
+}
 .diagnostics[hidden] {
   display: none;
 }
