@@ -1,7 +1,7 @@
 {
   "name": "deskforge",
   "productName": "DeskForge",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Forge Your Own Desktop: widgets, themes and a dock for Windows, built with Electron.",
   "main": "src/main/main.js",
   "scripts": {
