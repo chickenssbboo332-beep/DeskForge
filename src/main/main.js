@@ -46,6 +46,7 @@ const scenes = require('./scene-manager');
 const liveWallpaper = require('./live-wallpaper-manager');
 const { createPackManager } = require('./pack-manager');
 const music = require('./music-manager');
+const updates = require('./update-manager');
 const { SCENES: LIVE_SCENES, IMAGE_TYPES, VIDEO_TYPES, MAX_CUSTOM, kindOf } = require('./live-wallpaper');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
@@ -185,6 +186,18 @@ function start() {
     accent: () => themes.getActiveTheme()?.accent,
   });
 
+  // In-app updates (Settings > General > Updates). Tell the Settings page
+  // whenever something changes, and show "Update ready" in the tray menu.
+  let lastTrayStatus = null;
+  updates.onChange((state) => {
+    if (settingsWindow) settingsWindow.webContents.send('updates:state', state);
+    if (state.status !== lastTrayStatus) {
+      lastTrayStatus = state.status;
+      if (tray) updateTrayMenu();
+    }
+  });
+  updates.startAutoCheck();
+
   if (!launcherStatus.ok) console.warn(`[DeskForge] Quick launcher shortcut: ${launcherStatus.error}`);
 
   // When a theme changes, tell every open window so it can restyle itself.
@@ -312,6 +325,7 @@ function updateTrayMenu() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'DeskForge Settings', click: () => openSettings() },
+      ...updateTrayItems(),
       { label: 'Quick launcher', click: () => launcher.show() },
       { label: 'Music player', click: () => music.open() },
       ...(music.isOpen() ? [{ label: music.isPlayingHidden() ? 'Stop music (playing in the background)' : 'Close music player', click: () => music.stop() }] : []),
@@ -406,6 +420,14 @@ function updateTrayMenu() {
       { label: 'Quit DeskForge', click: () => app.quit() },
     ])
   );
+}
+
+// A tray menu line when a new version is waiting.
+function updateTrayItems() {
+  const { status, latest } = updates.getState();
+  if (status === 'downloaded') return [{ label: `Restart to update to v${latest}`, click: () => updates.install() }];
+  if (status === 'available') return [{ label: `Update available: v${latest}…`, click: () => openSettings('general') }];
+  return [];
 }
 
 // ---------------------------------------------------------------------------
@@ -938,6 +960,12 @@ function registerIpcHandlers() {
   handle('profiles:delete', 'settings', (id) => profiles.deleteProfile(String(id)));
   handle('profiles:starters-changed', 'settings', () => profiles.startersChanged());
   handle('profiles:restore-starters', 'settings', () => profiles.restoreStarters());
+
+  // In-app updates
+  handle('updates:get', 'settings', () => updates.getState());
+  handle('updates:check', 'settings', () => updates.check());
+  handle('updates:download', 'settings', () => updates.download());
+  handle('updates:install', 'settings', () => updates.install());
 
   handle('diagnostics:build', 'settings', () =>
     diagnostics.buildReport({

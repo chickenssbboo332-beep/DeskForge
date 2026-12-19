@@ -355,6 +355,11 @@ contextBridge.exposeInMainWorld('deskforge', {
   // --- For the Settings window only (the main process checks this) ---
   settings: {
     get: call('settings:get'),
+    getUpdateState: call('updates:get'),
+    checkForUpdates: call('updates:check'),
+    downloadUpdate: call('updates:download'),
+    installUpdate: call('updates:install'),
+    onUpdateState: (listener) => ipcRenderer.on('updates:state', (_event, state) => listener(state)),
     listThemes: call('themes:list'),
     applyTheme: call('themes:apply'),
     saveTheme: call('themes:save'),

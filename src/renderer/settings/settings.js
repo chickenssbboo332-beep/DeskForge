@@ -835,6 +835,55 @@ $('reportBug').addEventListener('click', () =>
   api.openExternal('https://github.com/chickenssbboo332-beep/deskforge/issues/new')
 );
 
+// ---------------------------------------------------------------------------
+// Updates (General page): check GitHub for a newer DeskForge and install it
+// without downloading the installer by hand. The main process does the work
+// (src/main/update-manager.js); this only draws what it tells us.
+// ---------------------------------------------------------------------------
+
+const UPDATE_WORDS = {
+  idle: () => 'Get new versions here, without downloading the installer again.',
+  checking: () => 'Looking for a new version…',
+  'up-to-date': () => "You're up to date. DeskForge also checks by itself every few hours.",
+  available: (s) => `Version ${s.latest} is ready to download. Your themes, widgets and settings are kept.`,
+  downloading: (s) => `Downloading version ${s.latest}…`,
+  downloaded: (s) =>
+    `Version ${s.latest} is downloaded. DeskForge will close for a few seconds, update, and open again.`,
+  error: (s) => s.error,
+  unsupported: (s) =>
+    s.reason === 'source'
+      ? "You're running DeskForge from its source code, so update it with git pull instead. This button works in the installed app."
+      : s.reason === 'platform'
+        ? 'In-app updates are for the Windows app. On Linux, update your copy with git pull.'
+        : 'Updates are switched off for this copy.',
+};
+
+function renderUpdates(state) {
+  if (!state) return;
+  const busy = state.status === 'checking' || state.status === 'downloading';
+  $('updateCurrent').textContent = `v${state.current}`;
+  const text = $('updateText');
+  text.textContent = (UPDATE_WORDS[state.status] || UPDATE_WORDS.idle)(state);
+  text.classList.toggle('error', state.status === 'error');
+  $('checkUpdates').hidden = ['available', 'downloading', 'downloaded', 'unsupported'].includes(state.status);
+  $('checkUpdates').disabled = busy;
+  $('checkUpdates').textContent = state.status === 'checking' ? 'Checking…' : 'Check for updates';
+  $('downloadUpdate').hidden = state.status !== 'available';
+  $('installUpdate').hidden = state.status !== 'downloaded';
+  $('updateProgress').hidden = state.status !== 'downloading';
+  $('updatePercent').textContent = `${state.percent || 0}%`;
+  $('updateBar').style.transform = `scaleX(${(state.percent || 0) / 100})`;
+  const showNotes = Boolean(state.notes) && ['available', 'downloading', 'downloaded'].includes(state.status);
+  $('updateNotesBox').hidden = !showNotes;
+  $('updateNotes').textContent = state.notes || ''; // textContent: notes come from the internet
+}
+
+$('checkUpdates').addEventListener('click', async () => renderUpdates(await api.checkForUpdates()));
+$('downloadUpdate').addEventListener('click', async () => renderUpdates(await api.downloadUpdate()));
+$('installUpdate').addEventListener('click', () => api.installUpdate());
+api.onUpdateState(renderUpdates);
+api.getUpdateState().then(renderUpdates);
+
 // Links marked data-external open in the normal browser.
 for (const link of document.querySelectorAll('a[data-external]')) {
   link.addEventListener('click', (event) => {

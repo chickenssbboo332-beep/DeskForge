@@ -128,6 +128,13 @@ async function waitFor(fn, timeoutMs = 15000) {
     check('theme colours are applied to widgets', /^#[0-9a-f]{6}$/i.test(accent), accent);
 
     // ---- Themes ----
+    // In-app updates: the Updates panel answers. From source (and in CI's
+    // packaged run, where updates are switched off) it explains why it can't.
+    const updateState = await settings.evaluate(() => window.deskforge.settings.checkForUpdates());
+    check('the Updates panel answers', updateState && updateState.status === 'unsupported', JSON.stringify(updateState));
+    const updateWords = await settings.evaluate(() => document.getElementById('updateText').textContent);
+    check('the Updates panel explains itself', updateWords.length > 20, updateWords);
+
     const light = await settings.evaluate(() => window.deskforge.settings.applyTheme('daybreak'));
     check('applying a theme reports no problems', light.problems.length === 0, light.problems.join('; '));
     const newAccent = await waitFor(async () => {

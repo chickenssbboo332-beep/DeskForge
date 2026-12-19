@@ -59,6 +59,12 @@ You can also download a ready-made installer without building anything from the 
 
 The installer isn't code-signed (a signing certificate costs money), so Windows SmartScreen will say *"Windows protected your PC"*. Click **More info** then **Run anyway**. Only do this for an installer you built yourself or downloaded from this repository.
 
+### Updating
+
+Once DeskForge is installed, you don't need to download the installer again. Open **Settings > General > Updates** and click **Check for updates**, then **Download update**, then **Restart and update**. DeskForge closes for a few seconds, installs the new version in the same folder and opens again, keeping your themes, widgets and settings. It also checks by itself shortly after it starts and every few hours, and the tray menu says when a new version is ready.
+
+This works from the first version that has the Updates panel onwards (v1.2.0). If you run DeskForge from the source code instead, update it with `git pull`.
+
 The first time, a short **welcome tour** helps you pick how you'll use your desktop, a theme and your city (all optional; *Skip setup* is always there). After that, starting DeskForge opens its main window, so it shows on your **taskbar** like any other app. Close the window and DeskForge keeps running in the **tray** (the little icons by the clock, bottom-right of the taskbar): click its icon to open the window again, or right-click it to change theme, hide the dock or quit. If you turn on *Start with Windows*, DeskForge starts quietly in the tray instead of opening the window every time you sign in.
 
 ## Using DeskForge
@@ -457,7 +463,7 @@ Project notes: [status and work log](docs/STATUS.md), [QA log](docs/QA_LOG.md), 
 - **Snap zones** don't move windows of apps running as administrator (Windows doesn't let a normal app move them), and very small zones can't shrink a window below the smallest size that app allows.
 - **Auto-hide** and clicking "through" the empty parts of the dock rely on Windows (or macOS) mouse forwarding; on Linux the dock window blocks clicks along the bottom of the screen.
 - **Live wallpapers** go behind the desktop icons using the same undocumented Windows trick other live wallpaper apps use (the "WorkerW" layer). If Windows doesn't allow it, DeskForge hides the live wallpaper rather than cover your icons, and Settings says so. Reacting to music needs Windows; the scenes still animate without it.
-- The installer isn't code-signed yet, so SmartScreen warns about it, and there are no automatic updates.
+- The installer isn't code-signed yet, so SmartScreen warns about it.
 - Each widget runs in its own Chromium process (that's what keeps them apart), so many widgets use a fair amount of memory. Switch off the ones you don't use.
 
 ## Roadmap ideas
