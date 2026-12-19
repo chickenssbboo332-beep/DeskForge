@@ -1,0 +1,8 @@
+{
+  "name": "Photos",
+  "description": "Your own pictures on the desktop, with the date they were taken. Changes photo on its own, like a phone's photo widget.",
+  "author": "DeskForge",
+  "version": "1.0.0",
+  "width": 300,
+  "height": 300
+}

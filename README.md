@@ -168,8 +168,11 @@ Switch widgets on and off in **Settings > Widgets**. Drag a widget anywhere with
 | Calendar | This month, with today highlighted |
 | Sticky Notes | A note that saves itself as you type |
 | Focus Timer | A Pomodoro timer: 25 minutes focus, 5 minutes break, with a soft chime |
+| Photos | Your own pictures, like a phone's photo widget: rounded, with the date the photo was taken, a new photo every so often and "On this day" memories. Four looks: Soft, Fluent (Windows 11), Adwaita (Linux) and Polaroid. Hover it for ‹ › and ⚙ |
 
 ![Calendar, focus timer and sticky notes widgets](docs/new-widgets.jpg)
+
+![The Photos widget in its four looks: Soft, Fluent, Adwaita and Polaroid](docs/photos-widget.jpg)
 
 ### Dock
 

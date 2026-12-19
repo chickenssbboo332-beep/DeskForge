@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<!--
+  Photos widget
+  Your own pictures on the desktop, like the photo widget on a phone: a
+  rounded photo that fills the widget, the date it was taken in the corner,
+  and a new photo every so often.
+
+  How it gets your pictures: a widget can't read files on your computer, so
+  "Add photos" asks DeskForge to show a file picker. DeskForge copies the
+  pictures you pick into a private folder for this widget and gives back
+  addresses like "__photos/p-xxx.jpg" that only this widget can load.
+  (See src/main/photo-store.js.)
+
+  Looks (pick one with the ⚙ button):
+    Soft      rounded corners and a soft shadow behind the date, like a phone
+    Fluent    Windows 11: smaller corners and the date on a frosted pill
+    Adwaita   Linux (GNOME): medium corners and a rounded date chip
+    Polaroid  a white instant-photo frame with the date written underneath
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Photos</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      [hidden] { display: none !important; }
+
+      html, body {
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: var(--df-font);
+        color: var(--df-text);
+        user-select: none;
+        -webkit-font-smoothing: antialiased;
+        /* Drag the widget by clicking anywhere on the photo. */
+        -webkit-app-region: drag;
+      }
+
+      /* Buttons and the settings panel must not drag, or clicks wouldn't reach them. */
+      button, .panel { -webkit-app-region: no-drag; }
+
+      /* ------------------------------------------------------------------
+         The card and the photo
+         ------------------------------------------------------------------ */
+
+      .card {
+        position: relative;
+        height: calc(100% - 16px);
+        margin: 8px;
+        overflow: hidden;
+        border-radius: var(--radius);
+        background: var(--df-surface);
+        border: 1px solid var(--df-border);
+        backdrop-filter: var(--df-blur, blur(24px));
+        /* Each look below changes these. */
+        --radius: 26px;
+        --photo-inset: 0px;
+        --photo-bottom: 0px;
+        --photo-radius: 0px;
+      }
+
+      /* Where the photo sits. The Polaroid look shrinks it to leave a frame. */
+      .stage {
+        position: absolute;
+        top: var(--photo-inset);
+        left: var(--photo-inset);
+        right: var(--photo-inset);
+        bottom: calc(var(--photo-inset) + var(--photo-bottom));
+        overflow: hidden;
+        border-radius: var(--photo-radius);
+        background: rgba(0, 0, 0, 0.25);
+      }
+
+      /* Two picture layers: the new photo fades in on top of the old one. */
+      .layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover; /* fill the square, cropping the edges like a phone does */
+        opacity: 0;
+        transition: opacity 0.9s var(--df-ease, ease);
+      }
+      .layer.show { opacity: 1; }
+
+      /* A slow, gentle zoom while a photo is showing (the "Ken Burns" effect).
+         It switches off with Reduce motion. */
+      .layer.drift-a { animation: drift-a 24s var(--df-ease, ease-out) both; }
+      .layer.drift-b { animation: drift-b 24s var(--df-ease, ease-out) both; }
+      @keyframes drift-a { from { transform: scale(1.08) translate(1.5%, 1%); } to { transform: scale(1.01); } }
+      @keyframes drift-b { from { transform: scale(1.01); } to { transform: scale(1.08) translate(-1.5%, -1%); } }
+
+      /* A soft dark fade at the bottom so white text is always readable. */
+      .shade {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 55%;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.18) 45%, transparent);
+        pointer-events: none;
+      }
+
+      /* ------------------------------------------------------------------
+         The date in the corner
+         ------------------------------------------------------------------ */
+
+      .caption {
+        position: absolute;
+        left: 16px;
+        bottom: 14px;
+        max-width: 60%;
+        color: #fff;
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+        transition: opacity 0.5s;
+      }
+      .caption .title {
+        display: block;
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .caption .sub {
+        display: block;
+        margin-top: 1px;
+        font-size: 12px;
+        font-weight: 500;
+        opacity: 0.8;
+        white-space: nowrap;
+      }
+      .caption:empty, .caption.hidden { opacity: 0; }
+
+      /* ------------------------------------------------------------------
+         The looks
+         ------------------------------------------------------------------ */
+
+      /* Fluent (Windows 11): 8px corners, a thin light edge, date on a frosted pill. */
+      .card[data-look='fluent'] { --radius: 10px; border-color: rgba(255, 255, 255, 0.14); }
+      .card[data-look='fluent'] .shade { height: 30%; opacity: 0.6; }
+      .card[data-look='fluent'] .caption {
+        left: 10px;
+        bottom: 10px;
+        padding: 6px 11px 7px;
+        border-radius: 7px;
+        background: rgba(32, 32, 32, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(20px) saturate(160%);
+        text-shadow: none;
+      }
+      .card[data-look='fluent'] .caption .title { font-size: 13px; font-weight: 600; }
+      .card[data-look='fluent'] .caption .sub { font-size: 11px; }
+
+      /* Adwaita (Linux / GNOME): 14px corners, a rounded chip, bolder type. */
+      .card[data-look='adwaita'] { --radius: 14px; }
+      .card[data-look='adwaita'] .shade { height: 35%; opacity: 0.7; }
+      .card[data-look='adwaita'] .caption {
+        left: 12px;
+        bottom: 12px;
+        padding: 5px 12px 6px;
+        border-radius: 999px;
+        background: rgba(30, 30, 30, 0.72);
+        text-shadow: none;
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .card[data-look='adwaita'] .caption .title {
+        font-family: 'Cantarell', 'Inter', var(--df-font);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .card[data-look='adwaita'] .caption .sub { font-size: 11px; margin: 0; }
+
+      /* Polaroid: a white frame with a wider bottom edge for the date. */
+      .card[data-look='polaroid'] {
+        --radius: 6px;
+        --photo-inset: 12px;
+        --photo-bottom: 34px;
+        --photo-radius: 2px;
+        background: #f6f3ec;
+        border-color: rgba(0, 0, 0, 0.08);
+        backdrop-filter: none;
+      }
+      .card[data-look='polaroid'] .shade { display: none; }
+      .card[data-look='polaroid'] .caption {
+        left: 16px;
+        right: 16px;
+        bottom: 11px;
+        max-width: none;
+        color: #2b2a28;
+        text-shadow: none;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .card[data-look='polaroid'] .caption .title {
+        font-family: 'Segoe Print', 'Comic Neue', 'Bradley Hand', cursive;
+        font-size: 15px;
+        font-weight: 400;
+      }
+      .card[data-look='polaroid'] .caption .sub { font-size: 11px; opacity: 0.55; margin: 0; }
+
+      /* ------------------------------------------------------------------
+         Buttons that appear when the mouse is over the widget
+         ------------------------------------------------------------------ */
+
+      .controls {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        display: flex;
+        gap: 6px;
+        opacity: 0;
+        transform: translateY(4px);
+        transition: opacity 0.2s, transform 0.2s var(--df-ease, ease);
+      }
+      body:hover .controls, .controls:focus-within { opacity: 1; transform: none; }
+      .card[data-look='polaroid'] .controls { bottom: 52px; right: 20px; }
+
+      .round {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(20, 20, 22, 0.5);
+        backdrop-filter: blur(16px);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        padding: 0;
+        transition: background 0.15s;
+      }
+      .round:hover { background: rgba(20, 20, 22, 0.75); }
+      .round:focus-visible { outline: 2px solid var(--df-accent); outline-offset: 2px; }
+      .round svg { width: 15px; height: 15px; }
+
+      /* ------------------------------------------------------------------
+         "No photos yet"
+         ------------------------------------------------------------------ */
+
+      .empty {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 20px;
+        text-align: center;
+      }
+      .empty[hidden] { display: none; }
+      .empty .icon {
+        width: 54px;
+        height: 54px;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 8px;
+        background: var(--df-accent-soft);
+        color: var(--df-accent);
+      }
+      .empty .icon svg { width: 28px; height: 28px; }
+      .empty h1 { font-size: 16px; font-weight: 600; }
+      .empty p { font-size: 12px; color: var(--df-text-muted); line-height: 1.4; max-width: 200px; }
+      .card[data-look='polaroid'] .empty { color: #2b2a28; }
+
+      .pill {
+        margin-top: 10px;
+        border: none;
+        border-radius: 999px;
+        padding: 8px 16px;
+        font: 600 13px var(--df-font);
+        background: var(--df-strong);
+        color: var(--df-on-strong);
+        cursor: pointer;
+      }
+      .pill:hover { filter: brightness(1.08); }
+      .pill:focus-visible { outline: 2px solid var(--df-accent); outline-offset: 2px; }
+
+      /* ------------------------------------------------------------------
+         Settings panel (the ⚙ button)
+         ------------------------------------------------------------------ */
+
+      .panel {
+        position: absolute;
+        inset: 0;
+        padding: 14px 14px 12px;
+        overflow-y: auto;
+        background: rgba(16, 16, 18, 0.82);
+        backdrop-filter: blur(24px) saturate(140%);
+        color: #f5f5f7;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        opacity: 0;
+        visibility: hidden;
+        transform: scale(0.98);
+        transition: opacity 0.2s, transform 0.2s var(--df-ease, ease), visibility 0.2s;
+      }
+      html[data-mode='light'] .panel { background: rgba(250, 250, 252, 0.88); color: #111114; }
+      .panel::-webkit-scrollbar { width: 4px; }
+      .panel::-webkit-scrollbar-thumb { background: rgba(127, 127, 127, 0.4); border-radius: 4px; }
+      .panel.open { opacity: 1; visibility: visible; transform: none; }
+
+      .panel header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-right: 24px; /* room for DeskForge's minimise button */
+      }
+      .panel h2 { font-size: 14px; font-weight: 600; }
+      .count { font-size: 12px; opacity: 0.6; }
+
+      .row { display: flex; flex-direction: column; gap: 5px; }
+      .row > span { font-size: 11px; font-weight: 500; opacity: 0.6; }
+
+      /* A row of small choice buttons ("chips"). */
+      .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .chips button, .small {
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 5px 9px;
+        font: 500 12px var(--df-font);
+        background: rgba(127, 127, 127, 0.16);
+        color: inherit;
+        cursor: pointer;
+      }
+      .chips button:hover, .small:hover { background: rgba(127, 127, 127, 0.26); }
+      .chips button[aria-pressed='true'] { background: var(--df-accent); color: #fff; }
+      .chips button:focus-visible, .small:focus-visible { outline: 2px solid var(--df-accent); outline-offset: 1px; }
+
+      .buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+      .small.primary { background: var(--df-accent); color: #fff; }
+      .small.danger { color: #ff6b6b; }
+      .small.danger.confirm { background: #e5484d; color: #fff; }
+      .small[disabled] { opacity: 0.4; cursor: default; }
+
+      /* A short message, e.g. "2 photos added". */
+      .toast {
+        position: absolute;
+        left: 50%;
+        top: 12px;
+        max-width: calc(100% - 24px);
+        transform: translate(-50%, -8px);
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(20, 20, 22, 0.85);
+        color: #fff;
+        font-size: 12px;
+        line-height: 1.35;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s, transform 0.25s var(--df-ease, ease);
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="card" data-look="soft">
+      <div class="stage">
+        <img class="layer" id="layer-a" alt="" draggable="false" />
+        <img class="layer" id="layer-b" alt="" draggable="false" />
+      </div>
+      <div class="shade" id="shade" hidden></div>
+      <div class="caption" id="caption"></div>
+
+      <div class="empty" id="empty" hidden>
+        <div class="icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="4" />
+            <circle cx="9" cy="10" r="1.8" />
+            <path d="M21 16l-5-5-9 9" />
+          </svg>
+        </div>
+        <h1>Your photos here</h1>
+        <p>Pick a few favourites. They stay on this computer.</p>
+        <button class="pill" id="empty-add">Add photos</button>
+      </div>
+
+      <div class="controls" id="controls" hidden>
+        <button class="round" id="prev" title="Previous photo" aria-label="Previous photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <button class="round" id="next" title="Next photo" aria-label="Next photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+        </button>
+        <button class="round" id="open-settings" title="Photo settings" aria-label="Photo settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="panel" id="panel" role="dialog" aria-label="Photo settings">
+        <header>
+          <h2>Photos</h2>
+          <span class="count" id="count"></span>
+        </header>
+
+        <div class="row">
+          <span>Look</span>
+          <div class="chips" data-setting="look">
+            <button data-value="soft">Soft</button>
+            <button data-value="fluent">Fluent</button>
+            <button data-value="adwaita">Adwaita</button>
+            <button data-value="polaroid">Polaroid</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span>Caption</span>
+          <div class="chips" data-setting="caption">
+            <button data-value="date">Date</button>
+            <button data-value="name">File name</button>
+            <button data-value="none">None</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span>New photo every</span>
+          <div class="chips" data-setting="every">
+            <button data-value="60">1 min</button>
+            <button data-value="900">15 min</button>
+            <button data-value="3600">Hour</button>
+            <button data-value="86400">Day</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span>Order</span>
+          <div class="chips" data-setting="order">
+            <button data-value="shuffle">Shuffle</button>
+            <button data-value="newest">Newest first</button>
+            <button data-value="oldest">Oldest first</button>
+          </div>
+        </div>
+
+        <div class="buttons">
+          <button class="small primary" id="add">Add photos</button>
+          <button class="small danger" id="remove-one">Remove this one</button>
+          <button class="small danger" id="remove-all">Remove all</button>
+        </div>
+        <div class="buttons">
+          <button class="small" id="close-settings">Done</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const card = $('card');
+      const layers = [$('layer-a'), $('layer-b')];
+
+      // ----------------------------------------------------------------
+      // Saved settings (each widget has its own private localStorage)
+      // ----------------------------------------------------------------
+
+      const DEFAULTS = { look: 'soft', caption: 'date', every: '900', order: 'shuffle' };
+      let settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
+
+      // What we're showing, so a restart carries on from the same photo.
+      // { currentId, shownAt, history: [ids], featured: { day, ids } }
+      let memory = JSON.parse(localStorage.getItem('memory') || '{}');
+      memory.history = memory.history || [];
+
+      const save = () => {
+        localStorage.setItem('settings', JSON.stringify(settings));
+        localStorage.setItem('memory', JSON.stringify(memory));
+      };
+
+      let photos = []; // from DeskForge: [{ id, url, name, takenAt }]
+
+      // ----------------------------------------------------------------
+      // Dates
+      // ----------------------------------------------------------------
+
+      const dayKey = (date) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+
+      // Taken on today's date in an earlier year? ("On this day")
+      function isOnThisDay(photo, today = new Date()) {
+        const taken = new Date(photo.takenAt);
+        return (
+          taken.getDate() === today.getDate() &&
+          taken.getMonth() === today.getMonth() &&
+          taken.getFullYear() < today.getFullYear()
+        );
+      }
+
+      // { title, sub } for the corner, e.g. { title: '14 July', sub: '2024' }.
+      function captionFor(photo) {
+        if (settings.caption === 'none') return null;
+        if (settings.caption === 'name') return { title: photo.name, sub: '' };
+        const taken = new Date(photo.takenAt);
+        if (Number.isNaN(taken.getTime())) return { title: photo.name, sub: '' };
+        const now = new Date();
+        const dayMonth = taken.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+        if (isOnThisDay(photo, now)) {
+          const years = now.getFullYear() - taken.getFullYear();
+          return { title: 'On this day', sub: years === 1 ? '1 year ago' : `${years} years ago` };
+        }
+        const sub = taken.getFullYear() === now.getFullYear() ? '' : String(taken.getFullYear());
+        return { title: dayMonth, sub };
+      }
+
+      function drawCaption(photo) {
+        const caption = $('caption');
+        const text = photo && captionFor(photo);
+        caption.replaceChildren();
+        if (!text) return;
+        // textContent, never innerHTML: a file name can't sneak in HTML.
+        const title = document.createElement('span');
+        title.className = 'title';
+        title.textContent = text.title;
+        caption.append(title);
+        if (text.sub) {
+          const sub = document.createElement('span');
+          sub.className = 'sub';
+          sub.textContent = text.sub;
+          caption.append(sub);
+        }
+      }
+
+      // ----------------------------------------------------------------
+      // Choosing the next photo
+      // ----------------------------------------------------------------
+
+      function sorted() {
+        const byDate = [...photos].sort((a, b) => new Date(a.takenAt) - new Date(b.takenAt));
+        return settings.order === 'newest' ? byDate.reverse() : byDate;
+      }
+
+      function pickNext() {
+        if (!photos.length) return null;
+        if (photos.length === 1) return photos[0];
+
+        // Like a phone: photos from this day in past years come first, once each a day.
+        const today = dayKey(new Date());
+        if (!memory.featured || memory.featured.day !== today) memory.featured = { day: today, ids: [] };
+        const memoryLane = photos.find((p) => isOnThisDay(p) && !memory.featured.ids.includes(p.id));
+        if (memoryLane) {
+          memory.featured.ids.push(memoryLane.id);
+          return memoryLane;
+        }
+
+        if (settings.order === 'shuffle') {
+          // Random, but skip the ones shown most recently so it doesn't repeat.
+          const recent = new Set(memory.history.slice(-Math.min(photos.length - 1, 20)));
+          const fresh = photos.filter((p) => !recent.has(p.id) && p.id !== memory.currentId);
+          const pool = fresh.length ? fresh : photos.filter((p) => p.id !== memory.currentId);
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        const list = sorted();
+        const at = list.findIndex((p) => p.id === memory.currentId);
+        return list[(at + 1) % list.length];
+      }
+
+      // ----------------------------------------------------------------
+      // Showing a photo
+      // ----------------------------------------------------------------
+
+      let front = 0; // which of the two layers is on top
+      let showing = null;
+
+      async function show(photo, { remember = true } = {}) {
+        if (!photo) return;
+        const back = layers[1 - front];
+        back.src = photo.url;
+        try {
+          await back.decode(); // wait until it's ready, so there's no flash
+        } catch {
+          // The picture couldn't be read (maybe a broken file): try another.
+          photos = photos.filter((p) => p.id !== photo.id);
+          if (photos.length) show(pickNext());
+          else render();
+          return;
+        }
+        back.classList.remove('drift-a', 'drift-b');
+        void back.offsetWidth; // restart the zoom animation
+        back.classList.add('show', Math.random() < 0.5 ? 'drift-a' : 'drift-b');
+        layers[front].classList.remove('show');
+        front = 1 - front;
+
+        showing = photo;
+        drawCaption(photo);
+        if (remember && memory.currentId !== photo.id) {
+          if (memory.currentId) memory.history = [...memory.history, memory.currentId].slice(-50);
+          memory.currentId = photo.id;
+          memory.shownAt = Date.now();
+        }
+        save();
+      }
+
+      function next() {
+        show(pickNext());
+      }
+
+      function previous() {
+        const known = new Set(photos.map((p) => p.id));
+        while (memory.history.length) {
+          const id = memory.history.pop();
+          if (known.has(id) && id !== memory.currentId) {
+            memory.currentId = id;
+            memory.shownAt = Date.now();
+            show(photos.find((p) => p.id === id), { remember: false });
+            return;
+          }
+        }
+      }
+
+      // Every 20 seconds: is it time for a new photo yet?
+      setInterval(() => {
+        if (!photos.length || $('panel').classList.contains('open')) return;
+        if (Date.now() - (memory.shownAt || 0) >= Number(settings.every) * 1000) next();
+      }, 20 * 1000);
+
+      // ----------------------------------------------------------------
+      // Drawing the widget
+      // ----------------------------------------------------------------
+
+      function render() {
+        const has = photos.length > 0;
+        // With no photos, use the plain glass card (a frame with nothing in it looks odd).
+        card.dataset.look = has ? settings.look : 'soft';
+        document.querySelector('.stage').hidden = !has;
+        $('empty').hidden = has;
+        $('controls').hidden = !has;
+        $('shade').hidden = !has;
+        $('caption').hidden = !has;
+        layers.forEach((l) => l.hidden = !has);
+        $('count').textContent = `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'}`;
+        $('remove-one').disabled = !showing;
+        $('remove-all').disabled = !has;
+        document.querySelectorAll('.chips').forEach((group) => {
+          for (const button of group.children) {
+            button.setAttribute('aria-pressed', String(settings[group.dataset.setting] === button.dataset.value));
+          }
+        });
+        if (showing) drawCaption(showing);
+      }
+
+      let toastTimer;
+      function toast(message) {
+        const el = $('toast');
+        el.textContent = message;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+      }
+
+      async function load() {
+        photos = await deskforge.photos.list();
+        const current = photos.find((p) => p.id === memory.currentId);
+        // Carry on with the photo from last time, unless its time is up.
+        const due = Date.now() - (memory.shownAt || 0) >= Number(settings.every) * 1000;
+        render();
+        if (current && !due) await show(current, { remember: false });
+        else next();
+        render();
+      }
+
+      // ----------------------------------------------------------------
+      // Buttons
+      // ----------------------------------------------------------------
+
+      async function addPhotos() {
+        const result = await deskforge.photos.add();
+        const before = photos.length;
+        photos = result.photos;
+        if (result.added) {
+          toast(`${result.added} ${result.added === 1 ? 'photo' : 'photos'} added`);
+          if (!before) next();
+        }
+        if (result.skipped.length) toast(`Skipped ${result.skipped.join('; ')}`);
+        render();
+      }
+
+      $('empty-add').addEventListener('click', addPhotos);
+      $('add').addEventListener('click', addPhotos);
+      $('next').addEventListener('click', next);
+      $('prev').addEventListener('click', previous);
+      $('open-settings').addEventListener('click', () => {
+        render();
+        $('panel').classList.add('open');
+      });
+      $('close-settings').addEventListener('click', () => $('panel').classList.remove('open'));
+
+      document.querySelectorAll('.chips').forEach((group) => {
+        group.addEventListener('click', (event) => {
+          const button = event.target.closest('button');
+          if (!button) return;
+          settings[group.dataset.setting] = button.dataset.value;
+          save();
+          render();
+        });
+      });
+
+      $('remove-one').addEventListener('click', async () => {
+        if (!showing) return;
+        photos = await deskforge.photos.remove(showing.id);
+        showing = null;
+        memory.currentId = null;
+        if (photos.length) next();
+        else layers.forEach((l) => l.classList.remove('show'));
+        render();
+      });
+
+      // "Remove all" asks once more before it deletes anything.
+      let confirmTimer;
+      $('remove-all').addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        if (!button.classList.contains('confirm')) {
+          button.classList.add('confirm');
+          button.textContent = 'Click again to remove all';
+          clearTimeout(confirmTimer);
+          confirmTimer = setTimeout(() => {
+            button.classList.remove('confirm');
+            button.textContent = 'Remove all';
+          }, 4000);
+          return;
+        }
+        clearTimeout(confirmTimer);
+        button.classList.remove('confirm');
+        button.textContent = 'Remove all';
+        photos = await deskforge.photos.removeAll();
+        showing = null;
+        memory = { history: [] };
+        save();
+        layers.forEach((l) => l.classList.remove('show'));
+        $('panel').classList.remove('open');
+        render();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') $('panel').classList.remove('open');
+      });
+
+      load();
+    </script>
+  </body>
+</html>

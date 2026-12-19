@@ -288,6 +288,13 @@ contextBridge.exposeInMainWorld('deskforge', {
   getNowPlaying: call('data:now-playing'),
   mediaControl: call('data:media-control'), // 'toggle', 'next' or 'previous'
   openMusic: call('music:open'), // optional: 'youtube-music', 'youtube' or 'spotify'
+  // Your own pictures, for photo widgets. Each widget has its own set.
+  photos: {
+    list: call('photos:list'), // [{ id, url, name, takenAt, addedAt }]
+    add: call('photos:add'), // opens a file picker; DeskForge copies the pictures
+    remove: call('photos:remove'), // (id)
+    removeAll: call('photos:remove-all'),
+  },
   platform: process.platform,
 
   // --- For the dock ---

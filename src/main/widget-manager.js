@@ -31,6 +31,7 @@ const { app, BrowserWindow, Menu, net, protocol, screen, shell } = require('elec
 
 const store = require('./settings-store');
 const { validateWidgetManifest, isVisibleOnScreens, resolveWidgetFile } = require('./validation');
+const { createPhotoStore } = require('./photo-store');
 
 const BUILT_IN_DIR = path.join(__dirname, '..', '..', 'widgets');
 const PRELOAD = path.join(__dirname, '..', 'preload', 'preload.js');
@@ -53,6 +54,15 @@ const WIDGET_CSP = [
   "object-src 'none'",
   "frame-src 'none'",
 ].join('; ');
+
+// Pictures you add to a photo widget live in their own folder per widget
+// (see photo-store.js). Made the first time it is needed, because Electron
+// only knows where "userData" is once the app has started.
+let photoStore = null;
+function getPhotoStore() {
+  if (!photoStore) photoStore = createPhotoStore(path.join(app.getPath('userData'), 'widget-photos'));
+  return photoStore;
+}
 
 function userWidgetsDir() {
   const dir = path.join(app.getPath('userData'), 'widgets');
@@ -110,7 +120,13 @@ function registerProtocolHandler() {
   protocol.handle(SCHEME, async (request) => {
     // Look widgets up fresh, so newly added widget folders work straight away.
     const widgetsById = new Map(listWidgets().map((w) => [w.id.toLowerCase(), w]));
-    const file = resolveWidgetFile(request.url, widgetsById);
+    const url = new URL(request.url);
+    // deskforge-widget://<id>/__photos/<name> is one of the pictures you
+    // added to that widget, and only that widget can ask for it.
+    const photo = url.pathname.match(/^\/__photos\/([^/]+)$/);
+    const file = photo
+      ? widgetsById.has(url.hostname) && getPhotoStore().resolve(url.hostname, photo[1])
+      : resolveWidgetFile(request.url, widgetsById);
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       return new Response('Not found', { status: 404 });
     }
@@ -419,4 +435,6 @@ module.exports = {
   openUserWidgetsFolder,
   getWindows,
   showContextMenu,
+  widgetIdFor,
+  getPhotoStore,
 };

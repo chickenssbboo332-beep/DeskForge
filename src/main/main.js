@@ -50,6 +50,7 @@ const updates = require('./update-manager');
 const { SCENES: LIVE_SCENES, IMAGE_TYPES, VIDEO_TYPES, MAX_CUSTOM, kindOf } = require('./live-wallpaper');
 const { ACTIONS: CORNER_ACTIONS } = require('./hot-corners');
 const { STYLES: TASKBAR_STYLES } = require('./taskbar-style');
+const { PHOTO_TYPES } = require('./photo-store');
 
 // Desktop profiles change the theme, widgets and dock together.
 const profiles = createProfileManager(store, {
@@ -566,6 +567,35 @@ function registerIpcHandlers() {
   handle('widget:context-menu', 'widget', (event) => widgets.showContextMenu(event.sender, openSettings));
   handle('widget:get-state', 'widget', (event) => widgets.getState(event.sender));
   handle('widget:set-minimised', 'widget', (event, minimised) => widgets.setMinimised(event.sender, minimised));
+
+  // --- Photo widgets (widgets/photos) ---
+  // Each widget only ever sees its own photos: the widget id comes from our
+  // own list of windows, never from the widget.
+  handle('photos:list', 'widget', (event) => {
+    const id = widgets.widgetIdFor(event.sender);
+    return id ? widgets.getPhotoStore().list(id) : [];
+  });
+  handle('photos:add', 'widget', async (event) => {
+    const id = widgets.widgetIdFor(event.sender);
+    if (!id) return { added: 0, skipped: [], photos: [] };
+    const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
+      title: 'Choose photos for your widget',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Photos', extensions: PHOTO_TYPES }],
+    });
+    if (result.canceled || !result.filePaths.length) {
+      return { added: 0, skipped: [], photos: widgets.getPhotoStore().list(id) };
+    }
+    return widgets.getPhotoStore().add(id, result.filePaths);
+  });
+  handle('photos:remove', 'widget', (event, photoId) => {
+    const id = widgets.widgetIdFor(event.sender);
+    return id ? widgets.getPhotoStore().remove(id, String(photoId)) : [];
+  });
+  handle('photos:remove-all', 'widget', (event) => {
+    const id = widgets.widgetIdFor(event.sender);
+    return id ? widgets.getPhotoStore().removeAll(id) : [];
+  });
   handle('data:weather', 'any', () => {
     const { location, temperatureUnit } = store.get();
     return data.getWeather(location, temperatureUnit);
